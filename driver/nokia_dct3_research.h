@@ -94,6 +94,8 @@ private:
 	enum class lab_band { gsm900, dcs1800, pcs1900 };
 	void configure_nse1_lab_bts(machine_config &config, lab_band band = lab_band::gsm900);
 	void control_w(offs_t port, u16 data);
+	void synth_compare_w(u64 tuple);
+	void tune(u32 word);
 	void transmit_word_w(u16 data);
 	void rf_reset_w(int released);
 	u16 sample_r(offs_t component);
@@ -236,7 +238,8 @@ private:
 	// which channel the lab cell is heard on; -1 is untuned. ROM4 programs
 	// the next window's channel during the current capture, so the lab
 	// latches the programmed channel when a capture window opens.
-	bool m_tuned_air=false;
+	// m_compare_tuning applies a word when its port-4 compare shifts it out.
+	bool m_tuned_air=false, m_compare_tuning=false;
 	lab_band m_band=lab_band::gsm900;
 	u16 m_lab_arfcn=35;
 	u16 m_synth_low=0;

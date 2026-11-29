@@ -165,6 +165,48 @@ def provision_nse2_records(image: bytearray) -> None:
         image[0x44 + 24 * slot:0x5C + 24 * slot] = lock
 
 
+# Flash checksum the 6190 (NSB-3) MCU sends as DSP security message 13.
+NSB3_FLASH_CRC = bytes.fromhex("62b7899b")
+NSB3_LOCK_SLOTS = 9
+
+
+def provision_nsb3_records(image: bytearray) -> None:
+    """Write the DSP security records in the 6190 (NSB-3) layout.
+
+    The 6190 keeps the 5110's IMEI record (0x00), identity (0x0C), flash
+    record (0x14) and SIM-lock record (0x20), plus nine further 24-byte lock
+    slots from 0x38; its MCU sends every one as stored, without the IMEI pad.
+    The records are encrypted for the substituted NSE-1 DSP mask. The
+    security-block sum over 0x000..0x11B is stored big-endian at 0x11C.
+    """
+    low = bytearray(0x38)
+    provision_low_records(low, NSB3_FLASH_CRC)
+    _, cobba, _ = decode_msid(MSID)
+    image[0x00:0x0C] = low[0x00:0x0C]
+    image[0x0C:0x14] = bytes.fromhex(IMEI14 + "ff")
+    image[0x14:0x20] = low[0x14:0x20]
+    lock = encode_record(LOCK_PART1, LOCK_ENC_82, cobba) + encode_record(LOCK_PART2, LOCK_ENC_82, cobba)
+    for offset in (0x20, *range(0x38, 0x38 + 24 * NSB3_LOCK_SLOTS, 24)):
+        image[offset:offset + 24] = lock
+    image[0x11C:0x120] = (sum(image[:0x11C]) & 0xFFFF).to_bytes(4, "big")
+
+# Flash checksum the 6130 (NSK-3) MCU sends as DSP security message 13.
+NSK3_FLASH_CRC = bytes.fromhex("82153f2d")
+
+
+def provision_nsk3_records(image: bytearray) -> None:
+    """Write the DSP security records in the 6130 (NSK-3) layout.
+
+    The 6130 uses the 5110's layout: IMEI record (0x00), identity (0x0C),
+    flash record (0x14) and the IMEI-padded SIM-lock record (0x20), whose
+    sum over 0x00..0x3B is stored big-endian at 0x3C. Its MCU sends the lock
+    record once without the pad and once as stored; storing it unpadded
+    instead costs one extra MCU restart. Encrypted for the NSE-1 mask.
+    """
+    provision_low_records(image, NSK3_FLASH_CRC)
+    image[0x0C:0x14] = bytes.fromhex(IMEI14 + "ff")
+    image[0x3C:0x40] = (sum(image[:0x3C]) & 0xFFFF).to_bytes(4, "big")
+
 def build_profile(eeprom: bytes, flash: bytes) -> bytearray:
     if len(eeprom) != SIZE:
         raise ValueError(f"NSE-1 EEPROM must be {SIZE} bytes")

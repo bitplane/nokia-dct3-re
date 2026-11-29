@@ -12,17 +12,19 @@ AGCH = re.compile(r'npe3_raw_agch: ra=([0-9a-f]{2}) access_frame=(\d+) start_fra
                   r'octets=([0-9a-f]{46}) raw_adc_only=1 tuned_air_source=0 physical_claim=0')
 FAULT = re.compile(r'rom4_reset_request|TMS320C54x.*illegal|unsupported.*staged|staged.*unsupported|Lua error')
 # Power-on holds, releases, resets and re-releases the DSP once; an MCU
-# restart (such as a reason-68 reset) repeats that cycle.
+# restart (such as a reason-68 reset) repeats that cycle. The 6190's boot
+# toggles the line twice more before its final release.
 BOOT_RESET_LINES = 3
+NSB3_BOOT_RESET_LINES = 5
 # nse1ap5 final LCD: operator "DCT3 LAB", no accessory title, full bars, Menu softkey.
 NSE1_LCD_SHA256 = 'b7aba0c6e5cb3c488833b9295d818962a9f3f920364d73b27e0080d01e8e0c6f'
 
 
-def check(text):
+def check(text, boot_reset_lines=BOOT_RESET_LINES):
     """Return the dialogue frames; raise if any step is missing, reordered or malformed."""
     if FAULT.search(text):
         raise ValueError('native run reset or faulted')
-    if text.count('native_dsp_reset_line:') != BOOT_RESET_LINES:
+    if text.count('native_dsp_reset_line:') != boot_reset_lines:
         raise ValueError('MCU restarted the DSP after boot')
     agch = list(AGCH.finditer(text))
     if len(agch) != 1 or text.count('npe3_raw_agch:') != 1:

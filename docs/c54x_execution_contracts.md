@@ -1078,6 +1078,16 @@ Circular-input constraints have their own
 [contract](#circular-fixture-domains); modulo expectations alone are not
 silicon evidence.
 
+`repeated_long_load` (96 cases/restores) admits `LD #lk,SHFT,dst` (`f020`
+family) as an RPT body. The 6130/6190 uploads use `RPT #19; LD #06a0,A`
+(`27b5`) as a delay before programming their RF registers. Like `ST #lk`,
+it is absent from SPRU131G's single-cycle repeat table, so each later
+iteration keeps two clocks; every iteration reloads the retained literal
+under the unchanged SXM, so the result equals one load. The section covers
+counts 0/1/19/255, shifts 0/4/15, both SXM states, both destinations and
+signed/unsigned literals, poisons the literal after its fetch, checks RC at
+the two-clock cadence and forbids data access.
+
 `bitf-smem` and `cmpm-smem` retain all eight original word/literal pairs,
 both initial TC states, SXM/OVM combinations, register fields and compatibility
 states. Their independent predicates follow [SPRU172C](https://www.ti.com/lit/ug/spru172c/spru172c.pdf),

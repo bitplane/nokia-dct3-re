@@ -128,6 +128,12 @@ void dct3_rf_adc_fixture_state::configure_nse1_lab_bts(machine_config &config, l
 	m_bcch = m_full_broadcast = true;
 	m_p05_transmit = m_raw_agch = true;
 	m_tuned_air = true;
+	// Tune when the queued-transfer compare shifts a word out, not when the
+	// DSP writes it: the DCS/PCS uploads queue the next slot's TX word (TX
+	// LO 400 MHz below the uplink) behind the receive word. GSM900 NSE-1
+	// uses one word for both, so its writes alone selected the channel.
+	m_compare_tuning = true;
+	subdevice<nokia_dsp_c54x_device>("dsp_c54x")->transfer_compare_cb().set(FUNC(dct3_rf_adc_fixture_state::synth_compare_w));
 }
 
 void dct3_rf_adc_fixture_state::nse2ap5(machine_config &config)
@@ -550,24 +556,37 @@ TIMER_CALLBACK_MEMBER(dct3_rf_adc_fixture_state::poll_call_host)
 	if (events.dropped) machine().logerror("npe3_host_call: dropped=%u t=%.9f\n",events.dropped,machine().time().as_double());
 }
 
+void dct3_rf_adc_fixture_state::synth_compare_w(u64 tuple)
+{
+	// Tuple: control 30, low 31, high 32, compare target 4 (nokia_dsp_c54x).
+	u32 const word=u32((tuple>>16)&0xffff)<<16 | u32((tuple>>32)&0xffff);
+	tune(word);
+}
+
+void dct3_rf_adc_fixture_state::tune(u32 word)
+{
+	if (!m_tuned_air || ((word>>20)&7)!=3) return;
+	// NSE-1 manual: 64/65 UHF prescaler, 200 kHz steps, LO 71 MHz above
+	// the 935 MHz GSM900 receive band, hence ARFCN = M - 5030. The DCS
+	// 1800 and PCS 1900 siblings' power-up scans sweep M over 6591..6964
+	// and 7216..7514: exactly 374 and 299 values, their bands' channel
+	// counts from ARFCN 512 (RX LO 487 MHz below the downlink). Their
+	// other synthesizer word, from DSP offset 216c rather than 216b, puts
+	// the LO 400 MHz below the uplink in both bands: the TX LO.
+	struct band_plan { s32 offset, first, last; };
+	static constexpr band_plan plans[]={{5030,1,124},{6079,512,885},{6704,512,810}};
+	auto const &plan=plans[unsigned(m_band)];
+	s32 const arfcn=s32(((word>>7)&0x1fff)*64+(word&0x7f))-plan.offset;
+	m_rx_arfcn=arfcn>=plan.first && arfcn<=plan.last ? arfcn : -1;
+}
+
 void dct3_rf_adc_fixture_state::control_w(offs_t port, u16 data)
 {
 	if (port==0x31 || port==0x32)
 	{
 		// Port 31/32 carry one accumulator's halves (rom4_rf_control.md).
 		if (port==0x31) { m_synth_low=data; return; }
-		u32 const word=(u32(data)<<16)|m_synth_low;
-		if (!m_tuned_air || ((word>>20)&7)!=3) return;
-		// NSE-1 manual: 64/65 UHF prescaler, 200 kHz steps, LO 71 MHz above
-		// the 935 MHz GSM900 receive band, hence ARFCN = M - 5030. The DCS
-		// 1800 and PCS 1900 siblings' power-up scans sweep M over 6591..6964
-		// and 7216..7514: exactly 374 and 299 values, their bands' channel
-		// counts from ARFCN 512. Their LO/IF plans are not documented here.
-		struct band_plan { s32 offset, first, last; };
-		static constexpr band_plan plans[]={{5030,1,124},{6079,512,885},{6704,512,810}};
-		auto const &plan=plans[unsigned(m_band)];
-		s32 const arfcn=s32(((word>>7)&0x1fff)*64+(word&0x7f))-plan.offset;
-		m_rx_arfcn=arfcn>=plan.first && arfcn<=plan.last ? arfcn : -1;
+		if (!m_compare_tuning) tune((u32(data)<<16)|m_synth_low);
 		return;
 	}
 	if (port>=5 && port<=8)

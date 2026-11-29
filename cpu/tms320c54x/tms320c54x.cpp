@@ -1651,6 +1651,14 @@ void tms320c54x_device::pipeline_step()
 		// ST #lk is not in SPRU131G's single-cycle repeat acceleration table:
 		// retain a separate address and write clock for each later iteration.
 		bool const immediate_store = (m_pipeline_repeat_word & 0xff00) == 0x7600;
+		// Nor is LD #lk,SHFT,dst: each later iteration keeps its two clocks
+		// and reloads the retained literal under the unchanged SXM.
+		bool const immediate_load = (m_pipeline_repeat_word & 0xfef0) == 0xf020;
+		if (immediate_load && !m_pipeline_repeat_store_pending)
+		{
+			m_pipeline_repeat_store_pending = true;
+			return;
+		}
 		if (immediate_store && !m_pipeline_repeat_store_pending)
 		{
 			u8 const mode = m_pipeline_repeat_word;
@@ -1667,6 +1675,11 @@ void tms320c54x_device::pipeline_step()
 		if (immediate_store)
 		{
 			data_write(m_pipeline_repeat_store_address, m_pipeline_repeat_source);
+			m_pipeline_repeat_store_pending = false;
+		}
+		else if (immediate_load)
+		{
+			accumulator(BIT(m_pipeline_repeat_word, 8)) = (data_operand(m_pipeline_repeat_source) << (m_pipeline_repeat_word & 15)) & ACC_MASK;
 			m_pipeline_repeat_store_pending = false;
 		}
 		else if ((m_pipeline_repeat_word & 0xfe00) == 0x1e00)
@@ -2314,7 +2327,7 @@ void tms320c54x_device::pipeline_step()
 		}
 		if (m_slot[2].valid && m_pipeline_repeat_active && !staged_immediate_repeat(word) && !staged_memory_repeat(word) && !short_repeat && !m_pipeline_repeat_body_latched)
 		{
-			if (!program_move && !read_a && !staged_repeat_port(word) && !staged_pipelined_repeat(word) && !staged_repeat_accumulator_load(word) && word != 0xf495 && !((word & 0xff00) == 0x7600 && u8(word) < 0x98) && !((word & 0xfe00) == 0x1e00 && u8(word) < 0x98)) { logerror("%s: staged repeat body %04x at %06x is unsupported\n", machine().describe_context(), word, m_slot[2].address); m_illegal = true; return; }
+			if (!program_move && !read_a && !staged_repeat_port(word) && !staged_pipelined_repeat(word) && !staged_repeat_accumulator_load(word) && word != 0xf495 && (word & 0xfef0) != 0xf020 && !((word & 0xff00) == 0x7600 && u8(word) < 0x98) && !((word & 0xfe00) == 0x1e00 && u8(word) < 0x98)) { logerror("%s: staged repeat body %04x at %06x is unsupported\n", machine().describe_context(), word, m_slot[2].address); m_illegal = true; return; }
 			if (staged_repeat_port(word) && (m_slot[2].block_body || m_pipeline_xc_active || m_pipeline_repeat_redirect_pending))
 			{
 				logerror("%s: staged repeated port nested control composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
@@ -4620,7 +4633,7 @@ bool tms320c54x_device::pipeline_execute()
 			pipeline_resume_after_repeat();
 		}
 	}
-	if ((m_op == 0xf495 || staged_write_a(m_op) || staged_repeat_accumulator_load(m_op) || (m_op & 0xfe00) == 0x1e00) && m_pipeline_repeat_active && m_pipeline_repeat_body_latched && address == m_pipeline_repeat_address)
+	if ((m_op == 0xf495 || staged_write_a(m_op) || staged_repeat_accumulator_load(m_op) || (m_op & 0xfe00) == 0x1e00 || (m_op & 0xfef0) == 0xf020) && m_pipeline_repeat_active && m_pipeline_repeat_body_latched && address == m_pipeline_repeat_address)
 		pipeline_begin_repeat_stream();
 	// A younger decoded XC extends protection. In a short repeat loop,
 	// an older instance can retire at the same PC as the newer span's end;
@@ -4733,7 +4746,8 @@ void tms320c54x_device::pipeline_begin_repeat_stream()
 	m_pipeline_repeat_word = m_op;
 	m_pipeline_repeat_store_pending = false;
 	m_pipeline_repeat_io_started = false;
-	m_pipeline_repeat_source = m_slot[5].immediate;
+	// LD #lk publishes its literal as the Read operand (execute case 68).
+	m_pipeline_repeat_source = (m_op & 0xfef0) == 0xf020 ? u16(m_slot[5].operand) : m_slot[5].immediate;
 	m_pipeline_repeat_program_source = staged_write_a(m_op) ? m_pipeline_write_a_logical : m_pipeline_read_a_source;
 	m_pipeline_repeat_address = m_slot[5].address;
 	m_pipeline_repeat_status = m_slot[5].direct_status;

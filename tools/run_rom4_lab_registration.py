@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run native ROM4 Location Updating on a laboratory BTS machine and check it."""
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -10,11 +11,14 @@ import tempfile
 
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.make_5110_eeprom_profile import build_profile
+from tools.make_5110_eeprom_profile import build_profile, provision_nsb3_records, provision_nsk3_records
+from tools.make_nsk3_record_profile import build as build_nsk3_records
+from tools.nsk3_nominal_input import config as nsk3_config
 from tools.process_runner import run_emulator
 from tools.lab_host_call_client import HostCallClient
-from tools.rom4_lab_registration_check import (NSE1_LCD_SHA256, check, check_host_call, check_incoming_call,
+from tools.rom4_lab_registration_check import (NSB3_BOOT_RESET_LINES, NSE1_LCD_SHA256, check, check_host_call, check_incoming_call,
                                               check_lcd, check_lcd_sequence, check_roundtrip, check_traffic_call)
+from tools.nsb3_nominal_input import prepare as prepare_nsb3
 from tools.run_nse2_native import prepare_native
 
 HEADLESS = ['-noreadconfig', '-midiprovider', 'none', '-keyboardprovider', 'none',
@@ -52,8 +56,84 @@ OUTGOING_KEYS = '1,2,3,menu,' + 'wait,' * 9 + 'menu'
 OUTGOING_BTS_BITS = (8, 16, 32, 64, 128, 256, 512, 2048)
 
 
+# The 6130's 16-second cold nsk3r4t EEPROM, its published-record profile chip
+# field, and the phone-code retry counter (own 0x3b4).
+NSK3_CONTROL_EEPROM_SHA256 = 'f38a6e39f434ba557fd9e38419cef6bbcc5eead70211175091fb8254c55b7130'
+NSK3_CHIP = bytes.fromhex('00160010')
+NSK3_RETRY = 0x3b4
+
+
+def stage_dsp(root, run, machines):
+    for machine in machines:
+        (run / 'roms' / machine).mkdir(parents=True)
+        for name in ('nse1_rom4_dsp_program.bin', 'nse1_rom4_dsp_data.bin'):
+            shutil.copyfile(root / 'roms/noki5110' / name, run / 'roms' / machine / name)
+    return f"{run / 'roms'};{root / 'roms'}"
+
+
+def cold_run(mame, machine, directory, rompath, seconds):
+    (directory / 'cfg').mkdir(parents=True)
+    with open(directory / 'console.log', 'wb') as output:
+        if run_emulator([str(mame), machine, '-rompath', rompath, '-nvram_directory', str(directory / 'nvram'),
+                         '-cfg_directory', str(directory / 'cfg'), '-seconds_to_run', str(seconds), *HEADLESS],
+                        directory, output, timeout=600):
+            raise ValueError(f'cold {machine} run failed')
+    return (directory / 'nvram' / machine / 'eeprom').read_bytes()
+
+
+def prepare_nsk3ap5(root, run, mame):
+    """The 6130 on its own DCS 1800 cell, from its documented nominal fixture."""
+    rompath = stage_dsp(root, run, ('nsk3r4t', 'nsk3ap5'))
+    control = cold_run(mame, 'nsk3r4t', run / 'cold', rompath, 16)
+    if hashlib.sha256(control).hexdigest() != NSK3_CONTROL_EEPROM_SHA256:
+        raise ValueError('cold nsk3r4t EEPROM differs from the qualified control')
+    eeprom = bytearray(build_nsk3_records(control, NSK3_CHIP))
+    if eeprom[NSK3_RETRY] != 0xff:
+        raise ValueError('unexpected 6130 phone-code retry byte')
+    eeprom[NSK3_RETRY] = 0
+    provision_nsk3_records(eeprom)
+    (run / 'nvram/nsk3ap5').mkdir(parents=True)
+    shutil.copyfile(run / 'cold/nvram/nsk3r4t/flash', run / 'nvram/nsk3ap5/flash')
+    (run / 'nvram/nsk3ap5/eeprom').write_bytes(eeprom)
+    (run / 'cfg').mkdir()
+    tree = nsk3_config(True)
+    tree.getroot().find('system').set('name', 'nsk3ap5')
+    tree.write(run / 'cfg/nsk3ap5.cfg', encoding='utf-8', xml_declaration=True)
+    return [str(mame), 'nsk3ap5', '-rompath', rompath, '-nvram_directory', str(run / 'nvram'),
+            '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
+
+
+def prepare_nsb3ap5(root, run, mame):
+    """The 6190 on its own PCS 1900 cell, from its documented nominal fixture.
+
+    A 15-second cold nsb3r4t run yields the qualified own EEPROM; the nominal
+    tool repairs its integrity sums, inserts the lab card and resets the phone
+    retry count; the DSP security records are then provisioned (6190 layout).
+    """
+    rompath = stage_dsp(root, run, ('nsb3r4t', 'nsb3ap5'))
+    cold = cold_run(mame, 'nsb3r4t', run / 'cold', rompath, 15)
+    image = (root / 'roms/noki6190/6190f613a.fls').read_bytes()
+    fixture = run / 'fixture'
+    # prepare() refuses any cold EEPROM but the qualified one.
+    prepare_nsb3(image, fixture, cold, include_security=True, insert_sim=True, initialize_phone_retry=True)
+    eeprom = bytearray((fixture / 'nvram/nsb3r4t/eeprom').read_bytes())
+    provision_nsb3_records(eeprom)
+    (run / 'nvram/nsb3ap5').mkdir(parents=True)
+    for name in (fixture / 'nvram/nsb3r4t').iterdir():
+        shutil.copyfile(name, run / 'nvram/nsb3ap5' / name.name)
+    (run / 'nvram/nsb3ap5/eeprom').write_bytes(eeprom)
+    (run / 'cfg').mkdir()
+    (run / 'cfg/nsb3ap5.cfg').write_text((fixture / 'cfg/nsb3r4t.cfg').read_text().replace('"nsb3r4t"', '"nsb3ap5"'))
+    return [str(mame), 'nsb3ap5', '-rompath', rompath, '-nvram_directory', str(run / 'nvram'),
+            '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
+
+
 def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None, http_port=None, outgoing=False,
             degraded=False):
+    if machine == 'nsb3ap5':
+        return prepare_nsb3ap5(root, run, mame)
+    if machine == 'nsk3ap5':
+        return prepare_nsk3ap5(root, run, mame)
     if machine == 'nse1ap5':
         nvram = run / 'nvram/nse1ap5'
         nvram.mkdir(parents=True)
@@ -128,7 +208,7 @@ def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('machine', choices=('nse1ap5', 'nse2ap5'))
+    parser.add_argument('machine', choices=('nse1ap5', 'nse2ap5', 'nsk3ap5', 'nsb3ap5'))
     parser.add_argument('--mame', type=Path)
     parser.add_argument('--incoming-call', action='store_true',
                         help='page after registration, answer, then end the call (nse1ap5)')
@@ -152,6 +232,8 @@ def main():
     if args.machine != 'nse1ap5' and (args.state_roundtrip is not None or args.host_call is not None or
                                       args.degraded_frames):
         parser.error('only the lab incoming call is defined for nse2ap5')
+    if args.machine in ('nsk3ap5', 'nsb3ap5') and args.incoming_call:
+        parser.error('only Location Updating is defined for the DCS/PCS siblings')
     root = Path(__file__).resolve().parents[1]
     scratch = root / 'tmp/native-gates'
     scratch.mkdir(parents=True, exist_ok=True)
@@ -195,7 +277,7 @@ def main():
                 from tools.npe3_tch_impairment_check import check as check_impairment
                 result.update(check_impairment(text))
         else:
-            result = check(text)
+            result = check(text, NSB3_BOOT_RESET_LINES if args.machine == 'nsb3ap5' else 3)
         if args.machine == 'nse1ap5':
             if 'rom4_staged_end:' not in text or 'illegal=0' not in text.split('rom4_staged_end:', 1)[1].split('\n', 1)[0]:
                 raise ValueError('staged ROM4 execution did not end cleanly')

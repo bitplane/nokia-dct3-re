@@ -1256,19 +1256,53 @@ their own band (variable-bitmap SI1/SI2; PCS band indicator on the 6190). The
 earlier reports of ARFCNs 884 and 808 were the GSM900 decode applied to these
 words. For ARFCN 600 the scan word implies the same 487 MHz IF in both bands.
 
-Their scans now rank ARFCN 600 first (about -14 against -148 for every other
-channel), and the DSP finds the FCCH and attempts SCH one frame later on
-frames 21/31/41, but every SCH attempt reports failure. During those sync
-captures the DSP programs a different word: `M` 6639 on DCS (40 steps, 8 MHz,
-below the scan word 6679) and 7339 on PCS (35 steps above 7304), i.e. IFs of
-495 and 480 MHz. The lab hears only the decoded channel, so those captures are
-silent. The 5110 uses one word (`M` 5065) for both scan and sync. No RF
-documentation in the repository explains a separate sync LO, and these
-machines run the substituted GSM900 NSE-1 mask rather than their own DSPs, so
-it is not settled whether this is the products' radio plan or an artefact of
-the mask. Deciding needs the NSK/NSB RF IF plan or the code that forms the
-sync word; widening the lab to hear both words would be an unsupported
-fixture. All three still run 90 s without a restart.
+Their scans rank ARFCN 600 first (about -14 against -148 for every other
+channel). Sync captures then appeared to program a second word, `M` 6639 on
+DCS (40 steps below the scan word 6679) and 7339 on PCS (35 above 7304), and
+every SCH attempt failed. That second word is the transmit synthesizer. All
+words pass through one builder, `3ffb`/`4006` (`402c` queues them at data
+`1920`): it adds channel to offset `216b` (6704 on PCS) or `216c` (6739), with
+`21ba`/`21bb` for bit 7 of `06be`. Offset `216b` puts the LO 487 MHz below the
+downlink, the scan word; `216c` puts it exactly 400 MHz below the *uplink* in
+both bands (DCS 600: 1727.8 - 1327.8 MHz; PCS 600: 1867.8 - 1467.8 MHz), a TX
+LO. Each frame the DSP queues the receive word and then the TX word for the
+transmit slot, each followed by a port-4 compare time; `a23f` writes the next
+queued word when the previous compare fires. The GSM900 5110 uses one word
+for both, so latching on the port-32 write was enough there.
+
+The sibling labs therefore tune when the queued-transfer compare shifts a
+word out (`synth_compare_w`, the tuple the C54x backend already publishes)
+rather than on the write. With that alone both bands decode SCH and read the
+cell. The 6190's own upload then runs `RPT #19; LD #06a0,A` at `27b5`, which
+the core now admits ([C54x contracts](c54x_execution_contracts.md),
+`repeated_long_load`), sends RA `0f` and receives the Immediate Assignment.
+Its DSP then halts at `3e2c` with `1f11` at 3, the 5110i security-record
+boundary above.
+
+The records follow the same message-`70` grammar. Tapping the MCU buffer
+(6190) and the MCU-to-DSP ring (6130) with position-coded erased EEPROM
+bytes gives the layouts:
+
+| Record (message `70` sub) | 6130 (NSK-3) | 6190 (NSB-3) |
+| --- | --- | --- |
+| flash checksum (13) | `82153f2d` | `62b7899b` |
+| IMEI record + identity (15) | `000..013` | `000..013` |
+| flash record (14) | `014..01f` | `014..01f` |
+| SIM-lock record (16) | `020..037`, IMEI-padded; sent unpadded, then as stored | `020..037` and nine slots from `038`, unpadded |
+| block checksum | sum `000..03b` at `03c` | sum `000..11b` at `11c` |
+
+`provision_nsk3_records` and `provision_nsb3_records` write the 5110
+profile's records for the NSE-1 mask in those layouts. Storing the 6130 lock
+record unpadded also validates but costs one MCU restart. With them,
+`nsk3ap5` and `nsb3ap5` complete Location Updating on ARFCN 600 of their own
+band and run 70 s without a restart (`make verify-6130-lab-registration`,
+`make verify-6190-lab-registration`). Each gate rebuilds its documented
+nominal fixture from a cold run: 6130 control EEPROM `f38a6e39...`, the
+published-record profile and retry counter `3b4`; the 6190's qualified cold
+EEPROM, integrity sums, inserted card and retry reset. The 5130 (`nsk1ap5`)
+shares the 6130's band and should follow, but its fixture chain is not
+scripted yet. As on the 5110i, these are the 5110 profile's records on the
+substituted mask, not the products' own factory records or fitted DSP.
 
 Before the band-aware decode the DSP's scan reports were empty. They still
 let each task-0 idle loop choose its deep-sleep arm. Without delivery restoration that arm starves the OS timers
@@ -1277,4 +1311,5 @@ MAD2 contract in
 [MAD2 fidelity](mad2_fidelity.md#rom4-sibling-wake-delivery-opt-in). With it
 they run 120 s without a restart, and the 6190 accepts its phone code. The
 missing reason-68 reset reflects receive-activity bookkeeping from scan
-reports, not camping on a cell; none of the three camps yet.
+reports, not camping on a cell. With the records above the 6130 and 6190
+now camp and register; the 5130 does not yet.
