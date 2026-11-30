@@ -21,8 +21,11 @@ code/menu acceptance. A two-process gate additionally saves `ADA/123` to the
 SIM, cold-boots only its own persisted files and physically searches/renders
 the contact without rewriting it. The extended four-process gate physically
 deletes it and verifies erased ADN storage after another cold search.
-Offline SMS draft save/cold read/deletion/cold-empty Outbox also pass. Registration, calls
-and network SMS remain unproved.
+Offline SMS draft save/cold read/deletion/cold-empty Outbox also pass. On the
+`nsk1ap5` DCS 1800 lab cell, this fixture plus provisioned DSP security records
+(flash checksum `e688a8f2`, 6130 layout) completes native Location Updating
+and runs 70 s (`make verify-5130-lab-registration`; see
+[ROM4 RF control](rom4_rf_control.md)). Calls and network SMS remain unproved.
 
 ### Physical diagnostic-display exit and cold idle
 

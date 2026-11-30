@@ -1300,8 +1300,11 @@ band and run 70 s without a restart (`make verify-6130-lab-registration`,
 nominal fixture from a cold run: 6130 control EEPROM `f38a6e39...`, the
 published-record profile and retry counter `3b4`; the 6190's qualified cold
 EEPROM, integrity sums, inserted card and retry reset. The 5130 (`nsk1ap5`)
-shares the 6130's band and should follow, but its fixture chain is not
-scripted yet. As on the 5110i, these are the 5110 profile's records on the
+uses the 6130 layout with its own flash checksum `e688a8f2`, and
+registers the same way (`make verify-5130-lab-registration`). Its fixture is
+a 6-second erased capture that keys the published record pair, then the
+security checksum, nominal ADC2, inserted card and retry reset from
+`tools/nsk1_rom4_compare.py`. As on the 5110i, these are the 5110 profile's records on the
 substituted mask, not the products' own factory records or fitted DSP.
 
 Before the band-aware decode the DSP's scan reports were empty. They still

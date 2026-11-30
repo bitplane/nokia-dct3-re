@@ -192,9 +192,11 @@ def provision_nsb3_records(image: bytearray) -> None:
 
 # Flash checksum the 6130 (NSK-3) MCU sends as DSP security message 13.
 NSK3_FLASH_CRC = bytes.fromhex("82153f2d")
+# Flash checksum the 5130 (NSK-1 v5.61) MCU sends as DSP security message 13.
+NSK1_FLASH_CRC = bytes.fromhex("e688a8f2")
 
 
-def provision_nsk3_records(image: bytearray) -> None:
+def provision_nsk3_records(image: bytearray, flash_crc: bytes = NSK3_FLASH_CRC) -> None:
     """Write the DSP security records in the 6130 (NSK-3) layout.
 
     The 6130 uses the 5110's layout: IMEI record (0x00), identity (0x0C),
@@ -202,8 +204,9 @@ def provision_nsk3_records(image: bytearray) -> None:
     sum over 0x00..0x3B is stored big-endian at 0x3C. Its MCU sends the lock
     record once without the pad and once as stored; storing it unpadded
     instead costs one extra MCU restart. Encrypted for the NSE-1 mask.
+    The 5130 (NSK-1) uses the same layout with its own flash checksum.
     """
-    provision_low_records(image, NSK3_FLASH_CRC)
+    provision_low_records(image, flash_crc)
     image[0x0C:0x14] = bytes.fromhex(IMEI14 + "ff")
     image[0x3C:0x40] = (sum(image[:0x3C]) & 0xFFFF).to_bytes(4, "big")
 

@@ -11,7 +11,7 @@ import tempfile
 
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.make_5110_eeprom_profile import build_profile, provision_nsb3_records, provision_nsk3_records
+from tools.make_5110_eeprom_profile import NSK1_FLASH_CRC, build_profile, provision_nsb3_records, provision_nsk3_records
 from tools.make_nsk3_record_profile import build as build_nsk3_records
 from tools.nsk3_nominal_input import config as nsk3_config
 from tools.process_runner import run_emulator
@@ -19,6 +19,7 @@ from tools.lab_host_call_client import HostCallClient
 from tools.rom4_lab_registration_check import (NSB3_BOOT_RESET_LINES, NSE1_LCD_SHA256, check, check_host_call, check_incoming_call,
                                               check_lcd, check_lcd_sequence, check_roundtrip, check_traffic_call)
 from tools.nsb3_nominal_input import prepare as prepare_nsb3
+from tools.nsk1_rom4_compare import prepare as prepare_nsk1
 from tools.run_nse2_native import prepare_native
 
 HEADLESS = ['-noreadconfig', '-midiprovider', 'none', '-keyboardprovider', 'none',
@@ -128,12 +129,42 @@ def prepare_nsb3ap5(root, run, mame):
             '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
 
 
+def prepare_nsk1ap5(root, run, mame):
+    """The 5130 on its own DCS 1800 cell, from its documented nominal fixture.
+
+    A 6-second erased nsk1r4t capture keys the published record pair; the
+    NSK-1 tool adds the security checksum, nominal ADC2, inserted lab card and
+    retry reset; the DSP security records are then provisioned (6130 layout).
+    """
+    capture = run / 'capture'
+    run.mkdir()
+    with open(run / 'capture.log', 'wb') as output:
+        if run_emulator([sys.executable, str(root / 'tools/nsk1_rom4_compare.py'), str(mame), str(root / 'roms'),
+                         str(capture), '--debug-startup'], run, output, timeout=600):
+            raise ValueError('erased nsk1r4t capture failed')
+    fixture = run / 'fixture'
+    eeprom = bytearray(prepare_nsk1(root / 'roms', fixture, capture, False, True, True, True, True))
+    provision_nsk3_records(eeprom, NSK1_FLASH_CRC)
+    roms = run / 'roms/nsk1ap5'
+    roms.mkdir(parents=True)
+    for name in (fixture / 'inputs/nsk1r4t').iterdir():
+        shutil.copyfile(name, roms / name.name)
+    (run / 'nvram/nsk1ap5').mkdir(parents=True)
+    (run / 'nvram/nsk1ap5/eeprom').write_bytes(eeprom)
+    (run / 'cfg').mkdir()
+    (run / 'cfg/nsk1ap5.cfg').write_text((fixture / 'cfg/nsk1r4t.cfg').read_text().replace('"nsk1r4t"', '"nsk1ap5"'))
+    return [str(mame), 'nsk1ap5', '-bios', '561a', '-rompath', str(run / 'roms'), '-nvram_directory', str(run / 'nvram'),
+            '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
+
+
 def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None, http_port=None, outgoing=False,
             degraded=False):
     if machine == 'nsb3ap5':
         return prepare_nsb3ap5(root, run, mame)
     if machine == 'nsk3ap5':
         return prepare_nsk3ap5(root, run, mame)
+    if machine == 'nsk1ap5':
+        return prepare_nsk1ap5(root, run, mame)
     if machine == 'nse1ap5':
         nvram = run / 'nvram/nse1ap5'
         nvram.mkdir(parents=True)
@@ -208,7 +239,7 @@ def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('machine', choices=('nse1ap5', 'nse2ap5', 'nsk3ap5', 'nsb3ap5'))
+    parser.add_argument('machine', choices=('nse1ap5', 'nse2ap5', 'nsk1ap5', 'nsk3ap5', 'nsb3ap5'))
     parser.add_argument('--mame', type=Path)
     parser.add_argument('--incoming-call', action='store_true',
                         help='page after registration, answer, then end the call (nse1ap5)')
@@ -232,7 +263,7 @@ def main():
     if args.machine != 'nse1ap5' and (args.state_roundtrip is not None or args.host_call is not None or
                                       args.degraded_frames):
         parser.error('only the lab incoming call is defined for nse2ap5')
-    if args.machine in ('nsk3ap5', 'nsb3ap5') and args.incoming_call:
+    if args.machine in ('nsk1ap5', 'nsk3ap5', 'nsb3ap5') and args.incoming_call:
         parser.error('only Location Updating is defined for the DCS/PCS siblings')
     root = Path(__file__).resolve().parents[1]
     scratch = root / 'tmp/native-gates'
