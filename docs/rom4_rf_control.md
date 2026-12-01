@@ -1292,10 +1292,51 @@ a burst 390–396 ticks after the capture start (I/Q on odd quarter symbols at
 symbol 16.5) costs 1–3 FACCH retransmissions on both phones, and the 5110i's
 estimate of 0 now lands there (`1321`, capture at reference tick 7104 of the
 frame against the burst at 7500). The 5110 captures at 7080/7092 and repeats
-nothing. The ideal lab burst sits exactly on a half-sample tie there, which the
-gate tolerates; why the ROM4 receiver degrades at that one position rather than
-at every odd-phase one is not explained. The prescaler and capture-start
-models are consistent with the 13 MHz reference, not measured silicon.
+nothing. The gate tolerates the retransmissions. The prescaler and
+capture-start models are consistent with the 13 MHz reference, not measured
+silicon.
+
+That position is not a tie the receiver fails to resolve. It is the centre of
+the ROM4 timing tracker's lock range, and the receiver's own quality figure is
+what drops there:
+
+- **Timing tracker** (`7050..710e`). Each normal burst's channel estimate
+  (`7271..7303`: training table `738b + TSC`, correlator `7378`, tap energies
+  at `1208`, strict-maximum 5-tap window into `1205`) is averaged into
+  `181e..` over 32 traffic bursts (8 otherwise). Its centroid gives `Q`, and
+  `1975 = -1 + [Q > 15] + [Q >= 17]`. With the window-position sum in `181d`
+  (against 56/72), that moves `1976` (clamped to ±4) about every 1.2 s.
+  At 390–396 ticks the averaged profile is symmetric (taps 3/4/5 about
+  2794/14478/2324). `Q` is 16 at every update, so the tracker holds. Bursts
+  12 ticks later give a lopsided profile at `Q` 15–17, and the phone dithers
+  `1976` between −1 and −2 around it. Lock points therefore sit 48 ticks
+  apart, and the symmetric profile is their centre, not a midpoint between
+  them.
+- **Equaliser output is exact.** The MLSE loop (`8a01..8a38`, fast path
+  `acs_run`) writes 146 soft values at `1ae0`. In both positions, all 553
+  bursts from 21.8 to 24.5 s match the lab's transmitted bits at the same
+  alignment (offset −1), with the same soft magnitudes (median 8). Running
+  with `C54X_ACS=off` changes nothing.
+- **Quality figure.** `7481..74b4` rebuilds the training sequence against
+  the equaliser output (`SUB *AR3,1,A` is opcode `9211`), divides at `48f0`
+  and stores the result to `1201` and a circular history. `74c2..74e0` then
+  requantises each 57-bit half to 4-bit soft values. At 396 ticks that
+  figure is about 300 for the whole call (floor 243); 12 ticks later it is
+  550–1200. Lower confidence on the same hard decisions fits the
+  early-call RXQUAL 3 and lost downlink FACCH frames (the phone repeats SABM
+  and its I-frame against the lab's UA and RR). Later in the call RXQUAL
+  returns to 0 at the same timing and quality.
+
+Ruled out:
+- `CMPS` matches SPRU172C on equality.
+- Seeded noise of ±8, ±16 and ±32 per I/Q component lowers the
+  retransmissions from 3 to 2, 2 and 1, but never to 0.
+- Sampling Q one MFI word after I loses the traffic channel at every
+  position.
+
+Open: why the quality estimator rates the symmetric profile low, and so
+whether the lab's ideal, unfiltered GMSK presents the ROM4 receiver with
+something real air never does.
 
 These records are the 5110 profile's identity and lock contents, not a 5110i
 factory profile, and they are encrypted for the NSE-1 mask the machine
