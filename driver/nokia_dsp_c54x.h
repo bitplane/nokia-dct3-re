@@ -96,6 +96,7 @@ private:
 	void arm_frame_timer();
 	u32 frame_period() const;
 	u16 frame_counter() const;
+	attotime prescaler_edge() const;
 	void data_map(address_map &map) ATTR_COLD;
 	void io_map(address_map &map) ATTR_COLD;
 	template <typename Space> void map_data_reads(Space &space, offs_t base, u16 first, u16 last);

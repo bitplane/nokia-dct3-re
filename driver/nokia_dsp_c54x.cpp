@@ -184,7 +184,7 @@ void nokia_dsp_c54x_device::device_reset()
 	m_slot_delay = 0;
 	m_transfer_delay = 0;
 	m_frame_counter_base = 0;
-	m_frame_counter_epoch = machine().time();
+	m_frame_counter_epoch = prescaler_edge();
 	m_slot_compare_written = false;
 	m_slot_request_pending = false;
 	m_transfer_compare_written = false;
@@ -235,6 +235,15 @@ void nokia_dsp_c54x_device::device_stop()
 u32 nokia_dsp_c54x_device::frame_period() const
 {
 	return u32(m_slot_frame_length ? m_slot_frame_length : 4999) + 1;
+}
+
+// The 13 MHz/12 prescaler runs from the reference clock; counter loads,
+// reload changes and DSP reset release change the count, never its phase.
+attotime nokia_dsp_c54x_device::prescaler_edge() const
+{
+	using namespace nokia_dsp_compare_clock;
+	u64 const ticks = machine().time().as_ticks(reference_hz) / 12 * 12;
+	return attotime(ticks / reference_hz, fractional_attoseconds(ticks));
 }
 
 u16 nokia_dsp_c54x_device::frame_counter() const
@@ -372,7 +381,7 @@ void nokia_dsp_c54x_device::reset_line_w(int released)
 	// MAD2 holds the DSP core in reset while leaving its shared/on-chip DARAM
 	// intact. Releasing the line restarts at the mask-ROM reset vector.
 	m_frame_counter_base = frame_counter();
-	m_frame_counter_epoch = machine().time();
+	m_frame_counter_epoch = prescaler_edge();
 	m_reset_released = released;
 	m_rf_reset_cb(released);
 	if (!released) m_slot_request_pending = m_transfer_request_pending = false;
@@ -780,16 +789,7 @@ void nokia_dsp_c54x_device::io_port_w(offs_t offset, u16 data)
 	{
 		m_frame_counter_base = frame_counter();
 		// Reload changes the modulus, not the running 13MHz/12 divider.
-		// Keep the unconsumed fraction; re-anchoring at this MMIO write
-		// otherwise delays an armed compare even when data is unchanged.
-		using namespace nokia_dsp_compare_clock;
-		if (m_reset_released)
-		{
-			u64 const completed = ((machine().time()-m_frame_counter_epoch).as_ticks(reference_hz)/12)*12;
-			m_frame_counter_epoch += attotime(completed/reference_hz,fractional_attoseconds(completed));
-		}
-		else
-			m_frame_counter_epoch = machine().time();
+		m_frame_counter_epoch = prescaler_edge();
 		m_slot_frame_length = data;
 		m_frame_counter_base %= frame_period();
 		if (m_reset_released)
@@ -801,8 +801,9 @@ void nokia_dsp_c54x_device::io_port_w(offs_t offset, u16 data)
 	}
 	else if (port == 0x0d)
 	{
+		// A load sets the count; the divider keeps its reference phase.
 		m_frame_counter_base = (data & 0x3fff) % frame_period();
-		m_frame_counter_epoch = machine().time();
+		m_frame_counter_epoch = prescaler_edge();
 		if (m_reset_released)
 			arm_frame_timer();
 		if (m_slot_compare_written)

@@ -1254,20 +1254,48 @@ registered 5110i and a call:
   machines the 5110 contact matrix and early serial LCD; before this its
   generic table pressed other contacts and the LCD mirror stayed blank.
 
-The traffic call gives 11 SACCH reports, no FACCH retransmissions and 210/208
-earpiece/uplink tone blocks; the registration gate passes unchanged with the
-same records. Its idle screen reads "Headset": the fixture's accessory input
-looks like a headset to the 5110i, which these gates do not examine.
+The traffic call gives 12 SACCH reports, 3 FACCH retransmissions and 208/199
+earpiece/uplink tone blocks (see the capture phase below); the registration
+gate passes unchanged with the same records. Its idle screen reads "Headset":
+the fixture's accessory input looks like a headset to the 5110i, which these
+gates do not examine.
 
-One fidelity caveat remains. The capture target is a fixed reference (DSP port
-`0e`, the same on both phones) plus the SCH timing estimate in `1976` (written
-at `710e`, clamped to ±4, read by `99cd/99dc` into `a0c2`). The 5110 settles
-at −1/−2 (`1260`/`131f`), this fixture at +1 (`1262`/`1322`). Which estimate a
-5110i run reaches follows its boot timing: partial record copies that moved it
-to 0 (`1261`/`1321`) lost the FACCH again, while full copies at +1 pass. So the
-lab's traffic-channel decode depends on the frame timer's sub-unit phase
-against the sample grid; the gate is deterministic, but that sensitivity is
-unexplained and is not a property of the handset.
+### Receive capture phase
+
+The traffic-channel capture target is a fixed reference (DSP port `0e`, the
+same on both phones) plus the SCH timing estimate in `1976` (written at
+`710e`, clamped to ±4, read by `99cd/99dc` into `a0c2`). When the 5110i call
+first passed, the 5110 settled at −1/−2 (`1260`/`131f`) and the 5110i at +1
+(`1262`/`1322`); partial EEPROM copies that left the 5110i at 0 (`1261`/`1321`)
+lost every downlink FACCH. Two emulation timing errors caused that, not the
+handset:
+
+- A port-`0d` counter load, and DSP reset release, re-anchored the 13 MHz/12
+  quarter-symbol prescaler at the instant of the write. The counter's edges
+  then sat a DSP-instruction-dependent fraction of a quarter symbol off the
+  reference grid (6 ticks on that 5110i run, 8.5 on the 5110), and that
+  fraction followed boot timing. A load now sets the count and leaves the
+  prescaler on the reference clock, as a port-`0e` reload already did. Each
+  load used to discard the partial quarter symbol in progress, so the
+  30-second no-cell scan now runs 20272 frames (was 20269), with 647968 RF
+  reads and 1027 mode-1 processing passes (was 1028).
+- The MFI started a capture at `(now/12 + 1) * 12`, so a capture armed on a
+  compare edge began one quarter symbol late (and an off-grid edge was rounded
+  to the following one). It now samples from the compare edge.
+
+With two complex samples per symbol, a one-quarter-symbol error moves the
+capture onto the other sample phase. A temporary lab knob shifted the TCH
+downlink burst from −48 to +48 reference ticks. Before the fixes both phones
+lost the call at the same capture-to-burst distances (390–396 ticks, and 444
+on the 5110); after them all 26 shifted calls pass. One weak position remains:
+a burst 390–396 ticks after the capture start (I/Q on odd quarter symbols at
+symbol 16.5) costs 1–3 FACCH retransmissions on both phones, and the 5110i's
+estimate of 0 now lands there (`1321`, capture at reference tick 7104 of the
+frame against the burst at 7500). The 5110 captures at 7080/7092 and repeats
+nothing. The ideal lab burst sits exactly on a half-sample tie there, which the
+gate tolerates; why the ROM4 receiver degrades at that one position rather than
+at every odd-phase one is not explained. The prescaler and capture-start
+models are consistent with the 13 MHz reference, not measured silicon.
 
 These records are the 5110 profile's identity and lock contents, not a 5110i
 factory profile, and they are encrypted for the NSE-1 mask the machine

@@ -11,10 +11,10 @@ def fixture():
     lines = [rf_fixtures.C54xRom4RfBoundaryCheckTest().scan_summary(),
              'rom4_processing_observer: schema=1 phase=instruction_entry observer_writes=0',
              'rom4_comparison_write: t=0.1 pc=0f10 address=06fd data=0000']
-    comparisons = set(range(510)) | {1021, 1023, 1025, 1026}
+    comparisons = set(range(510)) | {1020, 1022, 1024, 1025}
     continuations = {0: (0, 0x83a, 0x27), 2: (0, 0x83a, 0x2d),
-                     1023: (1, 0x832, 0x27), 1025: (1, 0x832, 0x2d)}
-    for index in range(1028):
+                     1022: (1, 0x832, 0x27), 1024: (1, 0x832, 0x2d)}
+    for index in range(1027):
         if index in (2, 22):
             lines.append(f'rom4_comparison_write: t=1.0 pc=312c address=06fd data={int(index == 22):04x}')
         addresses = [0x32f4] + [0x330a] * 8
@@ -43,13 +43,13 @@ def fixture():
                 f'{name}={row[name]:0{width}x}' for name, width in zip(FIELDS, WIDTHS)))
             if address == 0x330a:
                 lines.append('rom4_processing_coefficients: words=' + COEFFICIENTS)
-    lines.append('rom4_comparison_input: reads=647872 nonzero=0 reduction_nonzero=0')
+    lines.append('rom4_comparison_input: reads=647968 nonzero=0 reduction_nonzero=0')
     return '\n'.join(lines)
 
 
 class ProcessingCheckTest(unittest.TestCase):
     def test_complete_executed_pipeline(self):
-        self.assertEqual(check(fixture(), scan_30s=True), 1028)
+        self.assertEqual(check(fixture(), scan_30s=True), 1027)
 
     def test_fetch_only_or_wrong_observer_cannot_pass(self):
         for old, new in [('phase=instruction_entry', 'phase=fetch'),

@@ -39,7 +39,10 @@ void nokia_mfi_rx_device::enable_w(int state)
 		bool(state), produced(), consumed(), overruns(), underruns(), machine().time().as_double());
 	m_state.enable(state);
 	if (!state) { m_timer->adjust(attotime::never); return; }
-	m_next_tick = (machine().time().as_ticks(clock()) / m_divider + 1) * m_divider;
+	// A start on a divider edge (a counter compare) samples that edge.
+	u64 tick = machine().time().as_ticks(clock());
+	if (attotime(tick / clock(), nokia_dsp_compare_clock::fractional_attoseconds(tick)) < machine().time()) ++tick;
+	m_next_tick = (tick + m_divider - 1) / m_divider * m_divider;
 	machine().logerror("mfi_rx_epoch: first_tick=%llu divider=%u physical_clock_claim=0\n",m_next_tick,m_divider);
 	arm();
 }
