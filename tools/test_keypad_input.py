@@ -191,8 +191,15 @@ class KeypadInputTest(unittest.TestCase):
         self.assertIn('local is_nsk1 = string.match(machine.system.name, "^nsk1") ~= nil', self.harness)
         self.assertIn('string.match(machine.system.name, "^nsk3") ~= nil or', self.harness)
         self.assertIn('string.match(machine.system.name, "^nsb3") ~= nil', self.harness)
-        self.assertIn("local is_early_serial = is_5110 or is_nsk1 or is_softkey_sibling or", self.harness)
-        self.assertIn("if is_5110 or is_nsk1 then", self.harness)
+        self.assertIn("local is_early_serial = is_5110 or is_5110i or is_nsk1 or is_softkey_sibling or", self.harness)
+        self.assertIn("if is_5110 or is_5110i or is_nsk1 then", self.harness)
+
+    def test_5110i_family_uses_the_5110_matrix_and_serial_lcd(self):
+        # noki5110i and its nse2 research machines take the noki5110 ports.
+        self.assertIn('local is_5110i = machine.system.name == "noki5110i" or '
+                      'machine.system.parent == "noki5110i"', self.harness)
+        driver = (ROOT / "driver/nokia_dct3.cpp").read_text()
+        self.assertIn("SYST( 2001, nse2r4t, noki5110i, 0, nse2r4t, noki5110,", driver)
 
     def test_3310_navigation_gate_uses_only_physical_key_sequences(self):
         makefile = ((ROOT / "Makefile").read_text() + "\n"

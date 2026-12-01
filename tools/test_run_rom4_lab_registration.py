@@ -1,12 +1,12 @@
 import unittest
 
-from tools.run_rom4_lab_registration import (CALL_INPUTS, SIBLING_ANSWER_END, SIBLING_CALL_LCD_SHA256,
-                                             sibling_call_inputs)
+from tools.run_rom4_lab_registration import (CALL_INPUTS, NSE2_CALL_LCD_SHA256, PHONE_CODE_ANSWER_END, SIBLING_ANSWER_END,
+                                             SIBLING_CALL_LCD_SHA256, sibling_call_inputs)
 
 
 class SiblingCallInputTest(unittest.TestCase):
     def test_phone_code_precedes_the_5110_answer_and_end_times(self):
-        for machine, (answer, end) in SIBLING_ANSWER_END.items():
+        for machine, (answer, end) in PHONE_CODE_ANSWER_END.items():
             inputs = sibling_call_inputs(machine)
             self.assertEqual(inputs['NPE3_NATIVE_PAGE_AT'], CALL_INPUTS['NPE3_NATIVE_PAGE_AT'])
             keys = inputs['NOKIA_DCT3_POST_READY_KEYS'].split(',')
@@ -23,6 +23,11 @@ class SiblingCallInputTest(unittest.TestCase):
         self.assertEqual(SIBLING_ANSWER_END['nsk3ap5'], ('send', 'end'))
         self.assertEqual(SIBLING_ANSWER_END['nsb3ap5'], ('send', 'end'))
         self.assertEqual(SIBLING_ANSWER_END['nsk1ap5'], ('menu', 'menu'))
+
+    def test_5110i_enters_the_code_and_answers_with_navi(self):
+        self.assertEqual(PHONE_CODE_ANSWER_END['nse2ap5'], ('menu', 'menu'))
+        self.assertNotIn('nse2ap5', SIBLING_ANSWER_END)  # it keeps the SDCCH call too
+        self.assertEqual(len(set(NSE2_CALL_LCD_SHA256)), 3)
 
     def test_every_sibling_pins_distinct_call_and_idle_frames(self):
         self.assertEqual(set(SIBLING_CALL_LCD_SHA256), set(SIBLING_ANSWER_END))

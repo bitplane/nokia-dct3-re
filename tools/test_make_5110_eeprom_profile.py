@@ -15,6 +15,7 @@ from make_5110_eeprom_profile import (
     TUNE_CHECKSUM_OFFSET,
     build_profile,
     decode_msid,
+    provision_nse2_parameters,
     provision_nse2_records,
 )
 
@@ -56,6 +57,19 @@ class Make5110EepromProfileTest(unittest.TestCase):
         self.assertEqual(lock * 20, image[0x44:0x224])
         self.assertEqual(b"\xff" * 4, image[0x14:0x18])  # checksums are the caller's
         self.assertEqual(b"\xff" * 0x1c, image[0x28:0x44])
+
+    def test_nse2_parameters_sit_0x200_higher_with_their_tune_checksum(self):
+        profile = bytes((index * 7 + 3) & 0xFF for index in range(0x800))
+        image = bytearray([0xFF]) * 0x2000
+        provision_nse2_parameters(image, profile)
+        self.assertEqual(profile[0x040:0x11E], image[0x240:0x31E])
+        self.assertEqual(profile[0x120:0x29E], image[0x320:0x49E])
+        self.assertEqual(profile[0x212:0x214], image[0x412:0x414])  # DSP word 1f2b
+        tune = (sum(image[0x240:0x31E]) - image[0x274] - image[0x275]) & 0xFFFF
+        self.assertEqual(tune, int.from_bytes(image[0x31E:0x320], "big"))
+        # The 5110i's own reason-68 policy byte, phone code and records stay.
+        self.assertEqual(b"\xff" * 0x240, image[:0x240])
+        self.assertEqual(b"\xff" * (0x2000 - 0x49E), image[0x49E:])
 
 
 if __name__ == "__main__":

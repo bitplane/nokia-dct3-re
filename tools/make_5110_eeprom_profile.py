@@ -165,6 +165,27 @@ def provision_nse2_records(image: bytearray) -> None:
         image[0x44 + 24 * slot:0x5C + 24 * slot] = lock
 
 
+# The 5110i keeps the 5110's parameter records 0x200 higher: its tuning block
+# 0x240..0x31d (checksum 0x31e, less the bytes at 0x274/0x275), the DSP
+# configuration word at 0x412 and the records its MCU reads up to 0x49d.
+NSE2_PARAMETER_SHIFT = 0x200
+NSE2_PARAMETER_END = 0x29E  # 5110i 0x49e is its own reason-68 policy byte
+
+
+def provision_nse2_parameters(image: bytearray, profile: bytes) -> None:
+    """Copy the 5110 profile's tuning and parameter records to the 5110i layout.
+
+    `profile` is a built NSE-1 image (`build_profile`). These are that
+    handset's calibration values, not a 5110i factory calibration.
+    """
+    shift = NSE2_PARAMETER_SHIFT
+    image[TUNE_START + shift:NSE2_PARAMETER_END + shift] = profile[TUNE_START:NSE2_PARAMETER_END]
+    start, end, check = TUNE_START + shift, TUNE_END + shift, TUNE_CHECKSUM_OFFSET + shift
+    tune_sum = (sum(image[start:end]) - image[TUNE_CORRECTION[0] + shift]
+                - image[TUNE_CORRECTION[1] + shift]) & 0xFFFF
+    image[check:check + 2] = tune_sum.to_bytes(2, "big")
+
+
 # Flash checksum the 6190 (NSB-3) MCU sends as DSP security message 13.
 NSB3_FLASH_CRC = bytes.fromhex("62b7899b")
 NSB3_LOCK_SLOTS = 9

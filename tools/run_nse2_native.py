@@ -11,7 +11,7 @@ from PIL import Image
 
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.make_5110_eeprom_profile import provision_nse2_records
+from tools.make_5110_eeprom_profile import build_profile, provision_nse2_parameters, provision_nse2_records
 from tools.nse2_boot_check import NV_BLOCKS
 from tools.run_nse2_boundary import prepare
 from tools.process_runner import run_emulator
@@ -34,7 +34,7 @@ MASK_INPUTS = (
 
 
 def prepare_native(root, run, *, record_checksum=False, nominal_vbat=False, insert_sim=False, phone_retry_zero=False,
-                   security_records=False, lab=False):
+                   security_records=False, lab=False, parameters=False):
     if run.exists():
         raise ValueError('NSE-2 native experiment requires a new run directory')
     if insert_sim and not nominal_vbat:
@@ -43,6 +43,8 @@ def prepare_native(root, run, *, record_checksum=False, nominal_vbat=False, inse
         raise ValueError('NSE-2 retry fixture requires integrity EEPROM and inserted SIM')
     if security_records and not record_checksum:
         raise ValueError('NSE-2 security records require the integrity EEPROM')
+    if parameters and not (security_records and lab):
+        raise ValueError('NSE-2 parameter records belong to the laboratory BTS security-record fixture')
     if lab and not nominal_vbat:
         raise ValueError('NSE-2 laboratory BTS machine derives from the nominal-voltage socket')
     masks = {}
@@ -76,6 +78,15 @@ def prepare_native(root, run, *, record_checksum=False, nominal_vbat=False, inse
             image[stored:stored + 4] = value.to_bytes(4, 'big')
         path.write_bytes(image)
         report.update(security_records='NSE-1 profile records in NSE-2 layout for the substituted NSE-1 mask',
+                      eeprom_sha256=hashlib.sha256(image).hexdigest())
+    if parameters:
+        path = run / 'nvram' / machine / 'eeprom'
+        image = bytearray(path.read_bytes())
+        profile = build_profile((root / 'roms/noki5110/nse-1.bin').read_bytes(),
+                                (root / 'roms/noki5110/5110f530.fls').read_bytes())
+        provision_nse2_parameters(image, profile)
+        path.write_bytes(image)
+        report.update(parameter_records='NSE-1 profile tuning and parameter records 0x200 higher, not NSE-2 calibration',
                       eeprom_sha256=hashlib.sha256(image).hexdigest())
     if phone_retry_zero:
         path = run / 'nvram' / machine / 'eeprom'

@@ -1227,19 +1227,47 @@ reset. After the physical phone code it shows its field-test display, camped
 on 35 (`CCCH`). `make verify-5110i-lab-registration` protects the dialogue and
 the absence of a restart over 70 s.
 
-Calls on the 5110i (2026-11-27, open): `run_rom4_lab_registration.py nse2ap5
---incoming-call` or `--traffic-channel` runs the 5110's lab call (page at 20 s,
-Answer at 23 s, End at 27.2 s). The 5110i answers the page and takes SETUP,
-CALL CONFIRMED and the TCH/F assignment. On timeslot 1 its own DSP upload then
-reaches `DELAY *AR4` (`4d84` at `b6e0`) inside the RPTBD block body
-`b6d9..b6e7`. The C54x core now admits a one-word DELAY that is not a block's
-last word (section `block_body_delay`, 2026-12-01; see the sibling calls
-below), so the DSP runs on, but the handset never decodes the downlink FACCH:
-it repeats the FACCH SABM against the lab's UAs, sends one SACCH report and
-drops the channel within about 0.9 s. The 6130, 5130 and 6190 run the same
-loop and decode the same downlink, so this is particular to the 5110i
-composition. Its timeslot-1 captures open one quarter-bit after the 5110's
-(`1321` against `1320`). Next: follow the 5110i's TCH receive chain.
+Calls on the 5110i (2026-12-01): `make verify-5110i-lab-incoming-call` (SDCCH)
+and `make verify-5110i-lab-call` (TCH/F) pass. Three things stood between the
+registered 5110i and a call:
+
+- Erased tuning. The fixture EEPROM carried only checksums and security
+  records, so the MCU's DSP parameter download (handlers at DSP `27aa` and
+  `3ac3..3b87`) delivered `ffff` for the receive gain table `00d8..00eb`, the
+  table at `0678..068b`, words `06fa`, `1f32`, `1f34`, `1f39` and the
+  configuration word `1f2b`. With `1f2b` bit 6 set the traffic path took the
+  alternate routines (`24be`, `24d5`, the `b6b2..b6ec` upload loop that the
+  5110 never enters), and the handset never decoded its downlink FACCH: it
+  repeated SABM against the lab's UAs and dropped the channel. The 5110i keeps
+  the 5110's parameter records exactly 0x200 higher: the tuning block
+  `0240..031d` with checksum `031e` (less the bytes at `0274/0275`, routine
+  `23315c`), and `1f2b` from EEPROM `0412` (5110 `0212`; a marker-filled probe
+  read back `4412`). `provision_nse2_parameters` copies the 5110 profile's
+  `0040..029d` there and recomputes `031e`; the 5110i's own policy byte `049e`,
+  phone-code record and retry byte stay as before. The FACCH then decodes, and
+  the records from `0320` up restore the earpiece (0 of 290 tone blocks
+  without them, 210 with).
+- The phone code. Like the siblings, the 5110i boots to Security code and,
+  locked, answers a page and then sends DISCONNECT (cause 16) after ALERTING.
+  The call enters `12345` and OK from 14 s and answers and ends with Navi.
+- Keys and LCD. The input exerciser now gives `noki5110i` and its research
+  machines the 5110 contact matrix and early serial LCD; before this its
+  generic table pressed other contacts and the LCD mirror stayed blank.
+
+The traffic call gives 11 SACCH reports, no FACCH retransmissions and 210/208
+earpiece/uplink tone blocks; the registration gate passes unchanged with the
+same records. Its idle screen reads "Headset": the fixture's accessory input
+looks like a headset to the 5110i, which these gates do not examine.
+
+One fidelity caveat remains. The capture target is a fixed reference (DSP port
+`0e`, the same on both phones) plus the SCH timing estimate in `1976` (written
+at `710e`, clamped to ±4, read by `99cd/99dc` into `a0c2`). The 5110 settles
+at −1/−2 (`1260`/`131f`), this fixture at +1 (`1262`/`1322`). Which estimate a
+5110i run reaches follows its boot timing: partial record copies that moved it
+to 0 (`1261`/`1321`) lost the FACCH again, while full copies at +1 pass. So the
+lab's traffic-channel decode depends on the frame timer's sub-unit phase
+against the sample grid; the gate is deterministic, but that sensitivity is
+unexplained and is not a property of the handset.
 
 These records are the 5110 profile's identity and lock contents, not a 5110i
 factory profile, and they are encrypted for the NSE-1 mask the machine

@@ -42,6 +42,9 @@ CALL_LCD_SHA256 = 'd74c752eb952af734ca6ab0243080daf1bc1a86b370d852da7205e3c61131
 # Answer and End then fall at the 5110's 23 s and 27.22 s. The 6190 answers
 # and the 6130 answer and end with their own Send/End keys, the 5130 with Navi.
 SIBLING_ANSWER_END = {'nsk1ap5': ('menu', 'menu'), 'nsk3ap5': ('send', 'end'), 'nsb3ap5': ('send', 'end')}
+# The 5110i also starts at Security code and answers with Navi; it has both
+# the SDCCH and the traffic-channel call.
+PHONE_CODE_ANSWER_END = {**SIBLING_ANSWER_END, 'nse2ap5': ('menu', 'menu')}
 # Their net-monitor idle shows the traffic channel (TFR): the shared Code
 # accepted frame, then that in-call frame, then the final camped idle.
 CODE_ACCEPTED_LCD_SHA256 = '1a3706318d65988764d0ffe84f613b0b815b218209dcf3916e9e8396f6009146'
@@ -52,10 +55,14 @@ SIBLING_CALL_LCD_SHA256 = {
                 '45508d937476fe7cf165e997c1c6af1bbb3e780453e3a65d3cdabf44fbb03373'),
     'nsb3ap5': ('9bb873b7b0df3d5153562e8ea2590bce75c5ffbf063ed77ca5599988a2cba768',
                 '2d7d03ab4bbe8859adf926d4d1e90937e75289325eba505276bfc39b4c38328d')}
+# The 5110i: Code accepted, '5551234 calling', 'Call 1', then its camped idle.
+NSE2_CALL_LCD_SHA256 = ('61616d47cf3dddee6d0b0abfbe03f8b11392049fdf695e218f379ccfe90d280e',
+                        '422dc0f7e8ac3d990456c465e11266ca8122e25f6af992233a29e4dc1c8e7a54',
+                        '61a89f22e15de128bbb741b544e1a1cad8c8d1d682a9538845d62cceb1eee923')
 
 
 def sibling_call_inputs(machine):
-    answer, end = SIBLING_ANSWER_END[machine]
+    answer, end = PHONE_CODE_ANSWER_END[machine]
     # Six 0.5 s key slots finish at 17 s; 'waitN' holds N ms.
     keys = f'1,2,3,4,5,menu,wait6000,{answer},wait3720,{end}'
     return {'NPE3_NATIVE_PAGE_AT': '20', 'NOKIA_DCT3_POST_READY_KEYS': keys,
@@ -193,7 +200,7 @@ def add_lab_call(run, machine, traffic):
     if '</input>' not in text:
         raise ValueError(f'{config} has no input section')
     config.write_text(text.replace('</input>', ports + '</input>', 1))
-    os.environ.update(sibling_call_inputs(machine) if machine in SIBLING_ANSWER_END else CALL_INPUTS)
+    os.environ.update(sibling_call_inputs(machine) if machine in PHONE_CODE_ANSWER_END else CALL_INPUTS)
 
 
 def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None, http_port=None, outgoing=False,
@@ -260,11 +267,14 @@ def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None,
         return [str(mame), machine, '-rompath', str(root / 'mame/roms'), '-nvram_directory', str(run / 'nvram'),
                 '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '36' if call else '22', *HEADLESS,
                 *extra, '-autoboot_script', str(script)]
-    # The 5110i runs past its former 62-second reason-68 reset.
+    # The 5110i runs past its former 62-second reason-68 reset. Without the
+    # 5110 profile's tuning records its DSP takes erased gain tables and
+    # configuration, misses its traffic-channel FACCH and mutes the earpiece.
     prepare_native(root, run, record_checksum=True, nominal_vbat=True, insert_sim=True,
-                   phone_retry_zero=True, security_records=True, lab=True)
+                   phone_retry_zero=True, security_records=True, lab=True, parameters=True)
     if call:
-        # The same lab call as the 5110: page at 20 s, Answer at 23 s, End 4 s on.
+        # The same lab call as the 5110 after the phone code: page at 20 s,
+        # Answer at 23 s, End 4.22 s on.
         add_lab_call(run, machine, traffic)
         return [str(mame), machine, '-rompath', str(run / 'roms'), '-nvram_directory', str(run / 'nvram'),
                 '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '36', *HEADLESS,
@@ -341,6 +351,9 @@ def main():
             if args.machine in SIBLING_CALL_LCD_SHA256:
                 in_call, idle = SIBLING_CALL_LCD_SHA256[args.machine]
                 check_lcd_sequence(run / 'snap', (CODE_ACCEPTED_LCD_SHA256, in_call), idle)
+            elif args.machine == 'nse2ap5':
+                ringing, in_call, idle = NSE2_CALL_LCD_SHA256
+                check_lcd_sequence(run / 'snap', (CODE_ACCEPTED_LCD_SHA256, ringing, in_call), idle)
             else:
                 check_lcd_sequence(run / 'snap', (RINGING_LCD_SHA256, CALL_LCD_SHA256), NSE1_LCD_SHA256)
             if args.state_roundtrip is not None:
