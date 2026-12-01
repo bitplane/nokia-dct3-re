@@ -1,0 +1,36 @@
+import unittest
+
+from tools.run_rom4_lab_registration import (CALL_INPUTS, SIBLING_ANSWER_END, SIBLING_CALL_LCD_SHA256,
+                                             sibling_call_inputs)
+
+
+class SiblingCallInputTest(unittest.TestCase):
+    def test_phone_code_precedes_the_5110_answer_and_end_times(self):
+        for machine, (answer, end) in SIBLING_ANSWER_END.items():
+            inputs = sibling_call_inputs(machine)
+            self.assertEqual(inputs['NPE3_NATIVE_PAGE_AT'], CALL_INPUTS['NPE3_NATIVE_PAGE_AT'])
+            keys = inputs['NOKIA_DCT3_POST_READY_KEYS'].split(',')
+            self.assertEqual(keys[:6], ['1', '2', '3', '4', '5', 'menu'])
+            self.assertEqual(keys[6:], ['wait6000', answer, 'wait3720', end])
+            # Six 0.5 s slots from 14 s end at 17 s: Answer at 23 s, End 4.22 s on.
+            slot = (int(inputs['NOKIA_DCT3_POST_READY_KEY_DURATION_MS']) +
+                    int(inputs['NOKIA_DCT3_POST_READY_KEY_GAP_MS']))
+            answer_ms = int(inputs['NOKIA_DCT3_POST_READY_KEY_DELAY_MS']) + 6 * slot + 6000
+            self.assertEqual(answer_ms, 23000)
+            self.assertEqual(answer_ms + slot + 3720, 27220)
+
+    def test_softkey_siblings_use_send_and_end(self):
+        self.assertEqual(SIBLING_ANSWER_END['nsk3ap5'], ('send', 'end'))
+        self.assertEqual(SIBLING_ANSWER_END['nsb3ap5'], ('send', 'end'))
+        self.assertEqual(SIBLING_ANSWER_END['nsk1ap5'], ('menu', 'menu'))
+
+    def test_every_sibling_pins_distinct_call_and_idle_frames(self):
+        self.assertEqual(set(SIBLING_CALL_LCD_SHA256), set(SIBLING_ANSWER_END))
+        for in_call, idle in SIBLING_CALL_LCD_SHA256.values():
+            self.assertNotEqual(in_call, idle)
+            self.assertEqual(len(bytes.fromhex(in_call)), 32)
+            self.assertEqual(len(bytes.fromhex(idle)), 32)
+
+
+if __name__ == '__main__':
+    unittest.main()

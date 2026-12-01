@@ -37,6 +37,32 @@ CALL_INPUTS = {'NPE3_NATIVE_PAGE_AT': '20', 'NOKIA_DCT3_POST_READY_KEYS': 'menu,
                'NOKIA_DCT3_POST_READY_KEY_GAP_MS': '4000'}
 RINGING_LCD_SHA256 = '12fbdc9400c3ca1fc46e4769c9eac25eb40f97ec79f766bc3c2383515a00952c'
 CALL_LCD_SHA256 = 'd74c752eb952af734ca6ab0243080daf1bc1a86b370d852da7205e3c611313ff'
+# The DCS/PCS siblings power up to their phone Security code prompt, which
+# refuses incoming calls. From 14 s they enter the default code 12345 and OK;
+# Answer and End then fall at the 5110's 23 s and 27.22 s. The 6190 answers
+# and the 6130 answer and end with their own Send/End keys, the 5130 with Navi.
+SIBLING_ANSWER_END = {'nsk1ap5': ('menu', 'menu'), 'nsk3ap5': ('send', 'end'), 'nsb3ap5': ('send', 'end')}
+# Their net-monitor idle shows the traffic channel (TFR): the shared Code
+# accepted frame, then that in-call frame, then the final camped idle.
+CODE_ACCEPTED_LCD_SHA256 = '1a3706318d65988764d0ffe84f613b0b815b218209dcf3916e9e8396f6009146'
+SIBLING_CALL_LCD_SHA256 = {
+    'nsk1ap5': ('45afd94e81528849788b8fc899c5038e955fd880487e019e141f184abb234155',
+                '0f2d7b2cb93cc9b0f817e4b9b9907f82d04f54c76f2a7dfed983da31d46cc864'),
+    'nsk3ap5': ('4b51675b8d2ff6cf2c24dd3eb532a59def46893e9083599f73db4076b97e3cdf',
+                '45508d937476fe7cf165e997c1c6af1bbb3e780453e3a65d3cdabf44fbb03373'),
+    'nsb3ap5': ('9bb873b7b0df3d5153562e8ea2590bce75c5ffbf063ed77ca5599988a2cba768',
+                '2d7d03ab4bbe8859adf926d4d1e90937e75289325eba505276bfc39b4c38328d')}
+
+
+def sibling_call_inputs(machine):
+    answer, end = SIBLING_ANSWER_END[machine]
+    # Six 0.5 s key slots finish at 17 s; 'waitN' holds N ms.
+    keys = f'1,2,3,4,5,menu,wait6000,{answer},wait3720,{end}'
+    return {'NPE3_NATIVE_PAGE_AT': '20', 'NOKIA_DCT3_POST_READY_KEYS': keys,
+            'NOKIA_DCT3_POST_READY_KEY_DELAY_MS': '14000', 'NOKIA_DCT3_POST_READY_KEY_DURATION_MS': '220',
+            'NOKIA_DCT3_POST_READY_KEY_GAP_MS': '280'}
+
+
 # A mid-call save, 200 ms of recorded DSP I/O, then a load that must replay it.
 ROUNDTRIP_REPLAY_MS = 200
 
@@ -157,14 +183,30 @@ def prepare_nsk1ap5(root, run, mame):
             '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
 
 
+def add_lab_call(run, machine, traffic):
+    """Add the lab call options beside the prepared configuration's own inputs."""
+    (run / 'snap').mkdir(exist_ok=True)
+    config = run / 'cfg' / f'{machine}.cfg'
+    ports = ''.join(f'<port tag=":LAB_BTS" type="CONFIG" mask="{bit}" defvalue="0" value="{bit}" />'
+                    for bit in (TRAFFIC_BTS_BITS if traffic else CALL_BTS_BITS))
+    text = config.read_text()
+    if '</input>' not in text:
+        raise ValueError(f'{config} has no input section')
+    config.write_text(text.replace('</input>', ports + '</input>', 1))
+    os.environ.update(sibling_call_inputs(machine) if machine in SIBLING_ANSWER_END else CALL_INPUTS)
+
+
 def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None, http_port=None, outgoing=False,
             degraded=False):
-    if machine == 'nsb3ap5':
-        return prepare_nsb3ap5(root, run, mame)
-    if machine == 'nsk3ap5':
-        return prepare_nsk3ap5(root, run, mame)
-    if machine == 'nsk1ap5':
-        return prepare_nsk1ap5(root, run, mame)
+    siblings = {'nsb3ap5': prepare_nsb3ap5, 'nsk3ap5': prepare_nsk3ap5, 'nsk1ap5': prepare_nsk1ap5}
+    if machine in siblings:
+        cmd = siblings[machine](root, run, mame)
+        if not call:
+            return cmd
+        # The 5110's lab call on the sibling's own band and cell.
+        add_lab_call(run, machine, traffic)
+        cmd[cmd.index('-seconds_to_run') + 1] = '36'
+        return [*cmd, '-autoboot_script', str(root / 'tools/rom4_lab_call_input.lua')]
     if machine == 'nse1ap5':
         nvram = run / 'nvram/nse1ap5'
         nvram.mkdir(parents=True)
@@ -223,13 +265,7 @@ def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None,
                    phone_retry_zero=True, security_records=True, lab=True)
     if call:
         # The same lab call as the 5110: page at 20 s, Answer at 23 s, End 4 s on.
-        (run / 'snap').mkdir(exist_ok=True)
-        # Add the lab options beside the inserted SIM in the prepared configuration.
-        config = run / 'cfg' / f'{machine}.cfg'
-        ports = ''.join(f'<port tag=":LAB_BTS" type="CONFIG" mask="{bit}" defvalue="0" value="{bit}" />'
-                        for bit in (TRAFFIC_BTS_BITS if traffic else CALL_BTS_BITS))
-        config.write_text(config.read_text().replace('</input>', ports + '</input>', 1))
-        os.environ.update(CALL_INPUTS)
+        add_lab_call(run, machine, traffic)
         return [str(mame), machine, '-rompath', str(run / 'roms'), '-nvram_directory', str(run / 'nvram'),
                 '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '36', *HEADLESS,
                 '-autoboot_script', str(root / 'tools/rom4_lab_call_input.lua')]
@@ -242,9 +278,9 @@ def main():
     parser.add_argument('machine', choices=('nse1ap5', 'nse2ap5', 'nsk1ap5', 'nsk3ap5', 'nsb3ap5'))
     parser.add_argument('--mame', type=Path)
     parser.add_argument('--incoming-call', action='store_true',
-                        help='page after registration, answer, then end the call (nse1ap5)')
+                        help='page after registration, answer, then end the call (nse1ap5, nse2ap5)')
     parser.add_argument('--traffic-channel', action='store_true',
-                        help='the incoming call, assigned to TCH/F on timeslot 1 (nse1ap5)')
+                        help='the incoming call, assigned to TCH/F on timeslot 1 (nse1ap5, nse2ap5, DCS/PCS siblings)')
     parser.add_argument('--state-roundtrip', type=float, metavar='SECONDS',
                         help='save, replay and reload the traffic-channel call at this time (nse1ap5)')
     parser.add_argument('--host-call', type=int, metavar='HTTP_PORT',
@@ -260,11 +296,11 @@ def main():
         args.host_call = args.host_outgoing_call
     args.traffic_channel |= args.state_roundtrip is not None or args.host_call is not None or args.degraded_frames
     args.incoming_call |= args.traffic_channel
+    if args.machine in SIBLING_ANSWER_END and args.incoming_call and not args.traffic_channel:
+        parser.error('the DCS/PCS siblings define only the traffic-channel call')
     if args.machine != 'nse1ap5' and (args.state_roundtrip is not None or args.host_call is not None or
                                       args.degraded_frames):
         parser.error('only the lab incoming call is defined for nse2ap5')
-    if args.machine in ('nsk1ap5', 'nsk3ap5', 'nsb3ap5') and args.incoming_call:
-        parser.error('only Location Updating is defined for the DCS/PCS siblings')
     root = Path(__file__).resolve().parents[1]
     scratch = root / 'tmp/native-gates'
     scratch.mkdir(parents=True, exist_ok=True)
@@ -285,6 +321,7 @@ def main():
         if status:
             raise ValueError(f'emulator exited {status}')
         text = (run / 'error.log').read_text(errors='replace')
+        reset_lines = NSB3_BOOT_RESET_LINES if args.machine == 'nsb3ap5' else 3
         if client is not None:
             client.join(10)
             (run / 'host_call.json').write_text(json.dumps(client.result(), indent=2) + '\n')
@@ -299,16 +336,20 @@ def main():
             check_lcd(run / 'snap', NSE1_LCD_SHA256)
         elif args.incoming_call:
             page = text.find('npe3_bts_page_request:')
-            result = check(text[:page] if page >= 0 else text)
+            result = check(text[:page] if page >= 0 else text, reset_lines)
             result.update(check_traffic_call(text) if args.traffic_channel else check_incoming_call(text))
-            check_lcd_sequence(run / 'snap', (RINGING_LCD_SHA256, CALL_LCD_SHA256), NSE1_LCD_SHA256)
+            if args.machine in SIBLING_CALL_LCD_SHA256:
+                in_call, idle = SIBLING_CALL_LCD_SHA256[args.machine]
+                check_lcd_sequence(run / 'snap', (CODE_ACCEPTED_LCD_SHA256, in_call), idle)
+            else:
+                check_lcd_sequence(run / 'snap', (RINGING_LCD_SHA256, CALL_LCD_SHA256), NSE1_LCD_SHA256)
             if args.state_roundtrip is not None:
                 result.update(check_roundtrip(text))
             if args.degraded_frames:
                 from tools.npe3_tch_impairment_check import check as check_impairment
                 result.update(check_impairment(text))
         else:
-            result = check(text, NSB3_BOOT_RESET_LINES if args.machine == 'nsb3ap5' else 3)
+            result = check(text, reset_lines)
         if args.machine == 'nse1ap5':
             if 'rom4_staged_end:' not in text or 'illegal=0' not in text.split('rom4_staged_end:', 1)[1].split('\n', 1)[0]:
                 raise ValueError('staged ROM4 execution did not end cleanly')

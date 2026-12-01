@@ -32,7 +32,13 @@ local is_5210 = machine.system.name == "noki5210"
 local is_6210 = machine.system.name == "noki6210"
 local is_7110 = machine.system.name == "noki7110"
 local is_5110 = machine.system.name == "noki5110" or machine.system.parent == "noki5110"
-local is_early_serial = is_5110 or
+-- ROM4 compatibility siblings, all on the early serial LCD: the 5130 (NSK-1)
+-- keeps the 5110 Navi matrix; the 6130 (NSK-3) and 6190 (NSB-3) have the
+-- 5210 matrix with Send/End and two softkeys.
+local is_nsk1 = string.match(machine.system.name, "^nsk1") ~= nil
+local is_softkey_sibling = string.match(machine.system.name, "^nsk3") ~= nil or
+		string.match(machine.system.name, "^nsb3") ~= nil
+local is_early_serial = is_5110 or is_nsk1 or is_softkey_sibling or
 		machine.system.name == "noki6110"
 local dsp_cpu = machine.devices[":dsp_c54x:cpu"]
 local lcd_controller_width = is_3410 and 102 or ((is_2100 or is_3610 or is_6210) and 96 or 84)
@@ -189,7 +195,7 @@ end
 local is_five_row_product = machine.system.name == "noki2100" or
 		machine.system.name == "noki3310" or machine.system.name == "noki3330" or is_3410
 local key_fields
-if is_5110 then
+if is_5110 or is_nsk1 then
 	key_fields = {
 		enter = field_by_name("COL.1", "Menu"),
 		up = field_by_name("COL.1", "Scroll Up"),
@@ -210,7 +216,7 @@ if is_5110 then
 		star = field_by_name("COL.2", "Keypad *"),
 		power = field_by_name("PWR", "Power"),
 	}
-elseif is_5210 or machine.system.name == "noki6210" then
+elseif is_5210 or is_softkey_sibling or machine.system.name == "noki6210" then
 	key_fields = {
 		enter = field_by_mask("COL.1", 0x02), up = field_by_mask("COL.1", 0x04),
 		down = field_by_mask("COL.1", 0x08), ["0"] = field_by_mask("COL.3", 0x10),

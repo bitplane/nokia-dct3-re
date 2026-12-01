@@ -1231,15 +1231,15 @@ Calls on the 5110i (2026-11-27, open): `run_rom4_lab_registration.py nse2ap5
 --incoming-call` or `--traffic-channel` runs the 5110's lab call (page at 20 s,
 Answer at 23 s, End at 27.2 s). The 5110i answers the page and takes SETUP,
 CALL CONFIRMED and the TCH/F assignment. On timeslot 1 its own DSP upload then
-reaches `DELAY *AR4` (`4d84` at `b6de`) inside the block-repeat body
-`b6d7..b6e7`, which the C54x core refuses (LTD/DELAY in a repeat, block or XC
-is unqualified); the 5110's upload never runs that loop. With the refusal
-lifted for a non-final block-body DELAY, an experiment not kept, the DSP runs on
-but the handset never decodes the downlink FACCH. It repeats the FACCH SABM six
-times against the lab's UAs, sends one SACCH report and drops the channel
-within about 0.9 s. Its timeslot-1 captures open one quarter-bit after the
-5110's (`1321` against `1320`). Next: qualify DELAY in a block body against the
-C54x reference, then follow the 5110i's TCH receive chain.
+reaches `DELAY *AR4` (`4d84` at `b6e0`) inside the RPTBD block body
+`b6d9..b6e7`. The C54x core now admits a one-word DELAY that is not a block's
+last word (section `block_body_delay`, 2026-12-01; see the sibling calls
+below), so the DSP runs on, but the handset never decodes the downlink FACCH:
+it repeats the FACCH SABM against the lab's UAs, sends one SACCH report and
+drops the channel within about 0.9 s. The 6130, 5130 and 6190 run the same
+loop and decode the same downlink, so this is particular to the 5110i
+composition. Its timeslot-1 captures open one quarter-bit after the 5110's
+(`1321` against `1320`). Next: follow the 5110i's TCH receive chain.
 
 These records are the 5110 profile's identity and lock contents, not a 5110i
 factory profile, and they are encrypted for the NSE-1 mask the machine
@@ -1307,6 +1307,32 @@ security checksum, nominal ADC2, inserted card and retry reset from
 `tools/nsk1_rom4_compare.py`. As on the 5110i, these are the 5110 profile's records on the
 substituted mask, not the products' own factory records or fitted DSP.
 
+Calls on the siblings (2026-12-01). All three power up to their phone
+**Security code** prompt, and in that state they answer a page, confirm and
+alert, then send DISCONNECT (cause 16) one block later: the lab's first call
+attempts all failed this way. The call fixture therefore enters the default
+code `12345` and OK from 14 s, then runs the 5110's call: page at 20 s, Answer
+at 23 s, End at 27.22 s. The 6130 and 6190 answer and end with Send/End
+(5210 key matrix); the 5130 uses Navi (5110 matrix). The input exerciser
+previously gave these machines its generic key table and LCD ports; it now
+maps their matrices and early serial LCD, so the mirror shows their
+net-monitor idle, `TFR` in the call, and the return to `CCCH`.
+
+On TCH/F (timeslot 1, ARFCN 600) the uploads run the RPTBD block above with
+`DELAY *AR4` and `DELAY *AR5` in its body; with the admission, all three
+carry the call: SABM, Assignment Complete, ALERTING, CONNECT, eleven SACCH
+measurement reports, no FACCH retransmissions, 283-284 downlink 1 kHz blocks
+at the earpiece and 208 uplink 500 Hz blocks, then DISCONNECT, RELEASE
+COMPLETE and DISC on FACCH (`make verify-6130-lab-call`,
+`verify-5130-lab-call`, `verify-6190-lab-call`). The checks also pin each
+phone's `Code accepted`, in-call `TFR` and final idle LCD frames. On the
+SDCCH-only call (no assignment) the 6130 and 6190 also clear, but the 5130's
+first Navi press during that call only turns its End softkey to Menu, and a
+second press clears; on TCH/F one press clears. The siblings therefore define
+only the traffic-channel call. As with registration, this runs the 5110
+profile's records on the substituted NSE-1 mask, not the products' fitted
+DSP.
+
 Before the band-aware decode the DSP's scan reports were empty. They still
 let each task-0 idle loop choose its deep-sleep arm. Without delivery restoration that arm starves the OS timers
 and the CCONT watchdog resets the phone. These machines select the opt-in
@@ -1315,4 +1341,4 @@ MAD2 contract in
 they run 120 s without a restart, and the 6190 accepts its phone code. The
 missing reason-68 reset reflects receive-activity bookkeeping from scan
 reports, not camping on a cell. With the records above the 6130 and 6190
-now camp and register; the 5130 does not yet.
+now camp and register, and so does the 5130.

@@ -1088,6 +1088,19 @@ counts 0/1/19/255, shifts 0/4/15, both SXM states, both destinations and
 signed/unsigned literals, poisons the literal after its fetch, checks RC at
 the two-clock cadence and forbids data access.
 
+`block_body_delay` (64 cases/restores) admits a one-word `DELAY Smem` in an
+RPTB/RPTBD body when it is not the block's last word. The 6130/5130/6190
+(and 5110i) TCH uploads run `DELAY *AR4` and `DELAY *AR5` inside the RPTBD
+block `b6d9..b6e7`. Such a DELAY is an ordinary body instruction: each pass
+copies `Smem` to `Smem+1` and applies its own address modification once,
+and the Read-stage guard already refuses sources below `0x60`, so it cannot
+reach BRC/RSA/REA or ST1. The section covers RPTB and RPTBD (NOP delay
+words), BRC 0/1/2/7, `*AR4`, `*AR4+`, `*AR4-` and direct DP sources, with and
+without a preceding body instruction, and checks every copied word, AR4/AR5,
+BRC, RSA, REA and ST0 after the loop. The core without the admission fails
+the first case. A final-position or long-offset body DELAY, LTD in a body,
+and DELAY under RPT or XC remain refused.
+
 `bitf-smem` and `cmpm-smem` retain all eight original word/literal pairs,
 both initial TC states, SXM/OVM combinations, register fields and compatibility
 states. Their independent predicates follow [SPRU172C](https://www.ti.com/lit/ug/spru172c/spru172c.pdf),
@@ -1255,7 +1268,8 @@ regression, not a source-string invariant.
 These fixtures do not establish every legal operand, external wait states,
 mapped CPU/peripheral sources, self-modifying-code prefetch coherency, or
 control-delay/XC/block-repeat composition. The latter compositions
-remain explicitly unsupported; no atomic fallback is used. Native handset
+remain explicitly unsupported, except a non-final one-word DELAY in a block
+body (`block_body_delay`, below); no atomic fallback is used. Native handset
 speech and the unresolved serial-status input are not promoted by these
 instruction fixtures.
 

@@ -25,7 +25,9 @@ Offline SMS draft save/cold read/deletion/cold-empty Outbox also pass. On the
 `nsk1ap5` DCS 1800 lab cell, this fixture plus provisioned DSP security records
 (flash checksum `e688a8f2`, 6130 layout) completes native Location Updating
 and runs 70 s (`make verify-5130-lab-registration`; see
-[ROM4 RF control](rom4_rf_control.md)). Calls and network SMS remain unproved.
+[ROM4 RF control](rom4_rf_control.md)). After the phone code it answers the
+lab page and carries a TCH/F call with both tones until Navi End
+(`make verify-5130-lab-call`). Network SMS remains unproved.
 
 ### Physical diagnostic-display exit and cold idle
 

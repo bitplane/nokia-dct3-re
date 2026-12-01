@@ -176,7 +176,7 @@ class KeypadInputTest(unittest.TestCase):
             "local lcd_x_mirror = is_2100 or is_3610 or is_5210",
             self.harness,
         )
-        fixture = self.harness.split('elseif is_5210 or machine.system.name == "noki6210" then', 1)[1]
+        fixture = self.harness.split('elseif is_5210 or is_softkey_sibling or machine.system.name == "noki6210" then', 1)[1]
         fixture = fixture.split("elseif is_3410 then", 1)[0]
         self.assertIn('enter = field_by_mask("COL.1", 0x02)', fixture)
         self.assertIn('up = field_by_mask("COL.1", 0x04)', fixture)
@@ -184,6 +184,15 @@ class KeypadInputTest(unittest.TestCase):
         self.assertIn('c = field_by_mask("COL.1", 0x10)', fixture)
         self.assertIn('send = field_by_mask("COL.0", 0x04)', fixture)
         self.assertIn('["end"] = field_by_mask("COL.0", 0x08)', fixture)
+
+    def test_rom4_siblings_use_their_own_matrices_and_serial_lcd(self):
+        # nsk3r4t/nsb3r4t ports are the 5210 Send/End matrix; nsk1r4t keeps
+        # the 5110 Navi matrix. All three drive the early serial LCD ports.
+        self.assertIn('local is_nsk1 = string.match(machine.system.name, "^nsk1") ~= nil', self.harness)
+        self.assertIn('string.match(machine.system.name, "^nsk3") ~= nil or', self.harness)
+        self.assertIn('string.match(machine.system.name, "^nsb3") ~= nil', self.harness)
+        self.assertIn("local is_early_serial = is_5110 or is_nsk1 or is_softkey_sibling or", self.harness)
+        self.assertIn("if is_5110 or is_nsk1 then", self.harness)
 
     def test_3310_navigation_gate_uses_only_physical_key_sequences(self):
         makefile = ((ROOT / "Makefile").read_text() + "\n"

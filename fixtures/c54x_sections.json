@@ -541,5 +541,6 @@
   "stlm_accumulator_fields": 96,
   "xmem_ar_store": 101,
   "xmem_accumulator_bit": 78,
-  "repeated_long_load": 96
+  "repeated_long_load": 96,
+  "block_body_delay": 64
 }

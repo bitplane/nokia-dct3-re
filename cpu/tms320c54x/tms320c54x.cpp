@@ -2184,7 +2184,12 @@ void tms320c54x_device::pipeline_step()
 			{
 				logerror("%s: staged BSP STLM control/repeat composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
 			}
-			if (m_slot[2].valid && staged_delay_copy(word) && (m_pipeline_repeat_active || m_pipeline_xc_active || m_slot[2].block_body))
+			// A one-word DELAY before the block's last word is an ordinary body
+			// instruction (section block_body_delay); a final or long-offset
+			// body DELAY, LTD in a body, and repeat/XC compositions stay refused.
+			bool const nonfinal_body_delay = (word & 0xff00) == 0x4d00 && u8(word) < 0xe0 && m_slot[2].block_body &&
+				u16(m_slot[2].address) != u16(m_pipeline_block_end_address);
+			if (m_slot[2].valid && staged_delay_copy(word) && (m_pipeline_repeat_active || m_pipeline_xc_active || (m_slot[2].block_body && !nonfinal_body_delay)))
 			{
 				logerror("%s: staged LTD/DELAY repeat/block/XC composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
 			}
