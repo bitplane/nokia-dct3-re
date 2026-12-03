@@ -229,6 +229,12 @@ void dct3_rf_adc_fixture_state::nsb6ap5(machine_config &config)
 	configure_rom6_lab_bts(config);
 }
 
+void dct3_rf_adc_fixture_state::nsm3dap5(machine_config &config)
+{
+	nsm3dn6(config);
+	configure_rom6_lab_bts(config);
+}
+
 // The acquired ROM6's own product; its passive HAGAR observer stays attached.
 void dct3_rf_adc_fixture_state::nsm3ap5(machine_config &config)
 {
@@ -2081,6 +2087,26 @@ void nokia_dct3_state::nsb6r6(machine_config &config)
 	native.ccont_board = ADC_5210;
 	native.keypad_wiring.row_pin_shift = 1;
 	native.keypad_wiring.column_irq_status = 0x2b;
+	native.simi_controller = true;
+	native.synthetic_sim_card = true;
+	apply_product_config(native);
+	attach_acquired_rom6(config);
+}
+
+// NSM-3D v5.02 carries the 8850's 104-word bootstrap fragment byte for byte
+// (flash 11770c) and its second loader calls the same 2c75: the same
+// compatibility trial with the 8250's own uploads. nsm3dr6 stays the strict
+// flash-only control that halts at 2c75.
+void nokia_dct3_state::nsm3dn6(machine_config &config)
+{
+	noki8xxx(config);
+	nokia_product_config native = PRODUCT_8XXX;
+	native.dsp_reset_wiring = { 0x10, 0x01 };
+	native.dsp_reset_wiring.readback_mask = 0x01;
+	// The 8250 uses the BLB-2 pack of its NSM siblings; nominal inputs only.
+	native.ccont_board = ADC_5210;
+	// Decoder table 335a08 is the 8210's; rows 1..4 as nsm3r6.
+	native.keypad_wiring.row_pin_shift = 1;
 	native.simi_controller = true;
 	native.synthetic_sim_card = true;
 	apply_product_config(native);

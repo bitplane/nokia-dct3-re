@@ -9,6 +9,12 @@ UI, registration, call-signaling and SMS acceptance below; those results do
 not establish the 8250 or 8890 contracts. Input hashes and acquisition
 provenance remain in `roms/README.md`.
 
+The 8250 now runs natively on the acquired 8210 ROM6 (`nsm3dn6`/`nsm3dap5`,
+see [the 8250 trial](#8250-native-rom6-compatibility-trial)): own acquired
+PMM to graphical idle, and lab calls, SIP and SMS with synthetic records.
+The rest of this section describes the earlier flash-only and HLE
+compositions.
+
 The normal 8250 remains at its fail-closed verifier boundary. The separate
 `nsm3dr6` research composition executes the MCU-uploaded verifier and two DSP
 loaders using a product-flash bootstrap fragment. This is not a fitted-mask dump;
@@ -2127,6 +2133,60 @@ After physical `12345` the firmware shows its **Uhrzeit** editor; physical
 PCS1900 path is not exercised. Donor records stop at `350a`
 (`tools/run_rom6_lab_call.py nsb6 --acquired-records`). The 8850 trial's
 limits apply unchanged.
+
+### 8250 Native ROM6 Compatibility Trial
+
+`nsm3dn6` is the same trial with the 8250's own v5.02 MCU, PMM and uploads.
+Its 104-word bootstrap fragment (flash `11770c`) is the 8850's byte for byte
+and its second loader calls the same `2c75`, so it runs on the acquired 8210
+ROM6 at 45.5 MHz like `nsm2r6`. The reset wiring is the 8850's (CTSI+2
+bit 0, read-back mask `01`). Own decoder table `335a08` is the 8210's
+`33ee78` byte for byte, so both machines use the 8210 keypad ports with
+rows 1..4 (`row_pin_shift = 1`); with the earlier conservative wiring the
+1/2/3 row never decoded. `nsm3dr6` stays the strict flash-only control that
+halts at `2c75`.
+
+With the acquired PMM unchanged, the native DSP runs reset, loader, reset,
+loader and resident `2c75` with no illegal instruction or unacquired program
+read. The firmware renders **Security code**, accepts physical `12345`,
+shows the Nokia start-up and the **Time** editor, and right softkey leaves
+idle (Menu/Names, battery bar); the screen-saver picture follows within
+20 s. It idles 70 s with no reason-68 restart (the 8850 trial restarts at
+32 s). This is the first graphical boot of this product.
+
+The acquired records still fail the DSP's own validation: in `nsm3dap5`
+the phone camps, sends its access burst and receives the AGCH, then the
+resident SEND_BLOCK check reads `04fa = 0000` at `34cc` and parks at
+`350a`, as with the other products' donor records. MCU `28d56e` (the
+record rejection seen under `nsm3dhle`) is still reached at 0.55 s and is
+not fatal here.
+
+The synthetic record fixture applies unchanged: the PMM journal at `10000`
+has the 8850's layout (one `0x10000` sector, base record `20`/`26` of
+`0x8000` bytes, valid low-record sum) with journal version 186. The 8250
+keeps the 8850's IMEI-bound code encoding. Its acquired value `d3313bd9`
+sits where the 8850 keeps `d73339dc`; comparing the 8850 (`076`/0) and 8210
+(`707`/8) pairs shows the key digits are the last three IMEI digits and
+the check digit, so `12345` needs an IMEI ending `454` with check digit 5.
+The example IMEI is `49015420624454`.
+
+With it the 8250 passes the shared ROM6 gates:
+
+- `verify-8250-lab-call`: registration, page, **5551234 calling**, Send,
+  lab tones both ways on TCH/F (567 earpiece and 491 uplink tone blocks),
+  End, one FACCH retransmission.
+- `verify-8250-lab-state`: saved, replayed and reloaded while ringing,
+  connected and clearing.
+- `verify-8250-lab-sip-call` and `verify-8250-lab-sip-outgoing-call`: real
+  PJSUA calls (remote microphone fraction 0.93 and 0.91).
+- `verify-8250-lab-sms`: reads "hello" (the same pixels as the 8850 and
+  8210) and sends "A" to 5551234. Its Messages menu starts with **Write
+  messages** (1-1) and Options starts with **Send**, so its key path differs
+  from the 8850's.
+
+This is laboratory execution of another product's DSP ROM with synthetic
+records. It establishes no fitted 8250 mask, clock, RF timing, tuning,
+gains or original record pairing. The normal `noki8250` is unchanged.
 
 ### 8850 Runtime Self-Test Contract
 

@@ -59,7 +59,7 @@ reached but the complete product boot acceptance gate does not currently pass.
 | Nokia 6210 NPE-3 v5.56 PPM C | Partial | Yes (research HLE; bounded native candidate) | Yes (laboratory HLE) | Yes (HLE signaling) | No | No | No | npe3hle qualifies coherent signaling, storage/security and restoration. Separate npe3r6 proves own native uploads, Menu and SIM-contact cold readback before a reason-68 software reset near 32s; fitted mask, sustained native service and speech remain unproved. Normal machine stays fail-closed. [Contract](6210_bringup.md). |
 | Nokia 6210 NPE-3 v5.56 PPM C native ROM6 lab (`npe3ap5`) | Partial (45.5 MHz reference clock, synthetic records) | Physical Send/End/dialling | Yes (lab LU Accept; camping not stable) | Yes (lab, native) | Yes (lab, native: FR both ways, FACCH, SACCH, degraded frames, state round trips) | Partial (host MIC2 in and EAR out through the native codecs, neutral gain; live playback is not continuous below real-time speed) | No | Captured program pages 0 and 1 on the native C54x: incoming (early/late assignment) and dialled TCH/F calls with lab tones, host media and PJSUA SIP remotes both ways, End and network clearing (`verify-6210-lab-sip-call`, `verify-6210-lab-sip-outgoing-call`), native SMS both ways (`verify-6210-lab-sms`), and host audio through the board's MIC2/EAR routes (`verify-6210-lab-physical-duplex`). Higher program pages are not captured. [Contract](rom6_rf_interface.md#native-traffic-program-page-boundary). |
 | Nokia 7110 NSE-5 v5.01 PPM C | Partial | No | No | No | No | No | No | Own full backups, separate PMM and one-byte consistency fixture have distinct checksum/native serial-poll boundaries; no usable handset or fitted-mask acceptance. [Contract](7110_bringup.md). |
-| Nokia 8250 v5.02 PPM K | Partial | No | No | No | No | No | No | Own uploads stop at missing resident 2c75; declared PMM comparison fails structural validation. No donor provisioning or success verdict. The acquired 8210 ROM6 contains `2c75` (the 6210, 8850 and 6250 hand over to it there), but no 8250 composition uses it yet. [Contract](8xxx_bringup.md). |
+| Nokia 8250 v5.02 PPM K | Partial (native ROM6 trial reaches idle) | Physical code/menu/SMS (research) | Yes (lab, native) | Yes (lab, native) | Partial (lab, native: tones both ways, SIP both ways, state round trips) | No | No | Normal `noki8250` is unchanged at its verifier boundary. `nsm3dn6` runs the own MCU, PMM and uploads on the acquired 8210 ROM6 (its bootstrap fragment is the 8850's): the acquired PMM boots to Security code, Time and idle with no reset in 70 s, but its records fail the DSP's validation. `nsm3dap5` with synthetic records registers and carries lab, SIP and SMS traffic (`verify-8250-lab-call`, `-state`, `-sip-call`, `-sip-outgoing-call`, `-sms`). Fitted mask, clock and original record pairing remain unproved. [Contract](8xxx_bringup.md#8250-native-rom6-compatibility-trial). |
 | Nokia 8850 v5.31 C | Partial | Yes (research) | Yes (research) | Yes (research) | Yes (HLE) | Yes (HLE) | No | Explicit nsm2hle qualifies own physical software services, SIP/media and restoration; normal DSP-result wait and native speech remain unresolved. Separate nsm2r6 runs own uploads on the acquired ROM6 with physical security code and Menu frames before a no-cell reason-68 reset at 32 s; nsm2ap5 in the lab cell registers and completes an incoming TCH/F speech call with synthetic records, including mid-call state round trips and PJSUA SIP both ways (`verify-8850-lab-call`, `-state`, `-sip-call`, `-sip-outgoing-call`). [Contract](8xxx_bringup.md). |
 | Nokia 8890 v12.20 C | Research HLE | Yes | Yes | Yes | Yes (HLE) | Yes (HLE) | Partial | Explicit nsb6hle qualifies own GSM900/PCS1900 software/SIP/media and restore gates, including documented 512 kHz/64-clock PCM. Separate nsb6ap5 completes a native GSM900 TCH/F speech call in the lab cell on the acquired ROM6 with synthetic records (`verify-8890-lab-call`, `-state`, `-sip-call`, `-sip-outgoing-call`); PCS1900 is not exercised natively; fitted-mask speech, gain and factory data remain unproved. [Contract](8xxx_bringup.md). |
 | Nokia 6250 v5.03 PPM C | Partial | Yes (research PMM comparison) | Yes (research) | Yes (research) | No | No | No | Explicit HLE/initial-record PMM comparison. Coherent carrier-19 phone signaling and cold software services have separate gates; older mismatched-carrier controls do not qualify them. Separate nhm3ap5 registers and completes a native TCH/F speech call in the lab cell on the acquired ROM6 with synthetic records (`verify-6250-lab-call`, `-state`, `-sip-call`, `-sip-outgoing-call`). [Contract](6250_bringup.md). |
@@ -129,9 +129,9 @@ each one unblocks.
    placeholder fill (`roms/README.md:179`). The 3350 and 5510 masks are
    `NO_DUMP`. The ROM4 siblings (5110i NSE-2, 6130 NSK-3, 5130 NSK-1, 6190
    NSB-3, 5190 NSB-1, 6150 NSM-1, 8810 NSE-6, 7110 NSE-5) run the 5110 mask as
-   an unproved compatibility input. The 6210, 8850, 8890 and 6250 run the 8210
-   ROM6. The 8290 (MAD2WD1 v18 ROM5, `8290_bringup.md:2707`), 8855, 8250 and
-   6110 have no executable mask.
+   an unproved compatibility input. The 6210, 8850, 8890, 6250 and 8250 run
+   the 8210 ROM6. The 8290 (MAD2WD1 v18 ROM5, `8290_bringup.md:2707`), 8855
+   and 6110 have no executable mask.
 2. **ROM6 program pages 2 and up** (`rom6_rf_interface.md:1068`).
 3. **Factory EEPROM/PMM per product.** Every native lab call uses synthetic
    or donor records: ROM6 donor records park the DSP at `350a`
@@ -172,9 +172,9 @@ each one unblocks.
    about 32 s on the 5110i (timer `dd`), 6210 and 8850 `*r6`; 8810 event D6
    at 31.97 s (`8810_bringup.md:384`). A real handset idles without a network,
    so the supervision needs a legitimate producer.
-3. **Try the 8210 ROM6 on products that stop at a ROM6 address.** The 8250
-   (`nsm3dr6` maps only the flash fragment, `nokia_dct3_research.cpp:2145`)
-   and the 5510 stop at `2c75`; the 3350 (`nhm9stage`) and 8855 (`nsm4stage`)
+3. **Try the 8210 ROM6 on products that stop at a ROM6 address.** Done for
+   the 8250 (2026-12-03: `nsm3dn6`/`nsm3dap5` boot and carry lab calls, SIP
+   and SMS). The 5510 stops at `2c75`; the 3350 (`nhm9stage`) and 8855 (`nsm4stage`)
    stop at `861f`. The capture contains both. The 8290 also stops at `2c75`,
    although its BOM names ROM5. The 3310, 3330, 3410 and 5210 are listed ROM6
    candidates (`rom6_dsp_bringup.md:134`).
@@ -218,7 +218,7 @@ each one unblocks.
 | 6250 NHM-3 | Second PMM; mask; clock; LCD controller | Promote after records |
 | 8850 NSM-2 | Clock; records; tuning (registration takes about 38 s) | SIP frame drops |
 | 8890 NSB-6 | As 8850 | PCS1900 lab cell |
-| 8250 NSM-3D | PMM; chip identity | `nsm3dr6`/`nsm3dap5` on the acquired ROM6 with synthetic records |
+| 8250 NSM-3D | PMM with matching records; chip identity; mask and clock | Normal-machine promotion; degraded-frame and SACCH-loss gates; a no-cell menu gate for `nsm3dn6` |
 
 ### Document debts
 
@@ -230,7 +230,6 @@ each one unblocks.
   - `6250_bringup.md:301`
   - `5210_bringup.md:509`
   - `8855_bringup.md:117` (says no ROM6 image exists)
-  - `8xxx_bringup.md:26`, `113` (the 8250 still asks for a ROM6 image)
 - The 3210, 3310, 3330 and 3410 rows cite contracts that hold no call or
   media gates. Those gates are in `structural_regression.md`.
 - Driver flags disagree with the matrix: `noki3210` is flagged working, while

@@ -56,6 +56,16 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         frames={
         'idle.png': '08737c08772c99df2b41fc8560587820c2c209f5f74c12893a657bd6f623e555',
         'ringing.png': '5e45fce4598de194cdc1a2a5ceb3feb728bec391040a6ad52b28839f56213389'}),
+    'nsm3d': dict(name='8250', page=44, code=True, dismiss='Names / C', send='Call / Send',
+        # Messages 1-1 is Write messages; Options 1 is Send.
+        write=['Menu', 'Menu', 'Menu', 'Keypad 2', 'Menu', 'Menu'],
+        sms_incoming_frames={'sms_read_2.png':
+                    '6a101291e5215012ec718748cca30958cf55e688c0075678c34bcd30c2c9eea3'},
+        sms_outgoing_frames={'sms_sent.png':
+                    '1eda22f78cde69cd4f9add1c90732b07254f3742ade7aede18cb818219712a78'},
+        frames={  # idle shows the 8250's screen-saver picture
+        'idle.png': '2f635210a0811841f8efd34aa2798a5b10d66641190304bf7a7e3c1396a47122',
+        'ringing.png': 'e38c72c6ee3b3e22b8b3394a2eea1a6c972cd19e9ed74cb581db228efea0f2eb'}),
     'nsb6': dict(name='8890', page=44, code=True, dismiss='Names / C', send='Call / Send',
         sms_incoming_frames={'sms_read_2.png':
                     '2e2f140c3d6784a75a5c2488c202ddbd4fcb4980f28e618ce7b3610f150b7dde'},
@@ -119,7 +129,9 @@ def schedule(model, scenario):
     if scenario == 'sms-outgoing':
         # Compose "A" to 5551234 with the phone's own keys and send it.
         digits = [f'Keypad {d}' for d in '5551234']
-        if 'softkey' in model:  # 6210-style: Messages, Message list (Write first)
+        if 'write' in model:  # the product's own path to the number prompt
+            keys = model['write'] + digits + ['Menu']
+        elif 'softkey' in model:  # 6210-style: Messages, Message list (Write first)
             keys = [model['softkey']] * 3 + ['Keypad 2'] + [model['softkey']] * 2 + digits + [model['softkey']]
         else:  # Navi key: Messages, Inbox, Outbox, Write messages; Options, Send
             keys = (['Menu', 'Menu', 'Scroll Down', 'Scroll Down', 'Menu', 'Keypad 2', 'Menu', 'Menu'] +

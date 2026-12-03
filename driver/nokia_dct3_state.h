@@ -144,6 +144,7 @@ public:
 	void nsm2r6(machine_config &config);
 	void nhm3r6(machine_config &config);
 	void nsb6r6(machine_config &config);
+	void nsm3dn6(machine_config &config);
 	void attach_acquired_rom6(machine_config &config);
 	void nsm2hle(machine_config &config);
 	void nsm3dr6(machine_config &config);

@@ -43,6 +43,11 @@ PRODUCTS = {
     'nsm3': Product('noki8210/8210_5.31ppm_c.fls', 'c1a0fe95cedb89a92b19654208cc4855e1a4988e',
                     'noki8210/8210 virgin eeprom 003d0000.fls', '1c01ad3948ff9919890498a84f31052369d93e1d',
                     0x1d0000, 0x10000, 0x10000, 100, 0x8000, '49015420622707'),
+    # The 8250 (NSM-3D) keeps the 8850's journal layout (version 186) and
+    # code encoding: its acquired d3313bd9 is 12345 for 454/5.
+    'nsm3d': Product('noki8250/8250-502mcuppmk.fls', 'f26c98ffcfffbbd5714889e10cfa41c5f6dd2529',
+                     'noki8250/8250 virgin eeprom 003d0000.fls', 'a974fb5fddcd0438ac4aaf32b431f1453e8d923c',
+                     0x1d0000, 0x10000, 0x10000, 186, 0x8000, '49015420624454'),
     'nsb6': Product('noki8890/8890_12.20_ppmc.fls', 'a214a0d69760ecd8eeca0b9d82f95c94bdfe70ed',
                     'noki8890/8890 virgin eeprom 003d0000.fls', 'cc0924cfd4c0ce796fca157c640fc3183c2b5f2c',
                     0x1d0000, 0, 0x10000, 50, 0x8000),

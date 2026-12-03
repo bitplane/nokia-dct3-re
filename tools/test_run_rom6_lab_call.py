@@ -64,6 +64,22 @@ class CallTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             replace_low_records(NSM2, bytes(image()), b'\x01' * 0x10f)
 
+    def test_8250_sms_uses_its_own_write_path(self):
+        events, _ = schedule(MODELS['nsm3d'], 'sms-outgoing')
+        keys = [name for _, name, _ in events if name.startswith(('Menu', 'Keypad', 'Scroll'))]
+        # Security code, then Messages > Write messages, "A", Options > Send.
+        self.assertEqual(keys[6:12], ['Menu', 'Menu', 'Menu', 'Keypad 2', 'Menu', 'Menu'])
+        self.assertEqual(keys[12:], [f'Keypad {d}' for d in '5551234'] + ['Menu'])
+        self.assertNotIn('Scroll Down', keys)
+
+    def test_8250_keeps_the_8850_journal_layout(self):
+        nsm3d = PRODUCTS['nsm3d']
+        self.assertEqual((nsm3d.flash, nsm3d.eeprom, nsm3d.sector, nsm3d.length),
+                         (NSM2.flash, NSM2.eeprom, NSM2.sector, NSM2.length))
+        self.assertEqual(nsm3d.version, 186)
+        # The acquired code d3313bd9 is 12345 only for 454 with check digit 5.
+        self.assertTrue(nsm3d.imei14.endswith('454'))
+
 
 if __name__ == '__main__':
     unittest.main()
