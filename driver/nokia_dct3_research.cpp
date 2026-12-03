@@ -1955,6 +1955,23 @@ void nokia_dct3_state::nhm9stage(machine_config &config)
 	staged.set_loader2_source(0x1f0d80, 629);
 }
 
+// NHM-9 v5.30 carries the 8250's bootstrap fragment byte for byte and its
+// verifier CALLs 861f, which the acquired 8210 ROM6 contains: the same
+// compatibility trial with the 3350's own uploads, plus the Twister
+// archive's journal sector (see the ROM set).
+void nokia_dct3_state::nhm9n6(machine_config &config)
+{
+	noki3350(config);
+	nokia_product_config native = m_product;
+	// The combined NHM-2/5/6/9 manual covers the 3350; with the generic
+	// values the screen stays blank, as on the 3310/3330. Nominal tuple only.
+	native.ccont_board = ADC_STANDARD;
+	native.simi_controller = true;
+	native.synthetic_sim_card = true;
+	apply_product_config(native);
+	attach_acquired_rom6(config);
+}
+
 void nokia_dct3_state::nsm4stage(machine_config &config)
 {
 	noki8855(config);

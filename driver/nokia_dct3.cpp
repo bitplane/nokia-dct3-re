@@ -2952,6 +2952,27 @@ ROM_END
 
 #define rom_nhm9stage rom_noki3350
 
+ROM_START( nhm9n6 )
+	ROM_REGION16_BE(0x10000, "boot_rom", ROMREGION_ERASEFF)
+	ROM_LOAD("nhm9_rom6_boot.bin", 0, 0x10000, NO_DUMP)
+	ROM_REGION16_BE(0x40000, "dsp_program", ROMREGION_ERASEFF)
+	ROM_LOAD("nsm3_rom6_program.be16", 0, 0x20000,
+		CRC(f90ba19a) SHA1(d6b1f40eaa4b2c8a9f7adcb6cb5864d9cc1354fc))
+	ROM_LOAD("nsm3_rom6_program_page1.be16", 0x20000, 0x20000,
+		CRC(2770e68f) SHA1(51178fc69b3662a8a05291149832f04a1a2c6032))
+	ROM_REGION16_BE(0x20000, "dsp_data", ROMREGION_ERASE00)
+	ROM_LOAD("nsm3_rom6_data.be16", 0, 0x20000,
+		CRC(bdb0b876) SHA1(845133638256ed1f07e014437fdee3ececc4508f))
+	ROM_REGION16_BE(0x400000, "flash", ROMREGION_ERASEFF)
+	ROM_LOAD("3350f530a.fls", 0, 0x330000,
+			CRC(e0002771) SHA1(3d0dce9c098bdd619c6f3684f739796f64b66169))
+	// Twister archive "virgin" journal sector, labelled 005F0000. Its base
+	// record passes the v5.30 sums at 011c and 0256; factory provenance and
+	// version match are unproved (roms/twister-dct3/manifest.json).
+	ROM_LOAD("3350 virgin eeprom 005F0000.fls", 0x3f0000, 0x10000,
+			CRC(c609e897) SHA1(44b14f396b2d8f42a5621cc4aea8ff8e7f92e834))
+ROM_END
+
 ROM_START( noki8855 )
 	// NSM-4 service files supply neither resident mask nor PMM.
 	ROM_REGION16_BE(0x10000, "boot_rom", ROMREGION_ERASEFF)
@@ -3530,6 +3551,7 @@ SYST( 2000, nsb6ap5, noki8890, 0, nsb6ap5, nsb6_raw_bts, dct3_rf_adc_fixture_sta
 SYST( 2001, noki3330, 0,      0,      noki3330, noki3310, nokia_dct3_state, empty_init, "Nokia", "Nokia 3330", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, noki3350, 0,      0,      noki3350, noki3350, nokia_dct3_state, empty_init, "Nokia", "3350 MCU research fixture (no DSP completion)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, nhm9stage, noki3350, 0, nhm9stage, noki3350, nokia_dct3_state, empty_init, "Nokia", "3350 own uploaded DSP research fixture", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 2001, nhm9n6, noki3350, 0, nhm9n6, noki3350, nokia_dct3_state, empty_init, "Nokia", "3350 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 // Host positions match own logical table; 5210 physical legends are not NSM-4 evidence.
 SYST( 2002, noki8855, 0, 0, noki8855, noki5210, nokia_dct3_state, empty_init, "Nokia", "8855 MCU research fixture (no DSP completion)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2002, nsm4stage, noki8855, 0, nsm4stage, noki5210, nokia_dct3_state, empty_init, "Nokia", "8855 own uploaded DSP research fixture", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )

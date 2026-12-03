@@ -27,9 +27,10 @@ source. This is not a completed handshake. No
 ready-bit projection, fabricated return or HLE completion is enabled.
 
 The separately acquired 8210 ROM6 reference contains captured program words at
-`861f`; compatibility with NHM-9 is unproved and no input has been attached to
-`nhm9stage`. [ROM6 native bring-up](rom6_dsp_bringup.md) owns that candidate and
-the qualification plan. The negative boundary below remains the current gate.
+`861f`. `nhm9stage` stays the strict negative boundary below; the separate
+`nhm9n6` trial runs the own uploads on that ROM6 and reaches a physical idle
+screen (see [Native ROM6 compatibility trial](#native-rom6-compatibility-trial)).
+Compatibility with the fitted NHM-9 mask is unproved.
 
 Reproduce this negative native boundary with a fresh run directory:
 
@@ -41,6 +42,41 @@ Reproduce this negative native boundary with a fresh run directory:
 The checker qualifies the source image and CALL words, requires the own
 247-word release and immutable-fragment probe, rejects crashes and any
 completion/handoff, and records the native output beside the MAME log.
+
+## Native ROM6 compatibility trial
+
+`nhm9n6` runs the own v5.30 MCU and uploads on the acquired 8210 ROM6
+(program pages 0 and 1 at 45.5 MHz, `attach_acquired_rom6()`). It adds the
+SIMI controller with the synthetic SIM and the standard VBATT/BSI/BTEMP tuple
+`0x220/0x026/0x200`. It also loads the Twister journal sector (see
+[Product-state reference](#product-state-reference)) at its labelled address
+`5f0000` (flash `3f0000`).
+
+| Input change | Observed result (40-90 s, no cell) |
+| --- | --- |
+| Erased storage, generic ADC | The verifier and loader finish on ROM6 (two DSP releases, 3274 mailbox writes, no unacquired program reads); `CONTACT SERVICE` |
+| Erased storage, standard ADC | `CONTACT SERVICE` |
+| Twister journal, generic ADC | Blank screen |
+| Twister journal, standard ADC | `Security code:`; physical `12345` + OK gives `Code accepted`, the start-up animation and idle (`Menu`/`Names`, battery bar, no signal) |
+
+From idle, Menu opens the own menu list, Scroll Down moves its highlight and
+End returns to idle. A 90-second run has no reset; the DSP drives RF port
+`32` while searching for a cell. The firmware's own fresh journal sits at
+`3e0000` (version 3, base record length `3800`, the NPM-5 layout); the
+Twister sector uses the same format. Its base record passes both own sums
+(`sum16(0000..011b)` at `011c`, and `0120..0255` excluding `0154` at `0256`).
+Its equipment identity is erased (`ff`).
+
+This promotes the Twister sector from opaque reference to an input the v5.30
+firmware accepts; it does not establish factory provenance, the
+version it was written by, or that its encoded low records pass DSP
+validation. The 96x72 framebuffer view is still the diagnostic geometry.
+No lab-cell machine, registration or call is established yet.
+
+To reproduce, copy `roms/twister-dct3/3350 virgin eeprom 005F0000.fls` into
+`roms/noki3350/`. Run `nhm9n6` with `-rompath "<run>/roms;<repo>/roms"`, where
+`<run>/roms/nhm9n6` links to `roms/nsm3r6`. Press `1 2 3 4 5` and the left
+softkey once `Security code:` shows (about 12 s).
 
 ## Own keypad contract
 
@@ -184,9 +220,10 @@ The ignored reference collection also holds a 65,536-byte ZIP member labelled
 SHA-256 is `337e7c97f5bf8e0f73965f816a845b10f271581566edaeb7eca5a3fe75b910be`;
 the ZIP member CRC is verified. Its label is not factory provenance: apparent
 user-data remnants are present, the PMMCAT parser finds no catalogue, and no
-match to the v5.30 validators has been established. It remains an opaque
-reference, not a default seed, checksum-repair fixture or substitute for the
-missing resident DSP routine. Source member identity is in
+match to the v5.30 validators had been established. The `nhm9n6` trial now
+shows that v5.30 accepts it (both sums pass and it boots to idle); it is
+loaded only by that research machine, never by `noki3350` or `nhm9stage`,
+and is not a checksum-repair fixture. Source member identity is in
 `roms/twister-dct3/manifest.json`; no raw firmware or personal fields are
 committed to this repository.
 
