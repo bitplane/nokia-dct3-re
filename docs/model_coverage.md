@@ -71,7 +71,7 @@ reached but the complete product boot acceptance gate does not currently pass.
 | Nokia 5190 NSB-1 v6.71 PPM A/B | Partial (graphical comparison) | Physical code/menu/storage | No | No | No | No | No | Own PPM/input/NV fixtures and unproved native-mask comparison; cold SIM/security/offline SMS, bounded Toolkit and restore. Native radio and sustained operation remain unproved. [Contract](5190_bringup.md). |
 | Nokia 6150 NSM-1 v5.23 PPM C | Partial (graphical diagnostic) | Physical menus/SIM security/storage/local FDN | No | No | No | No | No | Unproved native-mask comparison with explicit ADC/retry/template policy; physical SIM/Phone storage, security/FDN/Toolkit and bounded restore, not native RF/calls. [Contract](6150_bringup.md). |
 | Nokia 6190 NSB-3 v6.13 | Partial (native compatibility) | Physical menus/SIM storage/security | No | No | No | No | No | Own NV/checksum inputs and unproved NSE-1 mask; bounded Toolkit/restore and accessory controls. Reason-68 reset near 94 s on the plain composition. On the `nsb3ap5` PCS 1900 lab cell, with provisioned DSP security records, native Location Updating completes and it runs 70 s (`verify-6190-lab-registration`). After its phone code it answers the lab page with Send and carries the TCH/F call with both tones until End (`verify-6190-lab-call`). [Contract](6190_bringup.md). |
-| Nokia 8855 NSM-4 v5.18 | No | No | No | No | No | No | No | Own erased-storage/control runs stop at DSP ownership acknowledgement, and `nsm4stage` stops at the missing resident `CALL 861f`. The acquired 8210 ROM6 contains `861f` but is untried here; no donor PMM or graphical acceptance. [Contract](8855_bringup.md). |
+| Nokia 8855 NSM-4 v5.18 | No | No | No | No | No | No | No | Own erased-storage/control runs stop at DSP ownership acknowledgement, and `nsm4stage` stops at the missing resident `CALL 861f`. `nsm4n6` runs the own uploads on the acquired 8210 ROM6 and reaches `CONTACT SERVICE` on erased storage; no NSM-4 PMM is acquired, and the 8250's base sector does not satisfy it. [Contract](8855_bringup.md). |
 
 ## Capability authorities
 
@@ -177,8 +177,8 @@ each one unblocks.
    and SMS). Tried for the 5510 (`nmp5n6`): ROM6 runs past `2c75`, and the
    handset then needs a PMM and its MU4 keys (see its row below). Tried for
    the 3350 (`nhm9n6`/`nhm9ap5`): with the Twister journal it reaches physical
-   idle and passes the lab call, state, SIP and SMS gates. The 8855 (`nsm4stage`)
-   stops at `861f`, which the capture contains. The 8290 also stops at `2c75`,
+   idle and passes the lab call, state, SIP and SMS gates. Tried for the 8855
+   (`nsm4n6`): ROM6 completes its uploads; it then needs NSM-4 storage. The 8290 also stops at `2c75`,
    although its BOM names ROM5. The 3310, 3330, 3410 and 5210 are listed ROM6
    candidates (`rom6_dsp_bringup.md:134`).
 4. **New ROM4 lab machines:** `nsb1ap5` (5190) and `nsm1ap5` (6150, dual
@@ -207,7 +207,7 @@ each one unblocks.
 | 8810 NSE-6 | Mask; real EEPROM (synthetic `0x3c`, `db24`, `0x17f8`) | Port-0x36 wait; reset at 31.97 s; records `0x185c..0x188c`; radio onwards |
 | 7110 NSE-5 | Mask, COBBA register F, clock multiplier; paired PMM; roller wiring | Port-0x36 wait; readiness reports `0x14`/`0x15`; roller IRQ7 |
 | 6110 NSE-3 | Bootstrap capture or internal ROM; 24C64; pre-upload pair | Everything after boot (`6110_bringup.md:1636`) |
-| 8855 NSM-4 | Mask; flash tail, flash part and SRAM; DSP cadence | ROM6 trial for `861f`; then UI onwards |
+| 8855 NSM-4 | Mask; PMM; flash tail, flash part and SRAM; DSP cadence | Self-test audit of the erased-storage `CONTACT SERVICE` on `nsm4n6`; then UI onwards |
 | 3210 NSE-8 | Mask; configured EEPROM (display descriptor `0x0749`); LCD, GENSIO and keypad timing | Native composition (ROM4 or ROM6 unknown); Toolkit tone completion; GENSIO SELECT peripherals |
 | 3310 NHM-5, 3330 NHM-6, 3410 NHM-2 | Masks; 3330 authentic PMM | ROM6 trial with own uploads; replace the 3310 58-exchange bootstrap count with a real completion |
 | 5210 NSM-5 | Mask, internal-ROM identity; PCMDCLK 512 kHz vs 1 MHz | ROM6 trial; mode-4 DSP semantics; channel `0x62`; phone-memory capacity |
@@ -232,7 +232,6 @@ each one unblocks.
   - `5130_bringup.md:282`
   - `6250_bringup.md:301`
   - `5210_bringup.md:509`
-  - `8855_bringup.md:117` (says no ROM6 image exists)
 - The 3210, 3310, 3330 and 3410 rows cite contracts that hold no call or
   media gates. Those gates are in `structural_regression.md`.
 - Driver flags disagree with the matrix: `noki3210` is flagged working, while

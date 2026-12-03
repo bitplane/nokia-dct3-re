@@ -97,6 +97,7 @@ public:
 	void nsm4stage(machine_config &config);
 	void nhm9stage(machine_config &config);
 	void nhm9n6(machine_config &config);
+	void nsm4n6(machine_config &config);
 	void noki3410(machine_config &config);
 	void noki2100(machine_config &config);
 	void nam2c3(machine_config &config);

@@ -1978,6 +1978,22 @@ void nokia_dct3_state::nhm9n6(machine_config &config)
 	attach_acquired_rom6(config);
 }
 
+// NSM-4 v5.18 carries the 8250's bootstrap fragment and its verifier CALLs
+// 861f, which the acquired 8210 ROM6 contains: the same compatibility trial
+// with the 8855's own uploads. No PMM is acquired; storage starts erased.
+void nokia_dct3_state::nsm4n6(machine_config &config)
+{
+	noki8855(config);
+	nokia_product_config native = m_product;
+	// Decoder table 45dfd4 is the 8210's 33ee78 byte for byte; its raw row
+	// 0 is unused, so four rows on pins 1..4 as nsm3r6.
+	native.keypad_wiring.rows = 4;
+	native.keypad_wiring.row_pin_shift = 1;
+	native.synthetic_sim_card = true;
+	apply_product_config(native);
+	attach_acquired_rom6(config);
+}
+
 void nokia_dct3_state::nsm4stage(machine_config &config)
 {
 	noki8855(config);

@@ -7,6 +7,9 @@ runs of own v5.18 MCU/PPM-P create identical storage headers, install the
 recovered catalogue and flash callbacks, and reach the same DSP ownership
 wait. Graphical boot, firmware input delivery, SIM, radio and phonebook
 acceptance are not established. No DSP acknowledgement or donor PMM is supplied.
+The separate `nsm4n6` trial completes the own uploads on the acquired 8210
+ROM6 and reaches `CONTACT SERVICE` (see
+[Native ROM6 compatibility trial](#native-rom6-compatibility-trial)).
 The next question is the exact upload/release contract at the shared `0fe`
 wait's missing resident-code dependency, not a guessed completion value.
 The own upload/release sequence is now qualified below. Fitted flash identity
@@ -119,8 +122,34 @@ reports an NSM-4 v5.13 HLE standby result. That is a software lead, not a
 resident-mask source or an independent native verifier oracle. No matching
 ROM6 image was located by the bounded public `DCT3 ROM6 DSP ROM dump` and
 `8855 NSM-4 DSP ROM dump` searches; this is a search result, not a proof of
-global absence. Further native progress requires an independently qualified
-source for the called program, rather than importing HLE completion values.
+global absence. The acquired 8210 ROM6 has since been tried in `nsm4n6` (below); it is a
+compatibility source, not a qualified NSM-4 mask.
+
+## Native ROM6 compatibility trial
+
+`nsm4n6` runs the own v5.18 MCU and uploads on the acquired 8210 ROM6
+(program pages 0 and 1 at 45.5 MHz, `attach_acquired_rom6()`), with the
+synthetic SIM. Its decoder table `45dfd4` is the 8210's `33ee78` byte for
+byte (raw row 0 unused), so it takes the `noki8210` ports with four rows on
+pins 1..4. `nsm4stage` stays the strict negative boundary above.
+
+On erased storage a 40-second run completes the own verifier and loader on
+ROM6 (DSP releases at 0.24, 1.41 and 1.43 s; 3594 mailbox writes; no
+unacquired program reads), then shows `CONTACT SERVICE`. The firmware's own
+fresh journal at flash `3e0000` uses the 8xxx layout: version `00c9` (201)
+and an `8000`-byte base record, as the 8850 (3) and 8250 (186).
+
+No NSM-4 PMM is acquired; the six NSM-4 packages hold MCU/PPM streams only.
+Two scratch experiments, not committed, did not get past the frame:
+
+| Storage | ADC | Result |
+| --- | --- | --- |
+| Erased | default or BLB-2 (`ADC_5210`) | `CONTACT SERVICE` |
+| 8250 acquired base sector, version word set to `00c9` | default or BLB-2 | Sector retained by the firmware; `CONTACT SERVICE` |
+
+The donor test only shows that the 8250 record does not satisfy the 8855; it
+is not an admissible input. The next step is the 5510-style self-test
+audit: find which 8855 checks fail on erased storage and what they read.
 
 ## Admission constraints
 
