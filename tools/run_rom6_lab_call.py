@@ -76,6 +76,19 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         frames={
         'idle.png': '522bbcb9c73ae342a5d233564bbd4dd2deee25b4f8bde3e4dd9f4dd7079a9921',
         'ringing.png': '4b87e10a39d3dd99ab98e2a254b2e0c0739c5a2943ea3a5fdf9711804fa99b5c'}),
+    # MU4 HLE keys: the Navi key (Menu) answers, and in a call its softkey
+    # is Auflegen (hang up).
+    'nmp5': dict(name='5510', page=44, code=True, send='Menu', end='Menu',
+        # Mitteilungen, Kurzmitteilung verfassen; Shift held with the A key in the
+        # lower-case editor; Optionen, Senden.
+        write=['Menu', 'Down', 'Menu', 'Menu', 'Shift+Key A', 'Menu', 'Menu'],
+        sms_incoming_frames={'sms_read_2.png':
+                    '39e3ed3e1b724ea439897e152953501b77f24fecaef9233fd2cc28ce027ab346'},
+        sms_outgoing_frames={'sms_sent.png':
+                    '50d71b475010b1b260fa883e099c8a63a7174479408a51c6f73fe1ea91e7b93f'},
+        frames={
+        'idle.png': 'bce0c2160280f76fe8848c84defe17170d6489a8488f063535518727b3190481',
+        'ringing.png': '951e97c646789b3dba82e9e35d811aa1a82bd8dff7baabf2ee5878da950cafcd'}),
     'nsb6': dict(name='8890', page=44, code=True, dismiss='Names / C', send='Call / Send',
         sms_incoming_frames={'sms_read_2.png':
                     '2e2f140c3d6784a75a5c2488c202ddbd4fcb4980f28e618ce7b3610f150b7dde'},
@@ -95,7 +108,7 @@ def prepare(base, key, provision=True):
     machine = f'{key}ap5'
     (base / 'nvram' / machine).mkdir(parents=True)
     (base / 'nvram' / machine / 'flash').write_bytes(
-        flash.ljust(product.flash, b'\xff') + (profile if provision else pmm))
+        (flash.ljust(product.flash, b'\xff') + (profile if provision else pmm)).ljust(product.size, b'\xff'))
     (base / 'roms').mkdir()
     (base / 'roms' / machine).symlink_to(ROOT / 'roms/nsm3r6', target_is_directory=True)
     return machine
@@ -129,7 +142,7 @@ def schedule(model, scenario):
     if scenario == 'sip-outgoing':
         keys = [f'Keypad {digit}' for digit in DIALLED] + [model['send']]
         events += [(page + n, key, 0.15) for n, key in enumerate(keys)]
-        return events + [(page + 24, 'End', 0.15)], page + 30
+        return events + [(page + 24, model.get('end', 'End'), 0.15)], page + 30
     if scenario == 'sms-incoming':
         # The lab pages for its queued SMS; the phone reads it with its own keys.
         softkey = model.get('softkey', 'Menu')
@@ -154,7 +167,7 @@ def schedule(model, scenario):
         # The host pages once the bridge has registered; it hangs up too.
         return events + [(page + 4, model['send'], 0.15)], page + 24
     events += [(page - 0.1, '@idle', 0), (page, 'Laboratory BTS page', 0.05), (page + 3.9, '@ringing', 0),
-               (page + 4, model['send'], 0.15), (page + 14, 'End', 0.15)]
+               (page + 4, model['send'], 0.15), (page + 14, model.get('end', 'End'), 0.15)]
     return events, page + 20
 
 

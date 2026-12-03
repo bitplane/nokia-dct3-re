@@ -26,6 +26,7 @@ class Product:
     version: int
     length: int         # base record
     imei14: str = EXAMPLE_IMEI14
+    size: int = 0       # flash region to pad the image to (0: PMM ends it)
 
 
 PRODUCTS = {
@@ -54,6 +55,11 @@ PRODUCTS = {
     'nhm9': Product('noki3350/3350f530a.fls', '3d0dce9c098bdd619c6f3684f739796f64b66169',
                     'noki3350/3350 virgin eeprom 005f0000.fls', '44b14f396b2d8f42a5621cc4aea8ff8e7f92e834',
                     0x3f0000, 0, 0x10000, 3, 0x3800),
+    # The 5510 (NPM-5) has no acquired PMM either. Its v3.53 version-3
+    # journal at 3e0000 accepts the same Twister sector and its 12345 code.
+    'nmp5': Product('nmp5stage/5510f353c.fls', '1c0217fb2b2fe350c455b3b1d71b3f920eeed8ec',
+                    'nmp5stage/3350 virgin eeprom 005f0000.fls', '44b14f396b2d8f42a5621cc4aea8ff8e7f92e834',
+                    0x3e0000, 0, 0x10000, 3, 0x3800, size=0x400000),
     'nsb6': Product('noki8890/8890_12.20_ppmc.fls', 'a214a0d69760ecd8eeca0b9d82f95c94bdfe70ed',
                     'noki8890/8890 virgin eeprom 003d0000.fls', 'cc0924cfd4c0ce796fca157c640fc3183c2b5f2c',
                     0x1d0000, 0, 0x10000, 50, 0x8000),

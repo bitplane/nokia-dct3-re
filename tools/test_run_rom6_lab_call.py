@@ -94,6 +94,24 @@ class CallTest(unittest.TestCase):
         self.assertEqual((nhm9.flash, nhm9.eeprom, nhm9.sector, nhm9.version, nhm9.length),
                          (0x3f0000, 0, 0x10000, 3, 0x3800))
 
+    def test_5510_navi_key_answers_and_hangs_up(self):
+        events, _ = schedule(MODELS['nmp5'], 'lab')
+        keys = [name for _, name, _ in events]
+        self.assertEqual(keys[5], 'Menu')  # the security code's OK
+        self.assertEqual(keys[-2:], ['Menu', 'Menu'])  # Antworten, Auflegen
+        self.assertNotIn('End', keys)
+
+    def test_5510_sms_uses_a_shift_chord(self):
+        events, _ = schedule(MODELS['nmp5'], 'sms-outgoing')
+        keys = [name for _, name, _ in events]
+        self.assertEqual(keys[6:13], ['Menu', 'Down', 'Menu', 'Menu', 'Shift+Key A', 'Menu', 'Menu'])
+
+    def test_5510_journal_is_the_twister_sector_padded(self):
+        nmp5 = PRODUCTS['nmp5']
+        self.assertEqual((nmp5.flash, nmp5.eeprom, nmp5.sector, nmp5.version, nmp5.length, nmp5.size),
+                         (0x3e0000, 0, 0x10000, 3, 0x3800, 0x400000))
+        self.assertEqual(nmp5.pmm_sha1, PRODUCTS['nhm9'].pmm_sha1)
+
 
 if __name__ == '__main__':
     unittest.main()

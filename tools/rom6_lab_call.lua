@@ -6,7 +6,7 @@
 -- pending emu.wait, so the restored branch schedules the inputs still due.
 local directory=assert(debug.getinfo(1,'S').source:match('^@(.*/)'))
 local machine=manager.machine
-assert(({nsm2ap5=true,nhm3ap5=true,nsb6ap5=true,nsm3ap5=true,nsm3dap5=true,nhm9ap5=true})[machine.system.name])
+assert(({nsm2ap5=true,nhm3ap5=true,nsb6ap5=true,nsm3ap5=true,nsm3dap5=true,nhm9ap5=true,nmp5ap5=true})[machine.system.name])
 local events={}
 for time,name,seconds in assert(os.getenv('ROM6_LAB_EVENTS')):gmatch('([%d.]+)|([^|;]+)|([%d.]+)') do
     events[#events+1]={assert(tonumber(time)),name,assert(tonumber(seconds))}
@@ -14,7 +14,7 @@ end
 assert(#events>0)
 local function field(name)
     for tag,port in pairs(machine.ioport.ports) do
-        if tag:match('^:COL') or tag==':LAB_BTS' then
+        if tag:match('^:COL') or tag==':LAB_BTS' or tag==':MU4' or tag==':MU4_LETTERS' then
             for key,value in pairs(port.fields) do if key==name then return value end end
         end
     end
@@ -29,11 +29,14 @@ local function inputs()
                 if event[2]:sub(1,1)=='@' then
                     machine.screens[':screen']:snapshot(event[2]:sub(2)..'.png')
                 else
-                    local input=field(event[2])
+                    -- "A+B" holds A while B is pressed (a modifier chord).
+                    local inputs={}
+                    for name in event[2]:gmatch('[^+]+') do inputs[#inputs+1]=field(name) end
                     machine:logerror(string.format('rom6_call_input: key=%s t=%.3f\n',event[2],machine.time:as_double()))
-                    input:set_value(1)
-                    if not emu.wait(event[3]) then input:set_value(0);return end
-                    input:set_value(0)
+                    local function release() for n=#inputs,1,-1 do inputs[n]:set_value(0) end end
+                    for _,input in ipairs(inputs) do input:set_value(1); if #inputs>1 and not emu.wait(0.05) then release();return end end
+                    if not emu.wait(event[3]) then release();return end
+                    release()
                 end
             end
         end

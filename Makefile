@@ -69,7 +69,8 @@ MAME_PATCHES := patches/mame-nokia-dct3-driver-name.patch \
 	patches/mame-nmp5-native-rom6.patch \
 	patches/mame-nhm9-native-rom6.patch \
 	patches/mame-nhm9-lab.patch \
-	patches/mame-nsm4-native-rom6.patch
+	patches/mame-nsm4-native-rom6.patch \
+	patches/mame-nmp5-lab.patch
 LIB_COMPONENTS := lib/util/gsmfr.cpp lib/util/gsmfr.h
 CPU_COMPONENTS := cpu/tms320c54x/tms320c54x.cpp \
 	cpu/tms320c54x/tms320c54x.h cpu/tms320c54x/tms320c54x_decode.h cpu/tms320c54x/tms320c54x_gates.h \
@@ -545,7 +546,7 @@ help:
 	@echo "make verify-6210-lab-degraded-call  impair the 6210's traffic call both ways; native RXQUAL rises and speech recovers"
 	@echo "make verify-6210-lab-physical-duplex host audio into the native 6210's MIC2 and out of EAR on a lab call (PulseAudio, ffmpeg)"
 	@echo "make verify-8850-native-menu      own 8850 uploads on the acquired ROM6 DSP; security code and Menu frames (bounded to 30 s)"
-	@echo "make verify-N-lab-call            native 8850, 6250, 8210, 8890, 8250 or 3350 (N) registers, rings, talks on TCH/F and hangs up"
+	@echo "make verify-N-lab-call            native 8850, 6250, 8210, 8890, 8250, 3350 or 5510 (N) registers, rings, talks on TCH/F and hangs up"
 	@echo "make verify-N-lab-state           the same call saved, replayed and reloaded while ringing, connected and clearing"
 	@echo "make verify-N-lab-sip-call        a PJSUA SIP remote calls N; verify-N-lab-sip-outgoing-call dials one (needs make sip-build)"
 	@echo "make verify-5110i-lab-registration complete native ROM4 Location Updating on nse2ap5 with provisioned security records and no restart"
@@ -2059,7 +2060,7 @@ verify-$(1)-lab-sms: build
 	$$(VENV)/bin/python tools/run_rom6_lab_call.py $(2) --scenario sms-incoming --mame $$(MAME_DIR)/mame
 	$$(VENV)/bin/python tools/run_rom6_lab_call.py $(2) --scenario sms-outgoing --mame $$(MAME_DIR)/mame
 endef
-$(foreach product,8850:nsm2 6250:nhm3 8210:nsm3 8890:nsb6 8250:nsm3d 3350:nhm9,$(eval $(call rom6_lab_call_targets,$(word 1,$(subst :, ,$(product))),$(word 2,$(subst :, ,$(product))))))
+$(foreach product,8850:nsm2 6250:nhm3 8210:nsm3 8890:nsb6 8250:nsm3d 3350:nhm9 5510:nmp5,$(eval $(call rom6_lab_call_targets,$(word 1,$(subst :, ,$(product))),$(word 2,$(subst :, ,$(product))))))
 
 verify-8850-native-menu: build
 	$(VENV)/bin/python tools/run_nsm2_native.py

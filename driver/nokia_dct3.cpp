@@ -2247,6 +2247,11 @@ static INPUT_PORTS_START( noki3350 )
 	PORT_BIT( 0x01, IP_ACTIVE_HIGH, IPT_UNUSED )
 INPUT_PORTS_END
 
+static INPUT_PORTS_START( nmp5_raw_bts )
+	PORT_INCLUDE(nmp5n6)
+	PORT_INCLUDE(dct3_lab_bts)
+INPUT_PORTS_END
+
 static INPUT_PORTS_START( nhm9_raw_bts )
 	PORT_INCLUDE(noki3350)
 	PORT_INCLUDE(dct3_lab_bts)
@@ -3339,6 +3344,7 @@ ROM_END
 
 #define rom_nsm3dap5 rom_nsm3dn6
 #define rom_nhm9ap5 rom_nhm9n6
+#define rom_nmp5ap5 rom_nmp5n6
 
 ROM_START( noki8290 )
 	ROM_REGION16_BE(0x10000, "boot_rom", ROMREGION_ERASEFF)
@@ -3589,3 +3595,4 @@ SYST( 2002, noki5210, 0,      0,      noki5210, noki5210, nokia_dct3_state, empt
 SYST( 2001, nmp5stage, 0, 0, nmp5stage, nmp5stage, nokia_dct3_state, empty_init, "Nokia", "5510 own-upload bootstrap (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, nmp5hle, nmp5stage, 0, nmp5hle, nmp5stage, nokia_dct3_state, empty_init, "Nokia", "5510 native uploads with runtime HLE (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, nmp5n6, nmp5stage, 0, nmp5n6, nmp5n6, nokia_dct3_state, empty_init, "Nokia", "5510 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 2001, nmp5ap5, nmp5stage, 0, nmp5ap5, nmp5_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Nokia", "5510 acquired ROM6 raw AGCH candidate", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )

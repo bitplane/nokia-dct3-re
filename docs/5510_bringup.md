@@ -636,9 +636,9 @@ firmware:
 | `15` | 6 | `36` | C `1a` |
 | `12` | 7 | `38` | # (`0c` in one mode) |
 
-The `MU4` input port binds these codes to host keys. Which QWERTY position
-the MSP430 sends for each code is not recovered; codes outside the table go
-to the character path (`313f08`) and are not bound.
+The `MU4` input port binds these codes to host keys; `MU4_LETTERS` binds the
+character-path codes below. Which physical key the MSP430 sends each code
+for is not recovered.
 
 ### Reproduce
 
@@ -648,11 +648,33 @@ ln -sf $PWD/roms/nsm3r6/*.be16 $PWD/roms/nmp5stage/5510f353c.fls tmp/nmp5n6/roms
 cp "roms/noki3350/3350 virgin eeprom 005f0000.fls" roms/nmp5stage/
 mame/mame nmp5n6 -rompath "tmp/nmp5n6/roms;roms" -window
 # At "Sicherheitscode:" (about 12 s) type 1 2 3 4 5 and Enter (Menu).
+make verify-5510-lab-call   # and -lab-state, -lab-sip-call, -lab-sip-outgoing-call, -lab-sms
 ```
 
-What remains for a 5510 lab call: a `nmp5ap5` lab machine with the ROM6 lab
-cell and records, the Send/End mapping in the MU4 key table, and
-registration, calls and SMS through those keys.
+### Lab cell
+
+`nmp5ap5` is `nmp5n6` with the ROM6 laboratory cell, as `nhm9ap5` is for the
+3350. `tools/run_rom6_lab_call.py nmp5` writes the Twister sector with the
+synthetic low records (`make_rom6_record_profile` product `nmp5`, padded to
+the 4 MiB flash region) and drives the phone's own UI through the MU4 HLE:
+
+- The Navi key (`Menu`) enters the code, answers (`Antworten`) and hangs up
+  (in a call its softkey is `Auflegen`); there are no Send/End keys.
+- SMS: Menu, Down (`Mitteilungen`), Menu (`Kurzmitteilung verfassen`),
+  Menu, then Shift held with A, Optionen, Senden, the number and OK. The
+  editor starts in lower case; MU4 code `31` is Shift (it must be held) and
+  `2b` the space bar; `38` held selects special characters (`a` gives `æ`).
+- Letters are MU4 codes on the character path; their glyphs were read back
+  from the own editor (German QWERTZ): `07` a, `26` b, `29` c, `02` d,
+  `06` e, `05` f, `03` g, `1c` h, `1b` i, `19` j, `21` k, `1e` l, `23` m,
+  `18` n, `17` o, `16` p, `0e` q, `0c` r, `01` s, `0a` t, `1a` u, `28` v,
+  `04` w, `27` x, `2a` y, `13` z, and `1d` ü, `20` ö, `22` ä, `1f` `.`,
+  `24` `,`, `25` `+`. Character-path codes from `2f` up show the unknown glyph.
+
+All five gates pass: `make verify-5510-lab-call`, `-lab-state` (ringing,
+connected, clearing), `-lab-sip-call` (remote microphone 0.94),
+`-lab-sip-outgoing-call` (0.94) and `-lab-sms` (receive and read `hello`,
+send `A`). The `nmp5` model pins the idle, ringing, read and sent frames.
 
 ## Input consumer boundary
 
