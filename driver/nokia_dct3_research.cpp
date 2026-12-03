@@ -2683,6 +2683,20 @@ void nokia_dct3_state::nmp5hle(machine_config &config)
 	subdevice<nokia_dsp_staged_device>("dsp_staged")->set_runtime_hle_after_loader(true);
 }
 
+// NPM-5 v3.53 hands its own loaders over at the same 2c75 as the 8850 and
+// 8250: the same compatibility trial with the 5510's own uploads. No PMM
+// is acquired for this product, so the nonvolatile state stays erased.
+void nokia_dct3_state::nmp5n6(machine_config &config)
+{
+	nmp5stage(config);
+	config.device_remove("dsp_staged");
+	nokia_product_config native = m_product;
+	native.simi_controller = true;
+	native.synthetic_sim_card = true;
+	apply_product_config(native);
+	attach_acquired_rom6(config);
+}
+
 void nokia_dct3_state::npe3stage(machine_config &config)
 {
 	noki6210(config);

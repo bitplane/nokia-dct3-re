@@ -1,0 +1,8 @@
+diff --git a/src/mame/mame.lst b/src/mame/mame.lst
+--- a/src/mame/mame.lst
++++ b/src/mame/mame.lst
+@@ -49713,3 +49713,4 @@
+ nmp5stage
+ nmp5hle
++nmp5n6
+ 

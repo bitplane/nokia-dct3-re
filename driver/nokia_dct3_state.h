@@ -126,6 +126,7 @@ public:
 	void npe3mbus(machine_config &config);
 	void nmp5stage(machine_config &config);
 	void nmp5hle(machine_config &config);
+	void nmp5n6(machine_config &config);
 	void noki6250(machine_config &config);
 	void nhm3stage(machine_config &config);
 	void nhm3hle(machine_config &config);

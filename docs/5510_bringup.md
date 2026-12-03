@@ -35,8 +35,10 @@ the graphical `CONTACT SERVICE` diagnostic frame. No idle boot, input, SIM, regi
 call or SMS acceptance is claimed. The package supplies MCU and PPM record
 streams, not a matching handset PMM or an internal DSP mask image.
 
-The separate captured 8210 ROM6 reference is now available for future baseband
-compatibility work, but is not selected or qualified for NPM-5. See
+The separate captured 8210 ROM6 reference runs the own uploads in the
+`nmp5n6` research trial (see [Native ROM6 compatibility trial](#native-rom6-compatibility-trial)),
+which reaches the same `CONTACT SERVICE` frame natively. It is not qualified as
+the NPM-5 mask. See
 [ROM6 native bring-up](rom6_dsp_bringup.md). It is not a ROM for the independent
 MU4 music DSP and does not change the playback/recording qualification below.
 
@@ -538,6 +540,35 @@ writes the four-byte result at `011c`. Product-feature-conditioned branches
 also exist and are not reduced to this ordinary path. This establishes an
 MCU-side record-update/checksum mechanism, not the record's cryptographic
 validity or a connection to DSP replies `34`/`35`.
+
+## Native ROM6 compatibility trial
+
+`nmp5n6` replaces the staged executor with the acquired 8210 ROM6 (program
+pages 0 and 1, 45.5 MHz, the same `attach_acquired_rom6()` as the 8250
+trial) behind the 5510's own verifier and loaders. It keeps the `nmp5stage`
+board contract and adds only the SIMI controller and synthetic SIM. There is
+still no NPM-5 PMM, MAD2 mask or MU4 key mapping.
+
+On erased nonvolatile state a 40-second run hands over at `2c75` and keeps
+executing resident ROM6 code: no unacquired program reads, 222 mailbox
+writes and periodic frame/slot timers. The screen shows the same `CONTACT
+SERVICE` frame as `nmp5hle`, now with no transport HLE. This is the
+erased-NV self-test result described above; it is not a DSP failure.
+
+A scratch experiment, not committed as a fixture, wrote into the firmware's
+own fresh version-3 journal (flash `3e0000`, base record length `3800`):
+the shared synthetic low records from `make_npe3_record_profile.low_records()`
+with their sum at `011c`, guard word `0170 = 0001`, and the config sum at
+`0256`. Both self-test records then read zero (`13fbec`, `13fbf2`), the
+firmware appends eight more journal records, and the screen is cleared at
+about 1 s and stays blank for 40 s. The MCU keeps running; no further
+display data is written. The cause is not traced. The config block contents
+are invented, and the seed is the erased flash word before the journal, so
+this is not a provisioning contract.
+
+What remains for a 5510 lab call: a legitimate NPM-5 PMM or a traced
+product-state contract; the post-self-test blank-screen dependency; the MU4
+key transport; and a `nmp5ap5` lab machine.
 
 ## Input consumer boundary
 

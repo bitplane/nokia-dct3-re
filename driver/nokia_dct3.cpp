@@ -3033,6 +3033,22 @@ ROM_START( nmp5hle )
 		CRC(82bb9888) SHA1(1c0217fb2b2fe350c455b3b1d71b3f920eeed8ec))
 ROM_END
 
+ROM_START( nmp5n6 )
+	ROM_REGION16_BE(0x10000, "boot_rom", ROMREGION_ERASEFF )
+	ROM_LOAD("npm5_mad2_mask.bin", 0, 0x10000, NO_DUMP)
+	ROM_REGION16_BE(0x40000, "dsp_program", ROMREGION_ERASEFF)
+	ROM_LOAD("nsm3_rom6_program.be16", 0, 0x20000,
+		CRC(f90ba19a) SHA1(d6b1f40eaa4b2c8a9f7adcb6cb5864d9cc1354fc))
+	ROM_LOAD("nsm3_rom6_program_page1.be16", 0x20000, 0x20000,
+		CRC(2770e68f) SHA1(51178fc69b3662a8a05291149832f04a1a2c6032))
+	ROM_REGION16_BE(0x20000, "dsp_data", ROMREGION_ERASE00)
+	ROM_LOAD("nsm3_rom6_data.be16", 0, 0x20000,
+		CRC(bdb0b876) SHA1(845133638256ed1f07e014437fdee3ececc4508f))
+	ROM_REGION16_BE(0x400000, "flash", ROMREGION_ERASEFF )
+	ROM_LOAD("5510f353c.fls", 0, 0x350000,
+		CRC(82bb9888) SHA1(1c0217fb2b2fe350c455b3b1d71b3f920eeed8ec))
+ROM_END
+
 ROM_START( npe3stage )
 	DCT3_SHARED_MAD2_INTERNAL_ROMS
 	ROM_REGION16_BE(0x400000, "flash", ROMREGION_ERASEFF )
@@ -3521,3 +3537,4 @@ SYST( 2002, noki3410, 0,      0,      noki3410, noki3410, nokia_dct3_state, empt
 SYST( 2002, noki5210, 0,      0,      noki5210, noki5210, nokia_dct3_state, empty_init, "Nokia", "Nokia 5210", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, nmp5stage, 0, 0, nmp5stage, nmp5stage, nokia_dct3_state, empty_init, "Nokia", "5510 own-upload bootstrap (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, nmp5hle, nmp5stage, 0, nmp5hle, nmp5stage, nokia_dct3_state, empty_init, "Nokia", "5510 native uploads with runtime HLE (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 2001, nmp5n6, nmp5stage, 0, nmp5n6, nmp5stage, nokia_dct3_state, empty_init, "Nokia", "5510 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
