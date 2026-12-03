@@ -214,7 +214,7 @@ each one unblocks.
 | 2100 NAM-2 | v5.84 PMM and identity; flash part and OTP; BSI | Set-time prompt to usable idle; PMM erase span; SIM and radio |
 | 3610 NAM-1 | PMM `0x5f0000..0x5fffff` | Channel-`0x5f` lifecycle; SIM, keypad and radio after the readiness gate |
 | 3350 NHM-9 | Mask; flash geometry; PMM provenance | Promote the lab result to `noki3350`; original record pairing; display driver |
-| 5510 NPM-5 | Baseband mask; PMM | Blank screen after the NV self-test passes (`5510_bringup.md`, ROM6 trial); DSP replies 13-16; MU4 keys and playback |
+| 5510 NPM-5 | Baseband mask; PMM | With a nominal VBATT the scratch NV boots, then the startup task receives message `7` and powers off (`5510_bringup.md`, ROM6 trial); DSP replies 13-16; MU4 keys and playback |
 | 8290 NSB-7 | ROM5 mask; EEPROM; clock; ADC | ROM6 trial for `2c75` (BOM says ROM5); AoC and Toolkit gates |
 | 6210 NPE-3 | Mask identity; clock; records; RF timing | Stable camping; early incoming without SACCH (`rom6_rf_interface.md:1173`); `npe3mbus` wake; speed |
 | 8210 NSM-3 | Clean PMM | Promote `nsm3ap5` (same-model mask); DCS1800 lab cell |

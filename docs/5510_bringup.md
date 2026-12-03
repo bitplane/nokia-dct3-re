@@ -561,14 +561,30 @@ the shared synthetic low records from `make_npe3_record_profile.low_records()`
 with their sum at `011c`, guard word `0170 = 0001`, and the config sum at
 `0256`. Both self-test records then read zero (`13fbec`, `13fbf2`), the
 firmware appends eight more journal records, and the screen is cleared at
-about 1 s and stays blank for 40 s. The MCU keeps running; no further
-display data is written. The cause is not traced. The config block contents
-are invented, and the seed is the erased flash word before the journal, so
-this is not a provisioning contract.
+about 1 s and stays blank for 40 s. The config block contents are invented,
+and the seed is the erased flash word before the journal, so this is not a
+provisioning contract.
+
+The blank screen is the `ADC_NPM5` full-scale VBATT (channel 2 = `3ff`).
+A scratch build with a nominal VBATT (`220`, `260` or `2c0`) and the same
+journal reaches the own startup task (`2c5d90`): CCONT status `90ff` returns
+`03`, which `391716` classifies as the ordinary PWRONX start (class 2, as in
+the 6150 notes); the class-2 wait collects `14`/`15`/`16`/`17`, and
+`3608a4` reads battery class 1 from `11fb06`. About half a second later the
+task receives message `7` and runs its shutdown handshake: timer 6 for
+`2f0` ticks, acknowledgements `0a`/`0c`/`0d`/`1c`/`0b`/`09`, then the
+VCHAR check `3992e8` (no charger) and power-off `3aa5c2`. The display shows
+the full battery bar on the right at about 8 s, then clears; the DSP is put
+back in reset at 10.9 s. BSI (`026`..`380`) and BTEMP (`0a0`..`300`) do
+not change this; moving the keypad power-on column does not either. The
+sender of message `7` is not identified. With erased storage the same task
+stops at the self-test (`CONTACT SERVICE`) before `2c6b7c`, so the
+journal is what carries it this far. The VBATT change was not committed.
 
 What remains for a 5510 lab call: a legitimate NPM-5 PMM or a traced
-product-state contract; the post-self-test blank-screen dependency; the MU4
-key transport; and a `nmp5ap5` lab machine.
+product-state contract; the nominal VBATT input and the sender of the
+startup shutdown message `7`; the MU4 key transport; and a `nmp5ap5` lab
+machine.
 
 ## Input consumer boundary
 
