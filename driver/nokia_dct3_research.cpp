@@ -235,6 +235,12 @@ void dct3_rf_adc_fixture_state::nsm3dap5(machine_config &config)
 	configure_rom6_lab_bts(config);
 }
 
+void dct3_rf_adc_fixture_state::nhm9ap5(machine_config &config)
+{
+	nhm9n6(config);
+	configure_rom6_lab_bts(config);
+}
+
 // The acquired ROM6's own product; its passive HAGAR observer stays attached.
 void dct3_rf_adc_fixture_state::nsm3ap5(machine_config &config)
 {

@@ -80,6 +80,20 @@ class CallTest(unittest.TestCase):
         # The acquired code d3313bd9 is 12345 only for 454 with check digit 5.
         self.assertTrue(nsm3d.imei14.endswith('454'))
 
+    def test_3350_uses_its_softkey_and_upper_case(self):
+        events, _ = schedule(MODELS['nhm9'], 'sms-outgoing')
+        keys = [name for _, name, _ in events]
+        softkey = 'Left Softkey / Menu'
+        self.assertEqual(keys[5], softkey)  # the security code's OK
+        self.assertNotIn('Menu', keys)
+        self.assertEqual(keys[6:13], [softkey] * 3 + ['Keypad #', 'Keypad 2'] + [softkey] * 2)
+        self.assertEqual(keys[-2], softkey)
+
+    def test_3350_journal_is_the_twister_sector(self):
+        nhm9 = PRODUCTS['nhm9']
+        self.assertEqual((nhm9.flash, nhm9.eeprom, nhm9.sector, nhm9.version, nhm9.length),
+                         (0x3f0000, 0, 0x10000, 3, 0x3800))
+
 
 if __name__ == '__main__':
     unittest.main()

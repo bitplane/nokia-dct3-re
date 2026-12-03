@@ -6,7 +6,7 @@
 -- pending emu.wait, so the restored branch schedules the inputs still due.
 local directory=assert(debug.getinfo(1,'S').source:match('^@(.*/)'))
 local machine=manager.machine
-assert(({nsm2ap5=true,nhm3ap5=true,nsb6ap5=true,nsm3ap5=true,nsm3dap5=true})[machine.system.name])
+assert(({nsm2ap5=true,nhm3ap5=true,nsb6ap5=true,nsm3ap5=true,nsm3dap5=true,nhm9ap5=true})[machine.system.name])
 local events={}
 for time,name,seconds in assert(os.getenv('ROM6_LAB_EVENTS')):gmatch('([%d.]+)|([^|;]+)|([%d.]+)') do
     events[#events+1]={assert(tonumber(time)),name,assert(tonumber(seconds))}

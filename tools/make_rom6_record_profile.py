@@ -48,6 +48,12 @@ PRODUCTS = {
     'nsm3d': Product('noki8250/8250-502mcuppmk.fls', 'f26c98ffcfffbbd5714889e10cfa41c5f6dd2529',
                      'noki8250/8250 virgin eeprom 003d0000.fls', 'a974fb5fddcd0438ac4aaf32b431f1453e8d923c',
                      0x1d0000, 0x10000, 0x10000, 186, 0x8000, '49015420624454'),
+    # The 3350 (NHM-9) has no acquired PMM. The Twister archive's journal
+    # sector passes the v5.30 sums; it keeps 12345 in clear at 0110, so the
+    # identity is free and the example is used.
+    'nhm9': Product('noki3350/3350f530a.fls', '3d0dce9c098bdd619c6f3684f739796f64b66169',
+                    'noki3350/3350 virgin eeprom 005f0000.fls', '44b14f396b2d8f42a5621cc4aea8ff8e7f92e834',
+                    0x3f0000, 0, 0x10000, 3, 0x3800),
     'nsb6': Product('noki8890/8890_12.20_ppmc.fls', 'a214a0d69760ecd8eeca0b9d82f95c94bdfe70ed',
                     'noki8890/8890 virgin eeprom 003d0000.fls', 'cc0924cfd4c0ce796fca157c640fc3183c2b5f2c',
                     0x1d0000, 0, 0x10000, 50, 0x8000),

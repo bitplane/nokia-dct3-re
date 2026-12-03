@@ -68,13 +68,36 @@ Twister sector uses the same format. Its base record passes both own sums
 Its equipment identity is erased (`ff`).
 
 This promotes the Twister sector from opaque reference to an input the v5.30
-firmware accepts; it does not establish factory provenance, the
-version it was written by, or that its encoded low records pass DSP
-validation. The 96x72 framebuffer view is still the diagnostic geometry.
-No lab-cell machine, registration or call is established yet.
+firmware accepts; it does not establish factory provenance or the version it
+was written by. The 96x72 framebuffer view is still the diagnostic geometry.
 
-To reproduce, copy `roms/twister-dct3/3350 virgin eeprom 005F0000.fls` into
-`roms/noki3350/`. Run `nhm9n6` with `-rompath "<run>/roms;<repo>/roms"`, where
+### Lab cell
+
+`nhm9ap5` is `nhm9n6` plus the shared ROM6 lab BTS. The runner replaces the
+Twister sector's low records (identity, FAID and ten lock slots) with the
+synthetic `make_rom6_record_profile.py nhm9` records, using the MCU image's
+last word `44318930` as the seed. The sector keeps `12345` in clear at
+`0110`, so the example identity does not affect the code. All five generated
+gates pass:
+
+| Gate | Result |
+| --- | --- |
+| `verify-3350-lab-call` | Registers, rings with the caller's number, Send answers, about 500 tone blocks each way, End clears |
+| `verify-3350-lab-state` | Save/load round trips while ringing, connected and clearing |
+| `verify-3350-lab-sip-call` / `-sip-outgoing-call` | PJSUA SIP calls both ways; remote microphone fraction 0.95 / 0.94 |
+| `verify-3350-lab-sms` | Reads `hello`; sends `A` to 5551234 |
+
+The 3350's editor starts in lower case, so its write path presses `#` before
+the letter. Its verifier-to-loader DSP hand-off ends near 2.2 s, so the SMS
+check's boot window is 3 s.
+
+With the Twister sector's own low records (`--acquired-records`) the phone gets
+its immediate assignment but sends no Location Updating request, like the other
+products' original records. The DSP stop address was not traced for this run.
+
+To reproduce, copy `roms/twister-dct3/3350 virgin eeprom 005F0000.fls` to
+`roms/noki3350/3350 virgin eeprom 005f0000.fls` (MAME ROM labels are lower
+case). Run `nhm9n6` with `-rompath "<run>/roms;<repo>/roms"`, where
 `<run>/roms/nhm9n6` links to `roms/nsm3r6`. Press `1 2 3 4 5` and the left
 softkey once `Security code:` shows (about 12 s).
 

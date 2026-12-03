@@ -66,6 +66,16 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         frames={  # idle shows the 8250's screen-saver picture
         'idle.png': '2f635210a0811841f8efd34aa2798a5b10d66641190304bf7a7e3c1396a47122',
         'ringing.png': 'e38c72c6ee3b3e22b8b3394a2eea1a6c972cd19e9ed74cb581db228efea0f2eb'}),
+    'nhm9': dict(name='3350', page=44, code=True, send='Send', softkey='Left Softkey / Menu',
+        # Messages, Write messages; its editor starts lower case, so # first.
+        write=['Left Softkey / Menu'] * 3 + ['Keypad #', 'Keypad 2'] + ['Left Softkey / Menu'] * 2,
+        sms_outgoing_frames={'sms_sent.png':
+                    '6d969b6e2dea5950495f5ff52572744c3fb44c3136d544aa2cca6357d87b2c2c'},
+        sms_incoming_frames={'sms_read_2.png':
+                    '749900b94b7b3992aa617465cc9d563b9d74dca733b908255d7f00f505240a4e'},
+        frames={
+        'idle.png': '522bbcb9c73ae342a5d233564bbd4dd2deee25b4f8bde3e4dd9f4dd7079a9921',
+        'ringing.png': '4b87e10a39d3dd99ab98e2a254b2e0c0739c5a2943ea3a5fdf9711804fa99b5c'}),
     'nsb6': dict(name='8890', page=44, code=True, dismiss='Names / C', send='Call / Send',
         sms_incoming_frames={'sms_read_2.png':
                     '2e2f140c3d6784a75a5c2488c202ddbd4fcb4980f28e618ce7b3610f150b7dde'},
@@ -112,7 +122,7 @@ def schedule(model, scenario):
     """Input events as (time, field or @snapshot, seconds), and the run length."""
     page, events = model['page'], []
     if model['code']:
-        keys = ['Keypad 1', 'Keypad 2', 'Keypad 3', 'Keypad 4', 'Keypad 5', 'Menu']
+        keys = ['Keypad 1', 'Keypad 2', 'Keypad 3', 'Keypad 4', 'Keypad 5', model.get('softkey', 'Menu')]
         events += [(12 + 0.5 * n, key, 0.15) for n, key in enumerate(keys)]
     if model.get('dismiss'):
         events += [(28, model['dismiss'], 0.15)]
@@ -130,7 +140,7 @@ def schedule(model, scenario):
         # Compose "A" to 5551234 with the phone's own keys and send it.
         digits = [f'Keypad {d}' for d in '5551234']
         if 'write' in model:  # the product's own path to the number prompt
-            keys = model['write'] + digits + ['Menu']
+            keys = model['write'] + digits + [model.get('softkey', 'Menu')]
         elif 'softkey' in model:  # 6210-style: Messages, Message list (Write first)
             keys = [model['softkey']] * 3 + ['Keypad 2'] + [model['softkey']] * 2 + digits + [model['softkey']]
         else:  # Navi key: Messages, Inbox, Outbox, Write messages; Options, Send

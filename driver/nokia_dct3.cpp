@@ -2247,6 +2247,11 @@ static INPUT_PORTS_START( noki3350 )
 	PORT_BIT( 0x01, IP_ACTIVE_HIGH, IPT_UNUSED )
 INPUT_PORTS_END
 
+static INPUT_PORTS_START( nhm9_raw_bts )
+	PORT_INCLUDE(noki3350)
+	PORT_INCLUDE(dct3_lab_bts)
+INPUT_PORTS_END
+
 void nokia_dct3_state::configure_native_dsp_attachments(nokia_dsp_c54x_device &backend)
 {
 	backend.set_transport_tag("^dspif");
@@ -2969,7 +2974,7 @@ ROM_START( nhm9n6 )
 	// Twister archive "virgin" journal sector, labelled 005F0000. Its base
 	// record passes the v5.30 sums at 011c and 0256; factory provenance and
 	// version match are unproved (roms/twister-dct3/manifest.json).
-	ROM_LOAD("3350 virgin eeprom 005F0000.fls", 0x3f0000, 0x10000,
+	ROM_LOAD("3350 virgin eeprom 005f0000.fls", 0x3f0000, 0x10000,
 			CRC(c609e897) SHA1(44b14f396b2d8f42a5621cc4aea8ff8e7f92e834))
 ROM_END
 
@@ -3312,6 +3317,7 @@ ROM_START( nsm3dn6 )
 ROM_END
 
 #define rom_nsm3dap5 rom_nsm3dn6
+#define rom_nhm9ap5 rom_nhm9n6
 
 ROM_START( noki8290 )
 	ROM_REGION16_BE(0x10000, "boot_rom", ROMREGION_ERASEFF)
@@ -3542,6 +3548,7 @@ SYST( 2000, nsm3dr6, noki8250, 0,    nsm3dr6, noki3310, nokia_dct3_state, empty_
 // Own NSM-3D v5.02 decoder table 335a08 is the 8210's 33ee78 byte for byte.
 SYST( 2000, nsm3dn6, noki8250, 0,    nsm3dn6, noki8210, nokia_dct3_state, empty_init, "Nokia", "8250 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2000, nsm3dap5, noki8250, 0,   nsm3dap5, nsm3_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Nokia", "8250 acquired ROM6 raw AGCH candidate", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 2001, nhm9ap5, noki3350, 0,   nhm9ap5, nhm9_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Nokia", "3350 acquired ROM6 raw AGCH candidate", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2000, nsm3dhle, noki8250, 0,   nsm3dhle, noki3310, nokia_dct3_state, empty_init, "Nokia", "NSM-3D native uploads with runtime DSP HLE (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2000, noki8890, 0,      0,      noki8xxx, noki3310, nokia_dct3_state, empty_init, "Nokia", "Nokia 8890", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2000, nsb6stage, noki8890, 0, nsb6stage, noki3310, nokia_dct3_state, empty_init, "Nokia", "8890 native uploaded DSP research fixture", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
