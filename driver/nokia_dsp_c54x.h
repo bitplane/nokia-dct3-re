@@ -24,6 +24,15 @@ public:
 			device_t *owner, u32 clock = 0);
 	void set_overlay_end(u16 end) { m_overlay_end = end; }
 	void set_port36_handshake(bool enabled) { m_port36_handshake = enabled; }
+	// MAD2 accessory serial (AccIF/FBUS) as the resident ROM6 driver uses it:
+	// I/O 34 transmit word (high byte first), 35 receive word, 36 control and
+	// status. Requests 0100 (transmit ready) and 0200 (receive word) share the
+	// INT2 dispatcher and are acknowledged through port 1. Opt-in research
+	// attachment; the byte rate is a declared policy, not a measured clock.
+	void set_accif_enabled(bool enabled) { m_accif_enabled = enabled; }
+	void set_accif_byte_time(attotime t) { m_accif_byte_time = t; }
+	auto accif_tx_cb() { return m_accif_tx_cb.bind(); }
+	void accif_rx_byte(u8 data);
 	// Raw live-register observation at the modeled P04 compare edge. Packing:
 	// P30:P31:P32:P04, high to low16-bit words. This is not a claim about
 	// physical SCU payload latching or serial-shift completion.
@@ -90,6 +99,9 @@ private:
 	TIMER_CALLBACK_MEMBER(transfer_timer_expired);
 	TIMER_CALLBACK_MEMBER(frame_timer_expired);
 	TIMER_CALLBACK_MEMBER(port36_complete);
+	TIMER_CALLBACK_MEMBER(accif_tx_done);
+	TIMER_CALLBACK_MEMBER(accif_rx_ready);
+	void accif_schedule_rx();
 	void arm_slot_timer(u16 quarter_symbols);
 	void arm_transfer_timer(u16 quarter_symbols);
 	void arm_compare_timer(emu_timer *timer, u16 quarter_symbols, u16 &delay);
@@ -145,6 +157,16 @@ private:
 	nokia_dsp_control_state m_port36;
 	nokia_dsp_fire_state m_fire;
 	bool m_port36_handshake = false;
+	bool m_accif_enabled = false;
+	attotime m_accif_byte_time = attotime::from_nsec(86806); // 10 bits at 115200
+	devcb_write8 m_accif_tx_cb;
+	emu_timer *m_accif_tx_timer = nullptr;
+	emu_timer *m_accif_rx_timer = nullptr;
+	u16 m_accif_request = 0;
+	u16 m_accif_rx_word = 0;
+	std::array<u8, 1024> m_accif_rx_queue{};
+	u16 m_accif_rx_head = 0;
+	u16 m_accif_rx_count = 0;
 	emu_timer *m_port36_timer = nullptr;
 	bool m_host_command_line = false;
 	bool m_reset_released = false;

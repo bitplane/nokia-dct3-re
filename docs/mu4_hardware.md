@@ -2295,6 +2295,13 @@ A fresh sixteen-second hybrid run observes only timer event `01e7`, with
 no secondary IRQ publisher, probe gate, node-`28` send or availability-set
 entry. This is bounded runtime absence, not a proof those paths cannot run.
 
+The handset composition `nmp5n6` now carries this exchange over a modelled
+DSP AccIF port with a declared MU4 UI-controller HLE (power-up `06`,
+request `47`, component report `6f`, key opcode `01`); see the
+[5510 ROM6 trial](5510_bringup.md#mu4-ui-controller-hle). That HLE is an
+explicit fallback for the unacquired MSP430 program, not evidence of the
+controller's own replies, timing or QWERTY scan codes.
+
 ## Candidate serial-UI task and service-battery control
 
 Task 29's physical MU4 ownership is not established. Its decoded key

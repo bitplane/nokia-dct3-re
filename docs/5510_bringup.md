@@ -545,46 +545,114 @@ validity or a connection to DSP replies `34`/`35`.
 
 `nmp5n6` replaces the staged executor with the acquired 8210 ROM6 (program
 pages 0 and 1, 45.5 MHz, the same `attach_acquired_rom6()` as the 8250
-trial) behind the 5510's own verifier and loaders. It keeps the `nmp5stage`
-board contract and adds only the SIMI controller and synthetic SIM. There is
-still no NPM-5 PMM, MAD2 mask or MU4 key mapping.
+trial) behind the 5510's own verifier and loaders. With the Twister donor
+journal, a nominal battery, the MAD2 sleep-wake contract, a modelled AccIF
+(FBUS) port and a declared MU4 UI-controller HLE, it boots to the
+`Sicherheitscode:` prompt, accepts `12345` (`Code angenommen`) and reaches
+idle (`Menü`, battery bar, no-signal antenna). It is a lab composition, not
+the NPM-5 mask, PMM or MU4 controller program.
 
-On erased nonvolatile state a 40-second run hands over at `2c75` and keeps
-executing resident ROM6 code: no unacquired program reads, 222 mailbox
-writes and periodic frame/slot timers. The screen shows the same `CONTACT
-SERVICE` frame as `nmp5hle`, now with no transport HLE. This is the
-erased-NV self-test result described above; it is not a DSP failure.
+### Storage
 
-A scratch experiment, not committed as a fixture, wrote into the firmware's
-own fresh version-3 journal (flash `3e0000`, base record length `3800`):
-the shared synthetic low records from `make_npe3_record_profile.low_records()`
-with their sum at `011c`, guard word `0170 = 0001`, and the config sum at
-`0256`. Both self-test records then read zero (`13fbec`, `13fbf2`), the
-firmware appends eight more journal records, and the screen is cleared at
-about 1 s and stays blank for 40 s. The config block contents are invented,
-and the seed is the erased flash word before the journal, so this is not a
-provisioning contract.
+No NPM-5 PMM is acquired. Erased storage gives the `CONTACT SERVICE`
+self-test frame, as `nmp5hle` does. The ROM set loads the Twister archive's
+3350 journal sector (`3350 virgin eeprom 005f0000.fls`, the same donor as
+`nhm9n6`) at the NPM-5 journal address `3e0000`: v3.53 accepts its
+version-3 sums and its `12345` code at `0110`. A scratch journal built from
+the NPE-3 synthetic low records and an invented config block (sums at
+`011c`/`0256`, guard `0170`) also clears the self-test but rejects `12345`
+after entry; it is not used.
 
-The blank screen is the `ADC_NPM5` full-scale VBATT (channel 2 = `3ff`).
-A scratch build with a nominal VBATT (`220`, `260` or `2c0`) and the same
-journal reaches the own startup task (`2c5d90`): CCONT status `90ff` returns
-`03`, which `391716` classifies as the ordinary PWRONX start (class 2, as in
-the 6150 notes); the class-2 wait collects `14`/`15`/`16`/`17`, and
-`3608a4` reads battery class 1 from `11fb06`. About half a second later the
-task receives message `7` and runs its shutdown handshake: timer 6 for
-`2f0` ticks, acknowledgements `0a`/`0c`/`0d`/`1c`/`0b`/`09`, then the
-VCHAR check `3992e8` (no charger) and power-off `3aa5c2`. The display shows
-the full battery bar on the right at about 8 s, then clears; the DSP is put
-back in reset at 10.9 s. BSI (`026`..`380`) and BTEMP (`0a0`..`300`) do
-not change this; moving the keypad power-on column does not either. The
-sender of message `7` is not identified. With erased storage the same task
-stops at the self-test (`CONTACT SERVICE`) before `2c6b7c`, so the
-journal is what carries it this far. The VBATT change was not committed.
+### Battery inputs
 
-What remains for a 5510 lab call: a legitimate NPM-5 PMM or a traced
-product-state contract; the nominal VBATT input and the sender of the
-startup shutdown message `7`; the MU4 key transport; and a `nmp5ap5` lab
-machine.
+`ADC_NPM5` leaves VBATT (selector 2) saturated at `3ff`, which gives a blank
+screen after the self-test. `nmp5n6` uses the ordinary charged-pack sample
+`2c0`. The BSI window `da..10e` that `391716` and `335b74` test selects the
+service-battery branch (it shows `CONTACT SERVICE / REG TIMEOUT`); the
+`ADC_NPM5` BSI of 595 is the ordinary-battery branch and is kept.
+
+### MAD2 sleep wake
+
+The idle helper stops the clock with control `0a` (FIQ/IRQ delivery off)
+and relies on the wake to restore delivery. Without
+`mad2_sleep_wake_enable` the first scheduler sleep (about 15.7 s) leaves
+FIQ0 pending forever and DSP ring traffic stops. `nmp5n6` selects the same
+contract as NSK-1 and NAM-2.
+
+### AccIF (FBUS) on the DSP
+
+The resident ROM6 drives the accessory serial port itself, so the DSP device
+now has an opt-in AccIF model (`set_accif_enabled`):
+
+| DSP I/O | Use by the ROM6 driver (`9480..9a40`) |
+| --- | --- |
+| `34` write | transmit word, high byte first; the next word follows a TX-ready request |
+| `35` read | received word, high byte first |
+| `36` | the existing port-36 control handshake (`801c` selector, port-0 bit-4 strobe, bit-14 done); status bits 7 (odd byte pending) and 9..10 (break/error) read clear |
+| port `1` bits 8/9 | TX-ready (`952e`) and RX-word (`953c`) requests on the INT2 dispatcher, acknowledged by writing the bit back |
+
+Init `9682` starts the receive state machine in state 2 only when port-36
+bit 7 reads clear. The machine (`b406` table: 0 resync, 1 odd header,
+2 idle, 3 source/type, 4 length, 5 payload) counts background-loop passes in
+`20fa` and drops a frame after two passes without a word, so buffered words
+are presented one after another once each is acknowledged (a receive-FIFO
+policy); the first word of a burst waits two byte times at 115200 baud.
+Received frames are published to the MCU ring as type `8e` (`3873`). The
+byte rate and FIFO depth are declared, not measured.
+
+The first transmitted frames are the phone's discovery `1eff00d0 0003
+0101e0` and `1e1400f4 0001 03`, the same pair as the 5110i analysis.
+
+### MU4 UI-controller HLE
+
+The MU4 keyboard controller (MSP430) program is not acquired and MAME has
+no MSP430 core, so `nmp5n6` answers on FBUS node `28` with a declared HLE
+that implements only the phone-side contract decoded from the NPM-5
+firmware:
+
+- Initializer `33565a` arms timer `0127` (`0469` ticks). Its expiry (event
+  `01e7`, case `335ee0`) posts shutdown report `7` via `391830` for an
+  ordinary battery, or `REG TIMEOUT` (`ca`) for a service battery. Any MU4
+  message with byte 8 set cancels it (`335c1c`).
+- The HLE sends power-up indication `06` (`1e 00 28 00 .. d2 42 01 06`)
+  when the phone's FBUS first transmits. The phone answers with request
+  `47 02`; the HLE replies `6f` with five components, each `03` (PASS) from
+  byte `0c` (validator `335b12`), and the phone publishes `cc`.
+- Every other request to node `28` arms reply timer `0126`; its expiry
+  sends the `fe` availability probe (`335dac`) and re-arms `0127`. The HLE
+  acknowledges every frame (type `7f`) and echoes the opcode of other
+  requests (`4f`, `fe`) as a minimal reply. Their real replies are unknown.
+- Keys are opcode `01` messages: byte `0a` is press (1) or release (0) and
+  byte `0c` the MU4 key code. Press routine `313d84` converts the code to
+  the firmware's logical key:
+
+| MU4 code | Logical key | MU4 code | Logical key |
+| --- | --- | --- | --- |
+| `0b` | 1 | `14` | 8 |
+| `08` | 2 | `10` | 9 |
+| `09` | 3 | `0f` | 0 (`0a`) |
+| `0d` | 4 | `2e` / `2d` | Up `17` / Down `18` |
+| `11` | 5 | `2c` | Menu `19` |
+| `15` | 6 | `36` | C `1a` |
+| `12` | 7 | `38` | # (`0c` in one mode) |
+
+The `MU4` input port binds these codes to host keys. Which QWERTY position
+the MSP430 sends for each code is not recovered; codes outside the table go
+to the character path (`313f08`) and are not bound.
+
+### Reproduce
+
+```sh
+mkdir -p tmp/nmp5n6/roms/nmp5n6
+ln -sf $PWD/roms/nsm3r6/*.be16 $PWD/roms/nmp5stage/5510f353c.fls tmp/nmp5n6/roms/nmp5n6/
+cp "roms/noki3350/3350 virgin eeprom 005f0000.fls" roms/nmp5stage/
+mame/mame nmp5n6 -rompath "tmp/nmp5n6/roms;roms" -window
+# At "Sicherheitscode:" (about 12 s) type 1 2 3 4 5 and Enter (Menu).
+```
+
+What remains for a 5510 lab call: a `nmp5ap5` lab machine with the ROM6 lab
+cell and records, the Send/End mapping in the MU4 key table, and
+registration, calls and SMS through those keys.
 
 ## Input consumer boundary
 

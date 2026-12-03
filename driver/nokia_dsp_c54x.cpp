@@ -25,7 +25,8 @@ nokia_dsp_c54x_device::nokia_dsp_c54x_device(const machine_config &mconfig,
 	m_rf_control_cb(*this),
 	m_rf_reset_cb(*this),
 	m_overlay(*this, "overlay"),
-	m_overlay_page1(*this, "overlay_page1")
+	m_overlay_page1(*this, "overlay_page1"),
+	m_accif_tx_cb(*this)
 {
 }
 
@@ -102,6 +103,13 @@ void nokia_dsp_c54x_device::device_start()
 	m_transfer_timer = timer_alloc(FUNC(nokia_dsp_c54x_device::transfer_timer_expired), this);
 	m_frame_timer = timer_alloc(FUNC(nokia_dsp_c54x_device::frame_timer_expired), this);
 	m_port36_timer = timer_alloc(FUNC(nokia_dsp_c54x_device::port36_complete), this);
+	m_accif_tx_timer = timer_alloc(FUNC(nokia_dsp_c54x_device::accif_tx_done), this);
+	m_accif_rx_timer = timer_alloc(FUNC(nokia_dsp_c54x_device::accif_rx_ready), this);
+	save_item(NAME(m_accif_request));
+	save_item(NAME(m_accif_rx_word));
+	save_item(NAME(m_accif_rx_queue));
+	save_item(NAME(m_accif_rx_head));
+	save_item(NAME(m_accif_rx_count));
 	save_item(NAME(m_port36.control));
 	save_item(NAME(m_port36.pending));
 	save_item(NAME(m_port36.busy));
@@ -176,6 +184,12 @@ void nokia_dsp_c54x_device::device_reset()
 	m_bsp.reset();
 	m_port36.reset();
 	m_port36_timer->adjust(attotime::never);
+	m_accif_tx_timer->adjust(attotime::never);
+	m_accif_rx_timer->adjust(attotime::never);
+	m_accif_request = 0;
+	m_accif_rx_word = 0;
+	m_accif_rx_head = 0;
+	m_accif_rx_count = 0;
 	m_host_command_line = false;
 	m_reset_released = false;
 	m_host_command_vector = 0;
@@ -417,6 +431,49 @@ void nokia_dsp_c54x_device::rf_data_available_w(int state)
 		m_cpu->set_input_line(0, HOLD_LINE);
 }
 
+TIMER_CALLBACK_MEMBER(nokia_dsp_c54x_device::accif_tx_done)
+{
+	m_accif_request |= 0x0100;
+	update_host_command_line();
+}
+
+void nokia_dsp_c54x_device::accif_rx_byte(u8 data)
+{
+
+	if (!m_accif_enabled)
+		return;
+	if (m_accif_rx_count >= m_accif_rx_queue.size())
+	{
+		logerror("accif: receive overrun, byte %02x dropped\n", data);
+		return;
+	}
+	m_accif_rx_queue[(m_accif_rx_head + m_accif_rx_count) % m_accif_rx_queue.size()] = data;
+	++m_accif_rx_count;
+	accif_schedule_rx();
+}
+
+void nokia_dsp_c54x_device::accif_schedule_rx()
+{
+	if (m_accif_request & 0x0200)
+		return;
+	if (m_accif_rx_count < 2 || !m_accif_rx_timer->expire().is_never())
+		return;
+	m_accif_rx_timer->adjust(m_accif_byte_time * 2);
+}
+
+TIMER_CALLBACK_MEMBER(nokia_dsp_c54x_device::accif_rx_ready)
+{
+	if (m_accif_rx_count < 2)
+		return;
+	const size_t n = m_accif_rx_queue.size();
+	m_accif_rx_word = (u16(m_accif_rx_queue[m_accif_rx_head]) << 8) |
+			m_accif_rx_queue[(m_accif_rx_head + 1) % n];
+	m_accif_rx_head = (m_accif_rx_head + 2) % n;
+	m_accif_rx_count -= 2;
+	m_accif_request |= 0x0200;
+	update_host_command_line();
+}
+
 TIMER_CALLBACK_MEMBER(nokia_dsp_c54x_device::port36_complete)
 {
 	if (m_reset_released && m_port36_handshake)
@@ -644,13 +701,25 @@ u16 nokia_dsp_c54x_device::host_request() const
 	const u16 tx_producer = m_transport->shared_word(0x0a4 / 2);
 	const u16 tx_consumer = m_transport->shared_word(0x0a6 / 2);
 	return (m_slot_request_pending ? 0x0008 : 0) | (m_transfer_request_pending ? 0x1000 : 0) |
-			(tx_producer != tx_consumer ? 0x0002 : 0x0000);
+			(tx_producer != tx_consumer ? 0x0002 : 0x0000) | m_accif_request;
 }
 
 void nokia_dsp_c54x_device::acknowledge_host_command(u16 mask)
 {
 	if (BIT(mask, 3)) m_slot_request_pending = false;
 	if (BIT(mask, 12)) m_transfer_request_pending = false;
+	if (m_accif_enabled)
+	{
+		if (BIT(mask, 8)) m_accif_request &= ~0x0100;
+		if (BIT(mask, 9))
+		{
+			m_accif_request &= ~0x0200;
+			// Receive FIFO policy: a further buffered word is presented after
+			// the acknowledgement, not after another line time.
+			if (m_accif_rx_count >= 2 && m_accif_rx_timer->expire().is_never())
+				m_accif_rx_timer->adjust(attotime::from_usec(2));
+		}
+	}
 	// MCU parameter delivery uses its explicit HPINT doorbell. Peripheral
 	// acceptance must not reinterpret or clear packed DARAM parameter bits.
 }
@@ -686,7 +755,12 @@ void nokia_dsp_c54x_device::update_host_command_line()
 u16 nokia_dsp_c54x_device::io_port_r(offs_t offset)
 {
 	if (m_port36_handshake && (offset & 0xff) == 0x36)
-		return m_port36.read();
+	{
+		// AccIF status bits 7 (pending odd byte) and 9..10 (break/error)
+		// read clear for a byte-paired, error-free line; not write-back.
+		const u16 value = m_port36.read();
+		return m_accif_enabled ? u16(value & ~0x0680) : value;
+	}
 	switch (offset & 0xff)
 	{
 	case 0x01:
@@ -713,6 +787,10 @@ u16 nokia_dsp_c54x_device::io_port_r(offs_t offset)
 		return m_fire.data_r(m_io[0x39],!machine().side_effects_disabled());
 	case 0x2d:
 		return m_cobba->control_data_r();
+	case 0x35:
+		if (m_accif_enabled)
+			return m_accif_rx_word;
+		return m_io[0x35];
 	default:
 		// Resident ROM4 accesses I/O 21 as a mask/write-back word. Keep its
 		// opaque saved state separate from data-space BDXR/BDRR self-test echo;
@@ -738,6 +816,14 @@ void nokia_dsp_c54x_device::io_port_w(offs_t offset, u16 data)
 		return; // Selected control state owns this word, not the opaque bank.
 	}
 	m_io[port] = data;
+	if (m_accif_enabled && port == 0x34)
+	{
+		m_accif_tx_cb(u8(data >> 8));
+		m_accif_tx_cb(u8(data));
+		m_accif_request &= ~0x0100;
+		m_accif_tx_timer->adjust(m_accif_byte_time * 2);
+		update_host_command_line();
+	}
 	if (port == 0x38) m_fire.command_w(data);
 	else if (port == 0x39) m_fire.data_w(data);
 	else if (port == 0x3c) m_fire.control_w(data);

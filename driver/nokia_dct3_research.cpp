@@ -1820,6 +1820,30 @@ INPUT_PORTS_START( nmp5stage )
 	PORT_BIT( 0x01, IP_ACTIVE_HIGH, IPT_UNUSED )
 INPUT_PORTS_END
 
+// Declared MU4 UI-controller HLE input. Each field sends the MU4 key code
+// that own press routine 313d84 converts to the intended logical key
+// (0b/08/09/0d/11/15/12/14/10/0f -> digits 1..9,0; 2e/2d Up/Down; 2c Menu
+// 19; 36 C 1a; 38 #). The MSP430 scan for each QWERTY position is unknown.
+INPUT_PORTS_START( nmp5n6 )
+	PORT_INCLUDE(nmp5stage)
+	PORT_START("MU4")
+	PORT_BIT( 0x00000001, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Keypad 1") PORT_CODE(KEYCODE_1) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x0b)
+	PORT_BIT( 0x00000002, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Keypad 2") PORT_CODE(KEYCODE_2) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x08)
+	PORT_BIT( 0x00000004, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Keypad 3") PORT_CODE(KEYCODE_3) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x09)
+	PORT_BIT( 0x00000008, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Keypad 4") PORT_CODE(KEYCODE_4) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x0d)
+	PORT_BIT( 0x00000010, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Keypad 5") PORT_CODE(KEYCODE_5) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x11)
+	PORT_BIT( 0x00000020, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Keypad 6") PORT_CODE(KEYCODE_6) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x15)
+	PORT_BIT( 0x00000040, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Keypad 7") PORT_CODE(KEYCODE_7) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x12)
+	PORT_BIT( 0x00000080, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Keypad 8") PORT_CODE(KEYCODE_8) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x14)
+	PORT_BIT( 0x00000100, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Keypad 9") PORT_CODE(KEYCODE_9) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x10)
+	PORT_BIT( 0x00000200, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Keypad 0") PORT_CODE(KEYCODE_0) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x0f)
+	PORT_BIT( 0x00000800, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Keypad #") PORT_CODE(KEYCODE_MINUS) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x38)
+	PORT_BIT( 0x00001000, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Up") PORT_CODE(KEYCODE_UP) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x2e)
+	PORT_BIT( 0x00002000, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Down") PORT_CODE(KEYCODE_DOWN) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x2d)
+	PORT_BIT( 0x00004000, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("Menu") PORT_CODE(KEYCODE_ENTER) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x2c)
+	PORT_BIT( 0x00008000, IP_ACTIVE_HIGH, IPT_KEYPAD ) PORT_NAME("C") PORT_CODE(KEYCODE_BACKSPACE) PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dct3_state::mu4_key_changed), 0x36)
+INPUT_PORTS_END
+
 static INPUT_PORTS_START( dct3_research_adc2 )
 	PORT_START("RESEARCH_ADC2")
 	// Explicit analog-input comparison, not measured handset calibration.
@@ -2730,10 +2754,108 @@ void nokia_dct3_state::nmp5n6(machine_config &config)
 	nmp5stage(config);
 	config.device_remove("dsp_staged");
 	nokia_product_config native = m_product;
+	// ADC_NPM5 keeps selector 2 saturated. A saturated VBATT leaves the
+	// firmware without a battery-bar or startup decision; use the ordinary
+	// charged-pack sample of the other standard-routing profiles.
+	native.ccont_board.channel_defaults[2] = 0x2c0;
+	// The idle helper stops the clock with control 0a and relies on the wake
+	// to restore delivery; without it FIQ0 ring traffic spins pending once
+	// the scheduler first sleeps (same contract as NSK-1/NAM-2).
+	native.mad2_sleep_wake_enable = true;
 	native.simi_controller = true;
 	native.synthetic_sim_card = true;
 	apply_product_config(native);
 	attach_acquired_rom6(config);
+	m_dsp_c54x->set_accif_enabled(true);
+	m_dsp_c54x->accif_tx_cb().set(FUNC(nokia_dct3_state::mu4_fbus_byte_w));
+}
+
+// FBUS bytes the phone's AccIF transmits toward the accessory connector.
+void nokia_dct3_state::mu4_fbus_byte_w(u8 data)
+{
+	m_mu4_fbus_in.push_back(data);
+	auto &b = m_mu4_fbus_in;
+	while (!b.empty() && b[0] != 0x1e && b[0] != 0x1c)
+	{
+		logerror("mu4_fbus: stray byte %02x t=%.6f\n", b[0], machine().time().as_double());
+		b.erase(b.begin());
+	}
+	if (b.size() < 6)
+		return;
+	const unsigned length = (b[4] << 8) | b[5];
+	const unsigned total = 6 + length + (length & 1) + 2;
+	if (b.size() < total)
+		return;
+	std::vector<u8> frame(b.begin(), b.begin() + total);
+	b.erase(b.begin(), b.begin() + total);
+	mu4_fbus_frame(frame);
+}
+
+// Declared MU4 UI-controller HLE (the MSP430 program is not acquired). It
+// implements only the phone-side contract decoded from the NPM-5 firmware:
+// power-up indication 06, request 47 answered by component report 6f.
+void nokia_dct3_state::mu4_fbus_send(u8 type, const std::vector<u8> &body, bool sequenced)
+{
+	std::vector<u8> f = { 0x1e, 0x00, 0x28, type, 0, 0 };
+	f.insert(f.end(), body.begin(), body.end());
+	if (sequenced)
+	{
+		f.push_back(0x01);
+		f.push_back(0x40 | (m_mu4_fbus_seq++ & 7));
+	}
+	const unsigned length = f.size() - 6;
+	f[4] = length >> 8;
+	f[5] = length;
+	if (length & 1)
+		f.push_back(0);
+	u8 even = 0, odd = 0;
+	for (unsigned i = 0; i < f.size(); i++)
+		(i & 1 ? odd : even) ^= f[i];
+	f.push_back(even);
+	f.push_back(odd);
+	std::string text;
+	for (u8 v : f) text += util::string_format("%02x", v);
+	logerror("mu4_fbus: mu4 frame %s t=%.6f\n", text, machine().time().as_double());
+	for (u8 v : f)
+		m_dsp_c54x->accif_rx_byte(v);
+}
+
+INPUT_CHANGED_MEMBER( nokia_dct3_state::mu4_key_changed )
+{
+	// Opcode 01: byte 0a is the state (1 press, 0 release), byte 0c the code.
+	if (m_dsp_c54x && m_mu4_powerup_sent)
+		mu4_fbus_send(0x00, { 0xd2, 0x42, 0x01, 0x01, u8(newval ? 1 : 0), 0x00, u8(param) });
+}
+
+void nokia_dct3_state::mu4_fbus_frame(const std::vector<u8> &f)
+{
+	std::string text;
+	for (u8 v : f) text += util::string_format("%02x", v);
+	logerror("mu4_fbus: phone frame %s t=%.6f\n", text, machine().time().as_double());
+	const unsigned length = (f[4] << 8) | f[5];
+	if (!m_mu4_powerup_sent)
+	{
+		m_mu4_powerup_sent = true;
+		mu4_fbus_send(0x00, { 0xd2, 0x42, 0x01, 0x06, 0x00 });
+	}
+	if (f[1] != 0x28 || length < 2)
+		return;
+	const u8 type = f[3];
+	if (type == 0x7f)
+		return;
+	const u8 seq = f[6 + length - 1];
+	mu4_fbus_send(0x7f, { type, u8(seq & 7) }, false);
+	if (length < 6 || f[7] != 0xd2)
+		return;
+	if (f[6] == 0x42 && f[9] == 0x47)
+		// Component report: five components, each 03 (PASS) at byte 0c.
+		mu4_fbus_send(0x00, { 0xd2, 0x42, 0x01, 0x6f, 0x00, 0x05, 0x03, 0x03, 0x03, 0x03, 0x03 });
+	else if (f[6] == 0x42 || f[6] == 0x28)
+		// Other requests (4f, and the fe availability probe) arm reply timer
+		// 0126; any MU4 message with byte 8 set cancels registration timer
+		// 0127. The MSP430's real reply contents are not recovered, so the
+		// HLE echoes the opcode as a minimal acknowledgement.
+		mu4_fbus_send(0x00, { 0xd2, 0x42, 0x01, f[9], 0x00 });
 }
 
 void nokia_dct3_state::npe3stage(machine_config &config)

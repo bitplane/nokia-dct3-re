@@ -161,6 +161,7 @@ public:
 
 	DECLARE_INPUT_CHANGED_MEMBER(key_irq);
 	DECLARE_INPUT_CHANGED_MEMBER(power_key_irq);
+	DECLARE_INPUT_CHANGED_MEMBER(mu4_key_changed);
 	DECLARE_INPUT_CHANGED_MEMBER(charger_irq);
 	DECLARE_INPUT_CHANGED_MEMBER(mbus_rx_byte);
 	DECLARE_INPUT_CHANGED_MEMBER(sms_config_changed);
@@ -247,6 +248,12 @@ private:
 	void dsp_shared_100_read_w(int state);
 	void dsp_shared_100_write_w(int state);
 	void dsp_tone_update_w(int state);
+	void mu4_fbus_byte_w(u8 data);
+	void mu4_fbus_frame(const std::vector<u8> &frame);
+	void mu4_fbus_send(u8 type, const std::vector<u8> &body, bool sequenced = true);
+	std::vector<u8> m_mu4_fbus_in;
+	u8 m_mu4_fbus_seq = 0;
+	bool m_mu4_powerup_sent = false;
 	// Observation-only helpers implemented in nokia_dct3_trace.inc.
 #if DCT3_RESEARCH_TRACES
 	uint16_t fw_word(offs_t address) const;

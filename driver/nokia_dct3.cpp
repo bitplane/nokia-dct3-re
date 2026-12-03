@@ -3089,6 +3089,11 @@ ROM_START( nmp5n6 )
 	ROM_REGION16_BE(0x400000, "flash", ROMREGION_ERASEFF )
 	ROM_LOAD("5510f353c.fls", 0, 0x350000,
 		CRC(82bb9888) SHA1(1c0217fb2b2fe350c455b3b1d71b3f920eeed8ec))
+	// No NPM-5 PMM is acquired. The Twister archive's 3350 journal sector is
+	// a donor: the NPM-5 v3.53 version-3 journal at 3e0000 accepts its sums
+	// and its 12345 code; it is not 5510 provisioning.
+	ROM_LOAD("3350 virgin eeprom 005f0000.fls", 0x3e0000, 0x10000,
+		CRC(c609e897) SHA1(44b14f396b2d8f42a5621cc4aea8ff8e7f92e834))
 ROM_END
 
 ROM_START( npe3stage )
@@ -3583,4 +3588,4 @@ SYST( 2002, noki3410, 0,      0,      noki3410, noki3410, nokia_dct3_state, empt
 SYST( 2002, noki5210, 0,      0,      noki5210, noki5210, nokia_dct3_state, empty_init, "Nokia", "Nokia 5210", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, nmp5stage, 0, 0, nmp5stage, nmp5stage, nokia_dct3_state, empty_init, "Nokia", "5510 own-upload bootstrap (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, nmp5hle, nmp5stage, 0, nmp5hle, nmp5stage, nokia_dct3_state, empty_init, "Nokia", "5510 native uploads with runtime HLE (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
-SYST( 2001, nmp5n6, nmp5stage, 0, nmp5n6, nmp5stage, nokia_dct3_state, empty_init, "Nokia", "5510 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 2001, nmp5n6, nmp5stage, 0, nmp5n6, nmp5n6, nokia_dct3_state, empty_init, "Nokia", "5510 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
