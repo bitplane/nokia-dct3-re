@@ -2194,6 +2194,17 @@ static INPUT_PORTS_START( nse2_lab )
 	PORT_INCLUDE(dct3_lab_sim_inserted)
 INPUT_PORTS_END
 
+static INPUT_PORTS_START( nsk1_lab )
+	PORT_INCLUDE(nsk1_raw_bts)
+	PORT_INCLUDE(dct3_lab_sim_inserted)
+	PORT_INCLUDE(dct3_lab_adc2_nominal)
+INPUT_PORTS_END
+
+static INPUT_PORTS_START( nsm1_lab )
+	PORT_INCLUDE(nsm1_raw_bts)
+	PORT_INCLUDE(dct3_lab_adc2_nominal)
+INPUT_PORTS_END
+
 static INPUT_PORTS_START( noki6110 )
 	PORT_INCLUDE(dct3_network_config)
 
@@ -2999,6 +3010,29 @@ ROM_START( noki5190 )
 			CRC(c8111608) SHA1(024c7f970f4ef754d3e90471de48a167515f930d))
 ROM_END
 
+ROM_START( noki5130 )
+	ROM_SYSTEM_BIOS(0, "561a", "v5.61 PPM A")
+	ROM_SYSTEM_BIOS(1, "561a2915", "v5.61 PPM A (2915 filename family)")
+	ROM_REGION16_BE(0x10000, "boot_rom", ROMREGION_ERASEFF)
+	ROM_LOAD("nsk1_boot.bin", 0, 0x10000, NO_DUMP)
+	ROM_REGION16_BE(0x100000, "flash", ROMREGION_ERASEFF)
+	ROMX_LOAD("5130f561a.fls", 0, 0x100000,
+			CRC(b7e976f7) SHA1(a2a99ec6c52104eebcbae281cf8e845bdc8ea1d9), ROM_BIOS(0))
+	ROMX_LOAD("5130f561a-2915.fls", 0, 0x100000,
+			CRC(7a6cb06a) SHA1(64068df6b7950b47f34ac141d0ef9c51dc666cca), ROM_BIOS(1))
+	ROM_REGION(0x800, "eeprom", ROMREGION_ERASEFF)
+	// Laboratory default: the nsk1ap5 gate's provisioned EEPROM, built
+	// by tools/make_rom4_lab_defaults.py.
+	ROM_LOAD("nsk1_lab_eeprom.bin", 0, 0x800,
+			CRC(161bb02e) SHA1(28c276758869f5afe2939796aa764da024cefdcd))
+	ROM_REGION16_BE(0x20000, "dsp_program", ROMREGION_ERASE00)
+	ROM_LOAD("nse1_rom4_dsp_program.bin", 0, 0x1fffe,
+			CRC(886f35e4) SHA1(a05a1e96a8c36ec5a47e1ea059d15afa54ca5739))
+	ROM_REGION16_BE(0x20000, "dsp_data", ROMREGION_ERASE00)
+	ROM_LOAD("nse1_rom4_dsp_data.bin", 0, 0x20000,
+			CRC(c8111608) SHA1(024c7f970f4ef754d3e90471de48a167515f930d))
+ROM_END
+
 ROM_START( nsk1r4t )
 	ROM_SYSTEM_BIOS(0, "561a", "v5.61 PPM A")
 	ROM_SYSTEM_BIOS(1, "561a2915", "v5.61 PPM A (2915 filename family)")
@@ -3440,6 +3474,27 @@ ROM_END
 
 // Explicit research composition: no donor EEPROM/PMM and no fabricated
 // bootstrap reply. The ROM4 mask remains an unproved NSE-5 compatibility input.
+ROM_START( noki6150 )
+	// Own flash/EEPROM; NSE-1 resident DSP compatibility is unproved.
+	// The undumped MCU reset exit uses the declared common boot HLE.
+	ROM_REGION16_BE(0x10000, "boot_rom", ROMREGION_ERASEFF)
+	ROM_LOAD("nsm1_boot.bin", 0, 0x10000, NO_DUMP)
+	ROM_REGION16_BE(0x20000, "dsp_program", ROMREGION_ERASE00)
+	ROM_LOAD("nse1_rom4_dsp_program.bin", 0, 0x1fffe,
+		CRC(886f35e4) SHA1(a05a1e96a8c36ec5a47e1ea059d15afa54ca5739))
+	ROM_REGION16_BE(0x20000, "dsp_data", ROMREGION_ERASE00)
+	ROM_LOAD("nse1_rom4_dsp_data.bin", 0, 0x20000,
+		CRC(c8111608) SHA1(024c7f970f4ef754d3e90471de48a167515f930d))
+	ROM_REGION16_BE(0x200000, "flash", ROMREGION_ERASEFF)
+	ROM_LOAD("6150-v523-ppm-c.fls", 0, 0x200000,
+		CRC(d70630bd) SHA1(ea877d2ec204d0771b77fba414575407ccbc99ad))
+	ROM_REGION(0x4000, "eeprom", 0)
+	// Laboratory default: the nsm1ap5 gate's provisioned EEPROM, built
+	// by tools/make_rom4_lab_defaults.py.
+	ROM_LOAD("nsm1_lab_eeprom.bin", 0, 0x4000,
+		CRC(5ae6430b) SHA1(8d11ecc6942dc5c56f3a95a4950bdb2c113ef132))
+ROM_END
+
 ROM_START( nsm1r4t )
 	// Own flash/EEPROM; NSE-1 resident DSP compatibility is unproved.
 	// The undumped MCU reset exit uses the declared common boot HLE.
@@ -3778,8 +3833,9 @@ SYST( 2026, nsb3r4t, noki6190, 0, nsb3r4t, nsb3r4t, nokia_dct3_state, empty_init
 SYST( 2026, nsb3ap5, noki6190, 0, nsb3ap5, nsb3_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Research", "NSB-3 on NSE-1 ROM4 with the laboratory BTS (unproved fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1998, nsb1r4t, noki5190, 0, nsb1r4t, nsb1r4t, nokia_dct3_state, empty_init, "Research", "NSB-1 with NSE-1 ROM4 compatibility input (unproved fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2026, nsb1ap5, noki5190, 0, nsb1ap5, nsb1_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Research", "NSB-1 on NSE-1 ROM4 with the laboratory BTS (unproved fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
-SYST( 1998, nsk1r4t, 0, 0, nsk1r4t, nsk1r4t, nokia_dct3_state, empty_init, "Research", "NSK-1 with NSE-1 ROM4 compatibility input (unproved fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
-SYST( 1998, nsk1ap5, nsk1r4t, 0, nsk1ap5, nsk1_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Research", "NSK-1 on NSE-1 ROM4 with the laboratory BTS (unproved fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 1998, noki5130, 0, 0, nsk1ap5, nsk1_lab, dct3_rf_adc_fixture_state, empty_init, "Nokia", "Nokia 5130 (NSK-1 v5.61 on NSE-1 ROM4 DSP, laboratory cell)", MACHINE_NOT_WORKING )
+SYST( 1998, nsk1r4t, noki5130, 0, nsk1r4t, nsk1r4t, nokia_dct3_state, empty_init, "Research", "NSK-1 with NSE-1 ROM4 compatibility input (unproved fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 1998, nsk1ap5, noki5130, 0, nsk1ap5, nsk1_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Research", "NSK-1 on NSE-1 ROM4 with the laboratory BTS (unproved fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1998, noki6130, 0, 0, nsk3ap5, nsk3_lab, dct3_rf_adc_fixture_state, empty_init, "Nokia", "Nokia 6130 (NSK-3 v5.61 on NSE-1 ROM4 DSP, laboratory cell)", MACHINE_NOT_WORKING )
 SYST( 1998, nsk3mcu, noki6130, 0, noki6130, noki5110, nokia_dct3_state, empty_init, "Research", "6130 own MCU research fixture (no DSP completion)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1998, nsk3r4t, noki6130, 0, nsk3r4t, nsk3r4t, nokia_dct3_state, empty_init, "Research", "NSK-3 with NSE-1 ROM4 compatibility input (unproved fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
@@ -3799,9 +3855,10 @@ SYST( 2026, nse1pipe, noki5110, 0, nse1pipe, noki5110, nse1_pipeline_fixture_sta
 SYST( 2026, nse1plg, noki5110, 0, nse1plg, noki5110, nse1_pipeline_fixture_state, empty_init, "Research", "NSE-1 staged DSP with legacy SWWSR comparison fixture", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1997, noki6110, 0,      0,      noki6110, noki6110, nokia_dct3_state, empty_init, "Nokia", "Nokia 6110 (NSE-3)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1999, noki7110, 0,      0,      noki7110, noki7110, nokia_dct3_state, empty_init, "Nokia", "Nokia 7110", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
-SYST( 1998, nsm1r4t,  0,        0,    nsm1r4t,  nsm1r4t,  nokia_dct3_state, empty_init, "Nokia", "NSM-1 with NSE-1 ROM4 (compatibility fixture, not fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
-SYST( 2026, nsm1ap5, nsm1r4t, 0, nsm1ap5, nsm1_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Research", "NSM-1 on NSE-1 ROM4 with the laboratory BTS (unproved fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
-SYST( 2026, nsm1pcm, nsm1r4t, 0, nsm1pcm, nsm1r4t, dct3_pcm_fixture_state, empty_init, "Research", "NSM-1 external 8 kHz PCM frame fixture (not product clock wiring)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 1998, noki6150, 0, 0, nsm1ap5, nsm1_lab, dct3_rf_adc_fixture_state, empty_init, "Nokia", "Nokia 6150 (NSM-1 v5.23 on NSE-1 ROM4 DSP, laboratory cell)", MACHINE_NOT_WORKING )
+SYST( 1998, nsm1r4t, noki6150, 0, nsm1r4t, nsm1r4t, nokia_dct3_state, empty_init, "Research", "NSM-1 with NSE-1 ROM4 (compatibility fixture, not fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 2026, nsm1ap5, noki6150, 0, nsm1ap5, nsm1_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Research", "NSM-1 on NSE-1 ROM4 with the laboratory BTS (unproved fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 2026, nsm1pcm, noki6150, 0, nsm1pcm, nsm1r4t, dct3_pcm_fixture_state, empty_init, "Research", "NSM-1 external 8 kHz PCM frame fixture (not product clock wiring)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1998, nse6stage, 0,       0,    nse6stage, nsm1r4t, nokia_dct3_state, empty_init, "Nokia", "8810 NSE-6 (erased EEPROM, disabled DSP exchange research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1998, nse6r4t, 0,         0,    nse6r4t, nsm1r4t, nokia_dct3_state, empty_init, "Nokia", "8810 NSE-6 with NSE-1 ROM4 (compatibility fixture, not fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1999, nse5r4t,  noki7110, 0,    nse5r4t,  noki7110, nokia_dct3_state, empty_init, "Nokia", "NSE-5 with NSE-1 ROM4 (compatibility fixture, not fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )

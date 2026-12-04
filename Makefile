@@ -81,7 +81,8 @@ MAME_PATCHES := patches/mame-nokia-dct3-driver-name.patch \
 	patches/mame-nsm1-lab.patch \
 	patches/mame-nsm4-lab.patch \
 	patches/mame-nse1-no-cell.patch \
-	patches/mame-rom4-sibling-mcu.patch
+	patches/mame-rom4-sibling-mcu.patch \
+	patches/mame-rom4-sibling-normals.patch
 LIB_COMPONENTS := lib/util/gsmfr.cpp lib/util/gsmfr.h
 CPU_COMPONENTS := cpu/tms320c54x/tms320c54x.cpp \
 	cpu/tms320c54x/tms320c54x.h cpu/tms320c54x/tms320c54x_decode.h cpu/tms320c54x/tms320c54x_gates.h \
@@ -535,7 +536,7 @@ help:
 	@echo "make probe-c54x-timer-boundary run the timer_irq_mask section (no exact latency claim)"
 	@echo "make verify-5110-late-input open the NSE-1 menu after the later idle interval (staged CPU by default; NSE1_MACHINE overrides composition)"
 	@echo "make verify-5110-out-of-box  the ordinary noki5110, with no provisioned NVRAM, registers and carries the lab call"
-	@echo "make verify-rom4-out-of-box the ordinary 6130, 6190, 5190 and 5110i register and carry the lab call with no provisioned NVRAM"
+	@echo "make verify-rom4-out-of-box the ordinary 6130, 6190, 5190, 5110i and 5130 register and carry the lab call, and the 6150 registers, with no provisioned NVRAM"
 	@echo "make verify-5110-lab-registration complete native ROM4 Location Updating on the nse1ap5 laboratory BTS and show the lab operator"
 	@echo "make verify-5110-lab-incoming-call page the registered nse1ap5, answer and end a call on SDCCH (no traffic channel)"
 	@echo "make verify-5110-lab-traffic-call the same call assigned to TCH/F timeslot 1, with FACCH/SACCH, speech both ways and clearing"
@@ -1961,13 +1962,15 @@ verify-5110-out-of-box: build
 rom4-lab-defaults: build-mame
 	$(PYTHON) tools/make_rom4_lab_defaults.py --mame-roms $(MAME_DIR)/roms
 
-# The ordinary 6130, 6190, 5190 and 5110i out of the box: no provisioned
-# NVRAM or configuration; each registers and carries its lab traffic call.
+# The ordinary 6130, 6190, 5190, 5110i and 5130 out of the box: no
+# provisioned NVRAM or configuration; each registers and carries its lab
+# traffic call. The 6150 registers on its untuned cell (calls are a boundary).
 verify-rom4-out-of-box: build rom4-lab-defaults
-	@set -e; for machine in noki6130 noki6190 noki5190 noki5110i; do \
+	@set -e; for machine in noki6130 noki6190 noki5190 noki5110i noki5130; do \
 		$(PYTHON) tools/run_rom4_lab_registration.py $$machine; \
 		$(PYTHON) tools/run_rom4_lab_registration.py $$machine --traffic-channel; \
 	done
+	$(PYTHON) tools/run_rom4_lab_registration.py noki6150
 
 verify-5110i-lab-registration: build
 	$(PYTHON) tools/run_rom4_lab_registration.py nse2ap5

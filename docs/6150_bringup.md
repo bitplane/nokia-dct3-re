@@ -1,5 +1,14 @@
 # Nokia 6150 NSM-1 bring-up
 
+## Normal machine (2026-12-04)
+
+`noki6150` is new: the `nsm1ap5` laboratory composition on the borrowed NSE-1
+ROM4 DSP mask. Its default EEPROM is the one the `nsm1ap5` gate provisions
+(`make rom4-lab-defaults`, pinned in `tools/make_rom4_lab_defaults.py`), and
+ADC2 takes the nominal 554. It registers on the untuned GSM900 lab cell; calls remain the
+dedicated-mode synthesizer boundary below
+with no saved NVRAM (`verify-rom4-out-of-box`). `nsm1r4t`, `nsm1ap5` and `nsm1pcm` are now its clones.
+
 ## Current boundary
 
 The acquired v5.23 PPM C package normalizes to an exact 2 MiB CPU-order

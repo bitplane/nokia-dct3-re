@@ -39,15 +39,17 @@ local is_5110i = machine.system.name == "noki5110i" or machine.system.parent == 
 -- and 5190 (NSB-1) keep the 5110 Navi matrix; the 6130 (NSK-3) and 6190
 -- (NSB-3) and 6150 (NSM-1) have the 5210 matrix with Send/End and two
 -- softkeys.
--- The promoted normal 5190, 6130 and 6190 run those compositions; their
+-- The promoted normal 5130, 5190, 6130, 6150 and 6190 run those compositions; their
 -- former own-MCU compositions (*mcu) keep the plain matrix.
 local is_own_mcu = string.match(machine.system.name, "mcu$") ~= nil
 local is_nsk1 = not is_own_mcu and (string.match(machine.system.name, "^nsk1") ~= nil or
-		string.match(machine.system.name, "^nsb1") ~= nil or machine.system.name == "noki5190")
+		string.match(machine.system.name, "^nsb1") ~= nil or machine.system.name == "noki5190" or
+		machine.system.name == "noki5130")
 local is_softkey_sibling = not is_own_mcu and (string.match(machine.system.name, "^nsk3") ~= nil or
 		string.match(machine.system.name, "^nsb3") ~= nil or
 		string.match(machine.system.name, "^nsm1") ~= nil or
-		machine.system.name == "noki6130" or machine.system.name == "noki6190")
+		machine.system.name == "noki6130" or machine.system.name == "noki6190" or
+		machine.system.name == "noki6150")
 local is_early_serial = is_5110 or is_5110i or is_nsk1 or is_softkey_sibling or
 		machine.system.name == "noki6110"
 local dsp_cpu = machine.devices[":dsp_c54x:cpu"]

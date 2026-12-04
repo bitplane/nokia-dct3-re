@@ -25,6 +25,12 @@ DEFAULTS = {
     'noki6190': ('nsb3ap5', 'nsb3_lab_eeprom.bin', '0d274e8e5ef1831ec15e5e1d217d1e2da71029be'),
     'noki5190': ('nsb1ap5', 'nsb1_lab_eeprom.bin', '59b183f3e367f37e970744cbf1bdcb7acfe6e47b'),
     'noki5110i': ('nse2ap5', 'nse2_lab_eeprom.bin', 'f23c1349c6b8aabd4d018ca631249539f5f0393d'),
+    'noki5130': ('nsk1ap5', 'nsk1_lab_eeprom.bin', '28c276758869f5afe2939796aa764da024cefdcd'),
+    'noki6150': ('nsm1ap5', 'nsm1_lab_eeprom.bin', '8d11ecc6942dc5c56f3a95a4950bdb2c113ef132'),
+}
+# A new normal machine whose own flash lives with its research machine.
+FLASH = {
+    'noki6150': ('nsm1r4t', ('6150-v523-ppm-c.fls',)),
 }
 DSP_INPUTS = ('nse1_rom4_dsp_program.bin', 'nse1_rom4_dsp_data.bin')
 
@@ -51,6 +57,9 @@ def stage(root, normal, eeprom, destinations):
         (directory / name).write_bytes(eeprom)
         for dsp in DSP_INPUTS:
             shutil.copyfile(root / 'roms/noki5110' / dsp, directory / dsp)
+        source, names = FLASH.get(normal, (None, ()))
+        for flash in names:
+            shutil.copyfile(root / 'roms' / source / flash, directory / flash)
 
 
 def main():

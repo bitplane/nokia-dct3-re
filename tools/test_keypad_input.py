@@ -191,8 +191,9 @@ class KeypadInputTest(unittest.TestCase):
         self.assertIn('local is_nsk1 = not is_own_mcu and (string.match(machine.system.name, "^nsk1") ~= nil', self.harness)
         self.assertIn('string.match(machine.system.name, "^nsk3") ~= nil or', self.harness)
         # The promoted normal machines take their lab compositions' matrices.
-        self.assertIn('machine.system.name == "noki5190")', self.harness)
-        self.assertIn('machine.system.name == "noki6130" or machine.system.name == "noki6190")', self.harness)
+        self.assertIn('machine.system.name == "noki5190" or\n\t\tmachine.system.name == "noki5130")', self.harness)
+        self.assertIn('machine.system.name == "noki6130" or machine.system.name == "noki6190" or\n'
+                      '\t\tmachine.system.name == "noki6150")', self.harness)
         self.assertIn('string.match(machine.system.name, "^nsb3") ~= nil', self.harness)
         self.assertIn("local is_early_serial = is_5110 or is_5110i or is_nsk1 or is_softkey_sibling or", self.harness)
         self.assertIn("if is_5110 or is_5110i or is_nsk1 then", self.harness)

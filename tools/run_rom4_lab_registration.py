@@ -81,7 +81,8 @@ NSE1_LAB = ('nse1ap5', 'noki5110')
 # Promoted sibling normal machines and the research lab machine whose
 # composition, checks and key timings they share. They run out of the box:
 # default EEPROM (tools/make_rom4_lab_defaults.py), lab card and ADC2 defaults.
-OUT_OF_BOX = {'noki6130': 'nsk3ap5', 'noki6190': 'nsb3ap5', 'noki5190': 'nsb1ap5', 'noki5110i': 'nse2ap5'}
+OUT_OF_BOX = {'noki6130': 'nsk3ap5', 'noki6190': 'nsb3ap5', 'noki5190': 'nsb1ap5', 'noki5110i': 'nse2ap5',
+              'noki5130': 'nsk1ap5', 'noki6150': 'nsm1ap5'}
 
 
 def lab_name(machine):
