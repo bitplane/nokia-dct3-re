@@ -221,6 +221,9 @@ def provision_nsb3_records(image: bytearray, flash_crc: bytes = NSB3_FLASH_CRC) 
 
 # Flash checksum the 6130 (NSK-3) MCU sends as DSP security message 13.
 NSK3_FLASH_CRC = bytes.fromhex("82153f2d")
+# Flash checksum the 6150 (NSM-1 v5.23) MCU sends as DSP security message 13
+# (6150_bringup.md, record exchange arithmetic).
+NSM1_FLASH_CRC = bytes.fromhex("9a1870dd")
 # Flash checksum the 5130 (NSK-1 v5.61) MCU sends as DSP security message 13.
 NSK1_FLASH_CRC = bytes.fromhex("e688a8f2")
 

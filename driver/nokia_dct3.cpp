@@ -2142,6 +2142,11 @@ static INPUT_PORTS_START( nsk3_raw_bts )
 	PORT_INCLUDE(dct3_lab_bts)
 INPUT_PORTS_END
 
+static INPUT_PORTS_START( nsm1_raw_bts )
+	PORT_INCLUDE(nsm1r4t)
+	PORT_INCLUDE(dct3_lab_bts)
+INPUT_PORTS_END
+
 static INPUT_PORTS_START( nsb1_raw_bts )
 	PORT_INCLUDE(nsb1r4t)
 	PORT_INCLUDE(dct3_lab_bts)
@@ -3590,6 +3595,7 @@ ROM_END
 #define rom_nsk3ap5 rom_nsk3r4t
 #define rom_nsb3ap5 rom_nsb3r4t
 #define rom_nsb1ap5 rom_nsb1r4t
+#define rom_nsm1ap5 rom_nsm1r4t
 #define rom_nsm1pcm rom_nsm1r4t
 #define rom_nam2c3 rom_noki2100
 #define rom_nse1bit rom_noki5110
@@ -3637,6 +3643,7 @@ SYST( 2026, nse1plg, noki5110, 0, nse1plg, noki5110, nse1_pipeline_fixture_state
 SYST( 1997, noki6110, 0,      0,      noki6110, noki6110, nokia_dct3_state, empty_init, "Nokia", "Nokia 6110 (NSE-3)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1999, noki7110, 0,      0,      noki7110, noki7110, nokia_dct3_state, empty_init, "Nokia", "Nokia 7110", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1998, nsm1r4t,  0,        0,    nsm1r4t,  nsm1r4t,  nokia_dct3_state, empty_init, "Nokia", "NSM-1 with NSE-1 ROM4 (compatibility fixture, not fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 2026, nsm1ap5, nsm1r4t, 0, nsm1ap5, nsm1_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Research", "NSM-1 on NSE-1 ROM4 with the laboratory BTS (unproved fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2026, nsm1pcm, nsm1r4t, 0, nsm1pcm, nsm1r4t, dct3_pcm_fixture_state, empty_init, "Research", "NSM-1 external 8 kHz PCM frame fixture (not product clock wiring)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1998, nse6stage, 0,       0,    nse6stage, nsm1r4t, nokia_dct3_state, empty_init, "Nokia", "8810 NSE-6 (erased EEPROM, disabled DSP exchange research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1998, nse6r4t, 0,         0,    nse6r4t, nsm1r4t, nokia_dct3_state, empty_init, "Nokia", "8810 NSE-6 with NSE-1 ROM4 (compatibility fixture, not fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )

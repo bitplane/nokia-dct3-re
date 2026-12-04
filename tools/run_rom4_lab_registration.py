@@ -11,7 +11,7 @@ import tempfile
 
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.make_5110_eeprom_profile import (NSB1_FLASH_CRC, NSK1_FLASH_CRC, build_profile, provision_nsb3_records,
+from tools.make_5110_eeprom_profile import (NSB1_FLASH_CRC, NSK1_FLASH_CRC, NSM1_FLASH_CRC, build_profile, provision_nsb3_records,
                                             provision_nsk3_records)
 from tools.make_nsk3_record_profile import build as build_nsk3_records
 from tools.nsk3_nominal_input import config as nsk3_config
@@ -225,6 +225,41 @@ def prepare_nsb1ap5(root, run, mame):
             str(run / 'nvram'), '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
 
 
+# The 6150's checksum-valid repair template (its own NokiX source), and the
+# research nominal ADC2 its graphical boot needs.
+NSM1_TEMPLATE = 'roms/nsm1r4t/nsm1-security-checksum-valid.bin'
+NSM1_TEMPLATE_SHA1 = '07335e492f72ba9da9c3436890c9eb4af67fd9a9'
+
+
+def prepare_nsm1ap5(root, run, mame):
+    """The 6150 on the untuned GSM900 lab cell, from its checksum-valid template.
+
+    The DSP security records are provisioned in the 6130 layout (its stored
+    lock record already carries the 6150's retained-record pad) with the
+    6150's own flash checksum; the own phone-retry byte is initialized and
+    ADC2 takes the nominal 554.
+    """
+    from tools.nsm1_security_contract import inspect as inspect_security
+    template = (root / NSM1_TEMPLATE).read_bytes()
+    if NSM1_TEMPLATE_SHA1 and hashlib.sha1(template).hexdigest() != NSM1_TEMPLATE_SHA1:
+        raise ValueError('6150 template differs')
+    eeprom = bytearray(template)
+    provision_nsk3_records(eeprom, NSM1_FLASH_CRC)
+    retry = inspect_security((root / 'roms/nsm1r4t/6150-v523-ppm-c.fls').read_bytes())
+    eeprom[retry['eeprom_offset']] = retry['initial_value']
+    rompath = stage_dsp(root, run, ('nsm1r4t', 'nsm1ap5'))
+    for name in ('6150-v523-ppm-c.fls', 'nsm1-security-checksum-valid.bin'):
+        shutil.copyfile(root / 'roms/nsm1r4t' / name, run / 'roms/nsm1ap5' / name)
+    (run / 'nvram/nsm1ap5').mkdir(parents=True)
+    (run / 'nvram/nsm1ap5/eeprom').write_bytes(eeprom)
+    write_bts_config(run, 'nsm1ap5', ())
+    config = run / 'cfg/nsm1ap5.cfg'
+    config.write_text(config.read_text().replace(
+        '</input>', '<port tag=":RESEARCH_ADC2" type="CONFIG" mask="1023" defvalue="1023" value="554" /></input>'))
+    return [str(mame), 'nsm1ap5', '-rompath', rompath, '-nvram_directory', str(run / 'nvram'),
+            '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
+
+
 def add_lab_call(run, machine, traffic):
     """Add the lab call options beside the prepared configuration's own inputs."""
     (run / 'snap').mkdir(exist_ok=True)
@@ -241,7 +276,7 @@ def add_lab_call(run, machine, traffic):
 def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None, http_port=None, outgoing=False,
             degraded=False):
     siblings = {'nsb3ap5': prepare_nsb3ap5, 'nsk3ap5': prepare_nsk3ap5, 'nsk1ap5': prepare_nsk1ap5,
-                'nsb1ap5': prepare_nsb1ap5}
+                'nsb1ap5': prepare_nsb1ap5, 'nsm1ap5': prepare_nsm1ap5}
     if machine in siblings:
         cmd = siblings[machine](root, run, mame)
         if not call:
@@ -321,7 +356,7 @@ def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('machine', choices=('nse1ap5', 'nse2ap5', 'nsk1ap5', 'nsk3ap5', 'nsb3ap5', 'nsb1ap5'))
+    parser.add_argument('machine', choices=('nse1ap5', 'nse2ap5', 'nsk1ap5', 'nsk3ap5', 'nsb3ap5', 'nsb1ap5', 'nsm1ap5'))
     parser.add_argument('--mame', type=Path)
     parser.add_argument('--incoming-call', action='store_true',
                         help='page after registration, answer, then end the call (nse1ap5, nse2ap5)')

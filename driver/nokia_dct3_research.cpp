@@ -154,6 +154,17 @@ void dct3_rf_adc_fixture_state::nsk3ap5(machine_config &config)
 	configure_nse1_lab_bts(config, lab_band::dcs1800);
 }
 
+// The 6150 (NSM-1) is dual-band; it camps on the GSM900 lab cell (on DCS
+// 1800 it never accesses it). Untuned air, as on the ROM6 labs: in dedicated
+// mode its serving-carrier word never reaches the published transfer
+// compares (6150_bringup.md), so tuned air never delivers SDCCH downlink.
+void dct3_rf_adc_fixture_state::nsm1ap5(machine_config &config)
+{
+	nsm1r4t(config);
+	configure_nse1_lab_bts(config, lab_band::gsm900);
+	m_tuned_air = false;
+}
+
 // The 5190 (NSB-1) is a PCS1900 handset like the 6190.
 void dct3_rf_adc_fixture_state::nsb1ap5(machine_config &config)
 {

@@ -1015,6 +1015,39 @@ a waveform; neither guessed noise nor a threshold-crossing score is evidence.
 The checker pins the own live image, complete packet/sample inventory,
 105s horizon, physical authentication, unchanged card and Menu pixels.
 
+### Laboratory registration (`nsm1ap5`)
+
+`nsm1ap5` adds the NSE-1 laboratory cell on GSM900 carrier 35 to
+`nsm1r4t`. Its gate starts from the checksum-valid repair template
+(`roms/nsm1r4t/nsm1-security-checksum-valid.bin`, pinned), provisions the
+DSP security records in the 6130 layout (`provision_nsk3_records`, low-block
+sum at `03c`) with the 6150's own flash checksum `9a1870dd` (record exchange
+arithmetic, below), initializes the own retry byte `03d0` and sets the
+research ADC2 to the nominal 554. The 6130 layout stores the lock record
+with the 5110 profile's IMEI pad; that pad equals the 6150's retained-record
+transform `0x27d4ac` applied to both 12-byte halves, so the MCU's own
+transform restores the raw record before sending it.
+
+On DCS 1800 carrier 600 the phone never accesses the cell and its MCU
+restarts at 49 s. On GSM900 with tuned air it decodes the BCCH and the
+Immediate Assignment, then sends its SABM/Location Updating request every
+51 frames: the lab answers each with UA and an accept (24 in 70 s), but the
+phone never decodes SDCCH downlink. In idle the serving word `00302789`
+(35 by the NSE-1 GSM900 plan) is shifted out by the published transfer
+compares. In dedicated mode each frame's compares publish only `2793`,
+`279d` and `2730` (45, 55, 10); the DSP writes `27ac` and then `279d` 140 us
+later, before the next compare, so `27ac` never reaches the receive model,
+and no capture is tuned to 35. Data `216b/216c` read `13b0/13ba`, which do
+not reproduce these words by the DCS/PCS rule. Which word the fitted
+synthesizer latches for the dedicated slot is not established.
+
+The gate therefore uses untuned air, as the ROM6 laboratory machines do.
+`make verify-6150-lab-registration` completes native Location Updating (RACH
+about 41 s, accept, release) and runs 70 s without a restart. Calls are not
+claimed: the sibling call fixture pages at 20 s, before this registration,
+and the dedicated-mode synthesizer contract above is still needed for a
+tuned call.
+
 ### Published-record diagnostic acceptance
 
 `make_nsm1_record_profile.py` requires the exact checksum-consistent own

@@ -25,6 +25,15 @@ class SiblingCallInputTest(unittest.TestCase):
         self.assertEqual(SIBLING_ANSWER_END['nsk1ap5'], ('menu', 'menu'))
         self.assertEqual(SIBLING_ANSWER_END['nsb1ap5'], ('menu', 'menu'))  # 5110 Navi matrix
 
+    def test_6150_retained_transform_is_the_stored_lock_pad(self):
+        import os
+        from tools.dct3_rom4_record_codec import retained_record_transform
+        from tools.make_5110_eeprom_profile import _simlock_pad
+        imei, record = os.urandom(12), os.urandom(24)
+        pad = _simlock_pad(imei)
+        self.assertEqual(retained_record_transform(record, imei),
+                         bytes(a ^ b for a, b in zip(record, pad + pad)))
+
     def test_5190_records_use_the_6190_layout_with_its_own_flash_checksum(self):
         from tools.dct3_msid_codec import decode_msid
         from tools.make_5110_eeprom_profile import NSB1_FLASH_CRC, provision_nsb3_records

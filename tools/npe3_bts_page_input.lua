@@ -7,7 +7,7 @@ if not when then return end
 assert((machine.system.name=='npe3ap5' and when>=16 and when<=20) or
        ((machine.system.name=='nse1ap5' or machine.system.name=='nse2ap5' or machine.system.name=='nsk1ap5' or
         machine.system.name=='nsk3ap5' or machine.system.name=='nsb3ap5' or
-        machine.system.name=='nsb1ap5') and when>=18 and when<=24))
+        machine.system.name=='nsb1ap5' or machine.system.name=='nsm1ap5') and when>=18 and when<=24))
 _G.npe3_bts_page_input=coroutine.create(function()
     if not emu.wait(when) then return end
     local input=assert(machine.ioport.ports[':LAB_BTS'].fields['Laboratory BTS page'])

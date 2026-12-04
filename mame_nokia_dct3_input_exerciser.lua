@@ -37,11 +37,13 @@ local is_5110 = machine.system.name == "noki5110" or machine.system.parent == "n
 local is_5110i = machine.system.name == "noki5110i" or machine.system.parent == "noki5110i"
 -- ROM4 compatibility siblings, all on the early serial LCD: the 5130 (NSK-1)
 -- and 5190 (NSB-1) keep the 5110 Navi matrix; the 6130 (NSK-3) and 6190
--- (NSB-3) have the 5210 matrix with Send/End and two softkeys.
+-- (NSB-3) and 6150 (NSM-1) have the 5210 matrix with Send/End and two
+-- softkeys.
 local is_nsk1 = string.match(machine.system.name, "^nsk1") ~= nil or
 		string.match(machine.system.name, "^nsb1") ~= nil
 local is_softkey_sibling = string.match(machine.system.name, "^nsk3") ~= nil or
-		string.match(machine.system.name, "^nsb3") ~= nil
+		string.match(machine.system.name, "^nsb3") ~= nil or
+		string.match(machine.system.name, "^nsm1") ~= nil
 local is_early_serial = is_5110 or is_5110i or is_nsk1 or is_softkey_sibling or
 		machine.system.name == "noki6110"
 local dsp_cpu = machine.devices[":dsp_c54x:cpu"]
