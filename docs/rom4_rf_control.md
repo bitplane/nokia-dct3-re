@@ -1441,3 +1441,41 @@ they run 120 s without a restart, and the 6190 accepts its phone code. The
 missing reason-68 reset reflects receive-activity bookkeeping from scan
 reports, not camping on a cell. With the records above the 6130 and 6190
 now camp and register, and so does the 5130.
+
+### No-cell supervision resets
+
+The native research machines (`*r4t`, `*r6`) reset without a cell: 6130,
+6190 and 5130 request reason `68` at about 93.97 s, and 5110i, 6210 and 8850
+at about 31.96 s and again at 63.93 s. This is the firmware's packet-window
+policy (see the product bring-up documents): a window passes with no DSP
+receive packets. These machines keep the backend's internal frame interrupt
+(`set_external_rf_receive(false)`), which raises INT0 every frame but never
+delivers MFI captures, so the DSP measures nothing and publishes nothing.
+
+Attaching only the receive path (`configure_adc_lab`) with silent air removes
+the reset. That means no lab cell, no FCCH/SCH/BCCH, every ADC sample zero
+(`m_tone = false`), and on ROM6 latched block requests. The test machines
+were temporary variants of each `*ap5` machine (2026-12-04), started from the
+EEPROM/flash a lab registration had saved and run for 130 s (6210 for 120 s
+through `run_npe3_native.py --reference-clock --adc-source silence
+--capture-start p09`):
+
+| Product | Internal frame interrupt | Receive path, silent air |
+| --- | --- | --- |
+| 6130 `nsk3` | reset 93.974 s | none |
+| 6190 `nsb3` | reset 93.976 s | none |
+| 5130 `nsk1` | reset 93.973 s | none |
+| 5110i `nse2r4v` | reset 31.962 s, 63.930 s | watchdog at 80.000 s; none with the MAD2 sleep-wake flag the other NSE-1-mask products set |
+| 8850 `nsm2` | reset 31.964 s, 63.933 s | none |
+| 6210 `npe3` | reset about 31.96 s | none |
+
+Low-level noise (zero-mean, amplitude 16 or 128) behaves like silence on
+the 6130, and so does the full laboratory cell. The packets come from the
+DSP completing its own measurement captures, not from a decoded signal. The
+6130's cold-control EEPROM never reaches this policy within 130 s.
+
+The internal frame interrupt is therefore not a no-cell receiver: it is
+missing hardware. Moving the native machines to the receive path changes
+the DSP interrupt timing under every gate that pins them (17-42 tools each),
+so it is a promotion decision, not done here. The 8810's D6 reset was not
+part of this test.
