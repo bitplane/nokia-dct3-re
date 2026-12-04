@@ -71,7 +71,7 @@ reached but the complete product boot acceptance gate does not currently pass.
 | Nokia 5190 NSB-1 v6.71 PPM A/B | Partial (graphical comparison) | Physical code/menu/storage | No | No | No | No | No | Own PPM/input/NV fixtures and unproved native-mask comparison; cold SIM/security/offline SMS, bounded Toolkit and restore. On the `nsb1ap5` PCS 1900 lab cell, with provisioned DSP security records (own flash checksum `5dff8fde`), native Location Updating completes, it runs 70 s without a restart, and it carries the lab call on TCH/F with both tones (`verify-5190-lab-registration`, `-lab-call`). Sustained operation remains unproved. [Contract](5190_bringup.md). |
 | Nokia 6150 NSM-1 v5.23 PPM C | Partial (graphical diagnostic) | Physical menus/SIM security/storage/local FDN | No | No | No | No | No | Unproved native-mask comparison with explicit ADC/retry/template policy; physical SIM/Phone storage, security/FDN/Toolkit and bounded restore. On the untuned `nsm1ap5` GSM900 lab cell, with provisioned DSP security records (own flash checksum `9a1870dd`), native Location Updating completes (`verify-6150-lab-registration`); calls wait on the dedicated-mode synthesizer contract. [Contract](6150_bringup.md). |
 | Nokia 6190 NSB-3 v6.13 | Partial (native compatibility) | Physical menus/SIM storage/security | No | No | No | No | No | Own NV/checksum inputs and unproved NSE-1 mask; bounded Toolkit/restore and accessory controls. Reason-68 reset near 94 s on the plain composition. On the `nsb3ap5` PCS 1900 lab cell, with provisioned DSP security records, native Location Updating completes and it runs 70 s (`verify-6190-lab-registration`). After its phone code it answers the lab page with Send and carries the TCH/F call with both tones until End (`verify-6190-lab-call`). [Contract](6190_bringup.md). |
-| Nokia 8855 NSM-4 v5.18 | No | No | No | No | No | No | No | Own erased-storage/control runs stop at DSP ownership acknowledgement, and `nsm4stage` stops at the missing resident `CALL 861f`. `nsm4n6` runs the own uploads on the acquired 8210 ROM6 and reaches `CONTACT SERVICE` on erased storage; no NSM-4 PMM is acquired, and the 8250's base sector does not satisfy it. [Contract](8855_bringup.md). |
+| Nokia 8855 NSM-4 v5.18 | No | No | No | No | No | No | No | Own erased-storage/control runs stop at DSP ownership acknowledgement, and `nsm4stage` stops at the missing resident `CALL 861f`. `nsm4n6` runs the own uploads on the acquired 8210 ROM6. Erased storage gives `CONTACT SERVICE`; own-derived storage (prefix and calibration sums, retry byte; no PMM is acquired) with BLB-2 inputs and the own column-status register reaches the Security code, 12345 and idle. `nsm4ap5` registers natively (`verify-8855-lab-registration`); calls wait on RX calibration. [Contract](8855_bringup.md). |
 
 ## Capability authorities
 
@@ -178,8 +178,9 @@ each one unblocks.
    AccIF and an MU4 HLE it reaches idle and passes the lab call, state, SIP
    and SMS gates. Tried for
    the 3350 (`nhm9n6`/`nhm9ap5`): with the Twister journal it reaches physical
-   idle and passes the lab call, state, SIP and SMS gates. Tried for the 8855
-   (`nsm4n6`): ROM6 completes its uploads; it then needs NSM-4 storage. The 8290 (`nsb7n6`/`nsb7ap5`) runs past `2c75` on ROM6
+   idle and passes the lab call, state, SIP and SMS gates. Done for the 8855
+   (`nsm4n6`/`nsm4ap5`): own-derived storage (prefix, calibration and retry
+   fixtures) reaches idle and lab registration; calls wait on RX calibration, as the 8290. The 8290 (`nsb7n6`/`nsb7ap5`) runs past `2c75` on ROM6
    to native idle and lab registration, although its BOM names ROM5; calls wait
    on RX calibration. Done for the 3310 (`nhm5n6`/`nhm5ap5`), 3330 (`nhm6n6`/`nhm6ap5`) and 5210 (`nsm5n6`/`nsm5ap5`), all five lab gates each. The 3410 (`nhm2n6`) stops in its ping-pong DSP upload ([boundary](rom6_dsp_bringup.md#3410-nhm-2-boundary)). Other listed ROM6
    candidates (`rom6_dsp_bringup.md:134`).
@@ -211,7 +212,7 @@ each one unblocks.
 | 8810 NSE-6 | Mask; real EEPROM (synthetic `0x3c`, `db24`, `0x17f8`) | Port-0x36 wait; reset at 31.97 s; records `0x185c..0x188c`; radio onwards |
 | 7110 NSE-5 | Mask, COBBA register F, clock multiplier; paired PMM; roller wiring | Port-0x36 wait; readiness reports `0x14`/`0x15`; roller IRQ7 |
 | 6110 NSE-3 | Bootstrap capture or internal ROM; 24C64; pre-upload pair | Everything after boot (`6110_bringup.md:1636`) |
-| 8855 NSM-4 | Mask; PMM; flash tail, flash part and SRAM; DSP cadence | Self-test audit of the erased-storage `CONTACT SERVICE` on `nsm4n6`; then UI onwards |
+| 8855 NSM-4 | Mask; PMM; flash tail, flash part and SRAM; DSP cadence; RX calibration | Self-test audit done: own-derived storage reaches idle and `nsm4ap5` registers; calls wait on RX calibration (pages answered late, C1 -17) |
 | 3210 NSE-8 | Mask; configured EEPROM (display descriptor `0x0749`); LCD, GENSIO and keypad timing | Native composition (ROM4 or ROM6 unknown); Toolkit tone completion; GENSIO SELECT peripherals |
 | 3310 NHM-5, 3330 NHM-6, 3410 NHM-2 | Masks; 3330 authentic PMM | 3410 ping-pong DSP upload on `nhm2n6` (the 3310 and 3330 pass their lab gates on `nhm5ap5`/`nhm6ap5`); replace the 3310 58-exchange bootstrap count with a real completion |
 | 5210 NSM-5 | Mask, internal-ROM identity; PCMDCLK 512 kHz vs 1 MHz | Normal-machine promotion of `nsm5ap5`; mode-4 DSP semantics; channel `0x62`; phone-memory capacity |

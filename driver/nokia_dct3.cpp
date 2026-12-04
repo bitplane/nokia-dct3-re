@@ -2272,6 +2272,11 @@ static INPUT_PORTS_START( nhm2_raw_bts )
 	PORT_INCLUDE(dct3_lab_bts)
 INPUT_PORTS_END
 
+static INPUT_PORTS_START( nsm4_raw_bts )
+	PORT_INCLUDE(noki8210)
+	PORT_INCLUDE(dct3_lab_bts)
+INPUT_PORTS_END
+
 static INPUT_PORTS_START( nsb7_raw_bts )
 	PORT_INCLUDE(noki8290)
 	PORT_INCLUDE(dct3_lab_bts)
@@ -3446,6 +3451,7 @@ ROM_END
 #define rom_nhm2ap5 rom_nhm2n6
 #define rom_nsm5ap5 rom_nsm5n6
 #define rom_nsb7ap5 rom_nsb7n6
+#define rom_nsm4ap5 rom_nsm4n6
 #define rom_nmp5ap5 rom_nmp5n6
 
 ROM_START( noki8290 )
@@ -3717,6 +3723,7 @@ SYST( 2001, nhm9n6, noki3350, 0, nhm9n6, noki3350, nokia_dct3_state, empty_init,
 SYST( 2002, noki8855, 0, 0, noki8855, noki5210, nokia_dct3_state, empty_init, "Nokia", "8855 MCU research fixture (no DSP completion)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2002, nsm4stage, noki8855, 0, nsm4stage, noki5210, nokia_dct3_state, empty_init, "Nokia", "8855 own uploaded DSP research fixture", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2002, nsm4n6, noki8855, 0, nsm4n6, noki8210, nokia_dct3_state, empty_init, "Nokia", "8855 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 2002, nsm4ap5, noki8855, 0, nsm4ap5, nsm4_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Nokia", "8855 acquired ROM6 raw AGCH candidate", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2002, noki3410, 0,      0,      noki3410, noki3410, nokia_dct3_state, empty_init, "Nokia", "Nokia 3410", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2002, nhm2n6, noki3410, 0, nhm2n6, noki3410, nokia_dct3_state, empty_init, "Nokia", "3410 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2002, nhm2ap5, noki3410, 0, nhm2ap5, nhm2_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Nokia", "3410 acquired ROM6 raw AGCH candidate", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )

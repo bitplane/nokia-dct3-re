@@ -82,6 +82,13 @@ PRODUCTS = {
     'nsb7': Product('noki8290/8290f522a.fls', '4dacc50f57fe295168a53d3e5855a81acf35ab96',
                     'generated:nsb7_rom6_storage', 'e0d06e97a886fbb4c3e723dc895564498795786b',
                     0x1d0000, 0, 0x10000, 0xc8, 0x8000, size=0x200000),
+    # The 8855 (NSM-4) has no acquired PMM: nsm4_rom6_storage takes the PMM
+    # area its own cold boot formats (390000; EEPROM journal at 3e0000,
+    # version c9, base 8000) and adds the prefix, calibration and retry
+    # fixtures. The code at 0110 stays erased (12345).
+    'nsm4': Product('noki8855/8855f518p.fls', '8f740f901f51ea60dcca560de011891eb8026f8a',
+                    'generated:nsm4_rom6_storage', 'ef7a03dfa04a0e77a5ef911a37ae4425b96e2839',
+                    0x390000, 0x50000, 0x10000, 0xc9, 0x8000, size=0x400000),
     'nsb6': Product('noki8890/8890_12.20_ppmc.fls', 'a214a0d69760ecd8eeca0b9d82f95c94bdfe70ed',
                     'noki8890/8890 virgin eeprom 003d0000.fls', 'cc0924cfd4c0ce796fca157c640fc3183c2b5f2c',
                     0x1d0000, 0, 0x10000, 50, 0x8000),

@@ -1,0 +1,7 @@
+diff --git a/src/mame/mame.lst b/src/mame/mame.lst
+--- a/src/mame/mame.lst
++++ b/src/mame/mame.lst
+@@ -36240,2 +36240,3 @@
+ nsm4n6
++nsm4ap5
+ noki3610

@@ -132,6 +132,7 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
     # docs/8290_bringup.md), so no call gate uses this model yet.
     'nsb7': dict(name='8290', page=44, code=True, send='Send', softkey='Left Softkey / Menu',
         frames={}),
+    'nsm4': dict(name='8855', page=44, code=True, send='Call / Send', frames={}),
     'nsb6': dict(name='8890', page=44, code=True, dismiss='Names / C', send='Call / Send',
         sms_incoming_frames={'sms_read_2.png':
                     '2e2f140c3d6784a75a5c2488c202ddbd4fcb4980f28e618ce7b3610f150b7dde'},
@@ -148,6 +149,9 @@ def prepare(base, key, provision=True, mame=None):
     flash = (ROOT / 'roms' / product.mcu).read_bytes()
     if product.pmm == 'generated:nsb7_rom6_storage':
         from tools.nsb7_rom6_storage import build
+        pmm = build(mame or ROOT / 'mame/mame', base / 'storage')[product.flash:]
+    elif product.pmm == 'generated:nsm4_rom6_storage':
+        from tools.nsm4_rom6_storage import build
         pmm = build(mame or ROOT / 'mame/mame', base / 'storage')[product.flash:]
     else:
         pmm = (ROOT / 'roms' / product.pmm).read_bytes()

@@ -173,5 +173,13 @@ class CallTest(unittest.TestCase):
                          ('generated:nsb7_rom6_storage', 0x1d0000, 0xc8, 0x8000, 0x200000))
 
 
+    def test_8855_product_takes_its_own_formatted_pmm_area(self):
+        nsm4 = PRODUCTS['nsm4']
+        self.assertEqual((nsm4.pmm, nsm4.flash, nsm4.eeprom, nsm4.version, nsm4.length, nsm4.size),
+                         ('generated:nsm4_rom6_storage', 0x390000, 0x50000, 0xc9, 0x8000, 0x400000))
+        events, seconds = schedule(MODELS['nsm4'], 'registration')
+        self.assertEqual(events[-1], (seconds - 0.1, '@idle', 0))
+
+
 if __name__ == '__main__':
     unittest.main()

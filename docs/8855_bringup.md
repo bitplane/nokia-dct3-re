@@ -8,7 +8,8 @@ recovered catalogue and flash callbacks, and reach the same DSP ownership
 wait. Graphical boot, firmware input delivery, SIM, radio and phonebook
 acceptance are not established. No DSP acknowledgement or donor PMM is supplied.
 The separate `nsm4n6` trial completes the own uploads on the acquired 8210
-ROM6 and reaches `CONTACT SERVICE` (see
+ROM6. On own-derived storage it reaches idle, and `nsm4ap5` registers on the
+lab cell; calls wait on RX calibration (see
 [Native ROM6 compatibility trial](#native-rom6-compatibility-trial)).
 The next question is the exact upload/release contract at the shared `0fe`
 wait's missing resident-code dependency, not a guessed completion value.
@@ -148,8 +149,57 @@ Two scratch experiments, not committed, did not get past the frame:
 | 8250 acquired base sector, version word set to `00c9` | default or BLB-2 | Sector retained by the firmware; `CONTACT SERVICE` |
 
 The donor test only shows that the 8250 record does not satisfy the 8855; it
-is not an admissible input. The next step is the 5510-style self-test
-audit: find which 8855 checks fail on erased storage and what they read.
+is not an admissible input.
+
+### Self-test audit and own-derived storage
+
+On a cold `nsm4n6` boot the firmware formats its own PMM area from
+`390000` (`PMM` file system at `390000`, EEPROM journal at `3e0000`). Its
+logical shadow at RAM `1115f4` equals an independent replay of that journal.
+Reads go through `3dd778` (mutex 5) to `338340` (r0 offset, r1 destination,
+r2 count), so a breakpoint at `3dd77a` gives each caller. Two checks fail on
+the erased journal, as on the 5510 and 8290:
+
+| Check | Own code | Contract | Erased |
+| --- | --- | --- | --- |
+| Prefix | `2b4790` | 16-bit byte sum of `0000..011b` equals the u32 at `011c` | `1ae4` against `ffffffff` |
+| Calibration | `25c424`, `25c670` | byte sum of `0120..0273` less the word at `0174` (`35bb10`) equals the u16 at `0274`, and that sum OR the u16 at `0190` is nonzero | `ffff` stored |
+
+With both sums appended the frame is blank instead of CONTACT SERVICE.
+Two board inputs then complete the boot:
+
+- **Battery:** the BLB-2 nominal inputs of its NSM siblings (`ADC_5210`, as
+  `nsm3dn6`). With the full-scale placeholders the screen stays blank.
+- **Keypad:** column-status register `2b`. Own `3c102e` loads base
+  `20029` and reads offset 2 for the pending column bits; a runtime read
+  watch on `2002b` records only that PC. Without it no key reaches the
+  firmware.
+
+The phone then asks for the Security code. The physical `12345` (code at
+`0110` erased, so the firmware's default) gives Code error until the
+erased retry byte `0684` is cleared, as the 8290's `09d8`. Of four
+candidates (`0498`, `0584`, `0586`, `0684`) only `0684` changes the result:
+the code is accepted, the phone reaches idle, and Menu opens Messages.
+
+`tools/nsm4_rom6_storage.py` reproduces this from one cold boot. It checks
+the shadow against the replay, appends exactly these three records and
+nothing else, and pins the result (SHA-1 `c7ef3e27`, identical across
+builds). No identity, calibration, code or donor bytes are written.
+
+### Laboratory registration (`nsm4ap5`)
+
+`nsm4ap5` adds the ROM6 laboratory cell to `nsm4n6`. Product `nsm4` in
+`make_rom6_record_profile` takes that generated PMM area (`390000`, journal
+at offset `50000`) and supplies the synthetic DSP records with the 8855's
+own seed. The DSP accepts them. `make verify-8855-lab-registration`
+completes native Location Updating (SABM, UA, Accept, release).
+
+Calls are not claimed. The idle net monitor shows carrier 35 with C1/C2
+`-17 -17`, the 8290's signature (`8290_bringup.md`), where the HLE shows
+`0 0`. The 8855 answers the lab page only after 27 repetitions (57.3 s
+instead of 44 s), after the call fixture's Send, so the call fails on the
+traffic channel. Like the 8290 this points at erased RX calibration, which
+is not invented here.
 
 ## Admission constraints
 

@@ -78,7 +78,8 @@ MAME_PATCHES := patches/mame-nokia-dct3-driver-name.patch \
 	patches/mame-nsb7-native-rom6.patch \
 	patches/mame-nsb7-lab.patch \
 	patches/mame-nsb1-lab.patch \
-	patches/mame-nsm1-lab.patch
+	patches/mame-nsm1-lab.patch \
+	patches/mame-nsm4-lab.patch
 LIB_COMPONENTS := lib/util/gsmfr.cpp lib/util/gsmfr.h
 CPU_COMPONENTS := cpu/tms320c54x/tms320c54x.cpp \
 	cpu/tms320c54x/tms320c54x.h cpu/tms320c54x/tms320c54x_decode.h cpu/tms320c54x/tms320c54x_gates.h \
@@ -556,6 +557,7 @@ help:
 	@echo "make verify-8850-native-menu      own 8850 uploads on the acquired ROM6 DSP; security code and Menu frames (bounded to 30 s)"
 	@echo "make verify-N-lab-call            native 8850, 6250, 8210, 8890, 8250, 3350, 5510, 3310, 3330 or 5210 (N) registers, rings, talks on TCH/F and hangs up"
 	@echo "make verify-8290-lab-registration native 8290 on ROM6 registers on the PCS1900 lab cell (calls wait on RX calibration)"
+	@echo "make verify-8855-lab-registration native 8855 on its own fixtured storage registers on the ROM6 lab cell (late page answers)"
 	@echo "make verify-N-lab-state           the same call saved, replayed and reloaded while ringing, connected and clearing"
 	@echo "make verify-N-lab-sip-call        a PJSUA SIP remote calls N; verify-N-lab-sip-outgoing-call dials one (needs make sip-build)"
 	@echo "make verify-5110i-lab-registration complete native ROM4 Location Updating on nse2ap5 with provisioned security records and no restart"
@@ -2084,6 +2086,12 @@ endef
 # The 8290 registers natively on ROM6; its calls wait on RX calibration.
 verify-8290-lab-registration: build
 	$(VENV)/bin/python tools/run_rom6_lab_call.py nsb7 --scenario registration --mame $(MAME_DIR)/mame
+
+.PHONY: verify-8855-lab-registration
+# The 8855 on its own fixtured storage registers natively on ROM6; it answers
+# pages late, with the 8290's -17 C1 (docs/8855_bringup.md).
+verify-8855-lab-registration: build
+	$(VENV)/bin/python tools/run_rom6_lab_call.py nsm4 --scenario registration --mame $(MAME_DIR)/mame
 
 $(foreach product,8850:nsm2 6250:nhm3 8210:nsm3 8890:nsb6 8250:nsm3d 3350:nhm9 5510:nmp5 3310:nhm5 3330:nhm6 5210:nsm5,$(eval $(call rom6_lab_call_targets,$(word 1,$(subst :, ,$(product))),$(word 2,$(subst :, ,$(product))))))
 

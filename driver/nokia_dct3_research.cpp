@@ -252,6 +252,12 @@ void dct3_rf_adc_fixture_state::nsb7ap5(machine_config &config)
 	m_lab_arfcn = 600;
 }
 
+void dct3_rf_adc_fixture_state::nsm4ap5(machine_config &config)
+{
+	nsm4n6(config);
+	configure_rom6_lab_bts(config);
+}
+
 void dct3_rf_adc_fixture_state::nsb6ap5(machine_config &config)
 {
 	nsb6r6(config);
@@ -2156,6 +2162,11 @@ void nokia_dct3_state::nsm4n6(machine_config &config)
 	// 0 is unused, so four rows on pins 1..4 as nsm3r6.
 	native.keypad_wiring.rows = 4;
 	native.keypad_wiring.row_pin_shift = 1;
+	// Own 3c102e reads pending column bits at 2b (base 20029, offset 2).
+	native.keypad_wiring.column_irq_status = 0x2b;
+	// The BLB-2 nominal inputs of its NSM siblings, as nsm3dn6; with the
+	// full-scale placeholders the screen stays blank after the self-test.
+	native.ccont_board = ADC_5210;
 	native.synthetic_sim_card = true;
 	apply_product_config(native);
 	attach_acquired_rom6(config);

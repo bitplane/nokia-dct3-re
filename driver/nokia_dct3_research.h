@@ -94,6 +94,7 @@ public:
 	void nhm2ap5(machine_config &config);
 	void nsm5ap5(machine_config &config);
 	void nsb7ap5(machine_config &config);
+	void nsm4ap5(machine_config &config);
 	DECLARE_INPUT_CHANGED_MEMBER(bts_page_w);
 protected:
 	void machine_start() override;
