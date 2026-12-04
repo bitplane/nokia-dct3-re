@@ -190,8 +190,12 @@ each one unblocks.
    (`verify-6150-lab-registration`); tuned, its dedicated-mode synthesizer
    words do not fit the NSE-1 model ([boundary](6150_bringup.md#laboratory-registration-nsm1ap5)).
 5. **Port-0x36 bit-`4000` completion** shared by the 8810 (`0x9142`) and
-   7110 (`913e/9140`); re-run both on current master first, because the
-   capture-phase and MAD2 wake fixes post-date their analysis.
+   7110 (`913e/9140`): done by the shared AccIF handshake (`nse6r4t`,
+   `nse5r4t`). Re-run on master 2026-12-04: neither polls the port. The 8810
+   then idles normally, but its LCD shows only garbled fragments
+   ([display boundary](8810_bringup.md#current-display-boundary)). The 7110
+   shows its documented two initialization cycles and a blank frame on
+   erased storage.
 6. **Sustained operation.** Sibling lab runs are proved for only 70-90 s; 6210
    camping is not stable (`rom6_rf_interface.md:144`).
 7. **Speed.** ROM6 calls run near or below real time (6210 lean path about

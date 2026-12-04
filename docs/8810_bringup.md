@@ -49,6 +49,26 @@ outside the 84x48 (six-bank) geometry the screen shows. This display
 geometry is a separate open item; the CONTACT SERVICE and security-editor
 frames described here predate it.
 
+### Current display boundary
+
+Re-run on master (2026-12-04) with `nse6_integrity_fixture
+--config-integrity --initialized-retry` and `nse6_security_fixture.lua`:
+every 84x48 frame is blank at 8, 12.5, 13.5 and 28 s. The MCU is not stuck.
+From about 8 s it runs the idle loop `2d3386..2d33dc`, which sets flag
+`1216bc`, writes MAD2 control `05` and spins until a dispatcher clears the
+flag. Both dispatchers that do so (`2deb9a`, IRQ status `09` against mask
+`0b`; and `2dec1c`) clear it on entry, and `2dec1c` runs about 2700 times in
+12 s. Enabling `mad2_sleep_wake_enable` changes nothing.
+
+A diagnostic 102x72 controller view shows the LCD RAM content: fragments
+of glyphs in a vertical stack along the right edge and a row along the
+bottom (banks 5..8), identical in all four frames. The PCD8544 model logs no
+unused command, so the stream is valid PCD8544. A SED1565 substitute stays
+dark, so it shows nothing either way. The Messages and Menu/Names frames
+documented below were taken before `e85fe632`'s successors (2026-10-10). Some
+later change, not identified here, moves or garbles this output; bisecting
+needs the matching MAME patch stack at each step.
+
 The trigger is an organic type-`0x4c` packet (`0x044c`, payload
 `0080,0104`) consumed at 3.649007 seconds. Resident dispatch `0x3bcd`
 calls `0x9232` (saved return `0x3bcf`); that routine clears control-word
