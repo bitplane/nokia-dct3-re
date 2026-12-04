@@ -79,6 +79,17 @@ Special table `2d6a14` is `3e 3e 3e 3e 0d`, selecting raw `84` / column
 bit 4 as logical Power `0d`. Matching sibling logical tables do not prove
 shared physical side-key labels, IRQ delivery or interactive UI acceptance.
 
+## Accessory serial (AccIF)
+
+Resident ROM4 transmitter `9162` queues the FBUS discovery frames on DSP port
+`34` and waits for TX-ready request `0100`, as on the 5110i and 6130.
+Previously one word (`1eff`) was written and the queue never drained.
+`nsb3r4t` (and so `nsb3ap5`) now enables the DSP AccIF model with nothing
+attached; the firmware sends `1eff00d0 0003 0101e0` and `1e1400f4 0001 03`
+at 0.22 s. `verify-6190-lab-registration` and `verify-6190-lab-call` pass
+unchanged. This is the accessory serial port, not the accessory-detection
+controls described above; byte rate and FIFO are declared, not measured.
+
 ## Dual DSP catalogues
 
 Two `70`-byte initializers each provide 28 pointer slots, with null slots

@@ -2545,6 +2545,8 @@ void nokia_dct3_state::nsb3r4t(machine_config &config)
 	// The observed 811 writes above 27ff must not disappear into mask ROM.
 	m_dsp_c54x->set_overlay_end(0x3000);
 	m_dsp_c54x->tone_update_cb().set(FUNC(nokia_dct3_state::dsp_tone_update_w));
+	// Resident ROM4 transmitter 9162 queues FBUS discovery on port 34.
+	attach_accif_logger();
 }
 
 void nokia_dct3_state::nse2r4t(machine_config &config)
