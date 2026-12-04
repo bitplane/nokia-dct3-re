@@ -27,7 +27,7 @@ class Product:
     length: int         # base record
     imei14: str = EXAMPLE_IMEI14
     size: int = 0       # flash region to pad the image to (0: PMM ends it)
-    check_bit8: bool = False  # journal header bit 8 is check, not deletion
+    skip_uncommitted: bool = False  # header check 1ff marks an uncommitted write
 
 
 PRODUCTS = {
@@ -65,7 +65,7 @@ PRODUCTS = {
     # version 3, base record 4800 (the 3350's is 3800).
     'nhm5': Product('noki3310/3310f639e.fls', 'd5da65f417595200314eb0115bf46ca1fbf53128',
                     'noki3310/3310 v2 pmm.bin', '6bfb76a2055617e16016bf1b86efa621859efef6',
-                    0x1d0000, 0x10000, 0x10000, 3, 0x4800, check_bit8=True),
+                    0x1d0000, 0x10000, 0x10000, 3, 0x4800, skip_uncommitted=True),
     # The 3330 (NHM-6) v4.50E with its own virgin journal sector: version 3,
     # base 3800, 12345 in clear at 0110, as on the 3350.
     'nhm6': Product('noki3330/3330f450e.fls', '7e88caa4963c57ebbd4d919023e38103ff8b528a',
@@ -75,7 +75,7 @@ PRODUCTS = {
     # 301, base 8000, 12345 in clear at 0110.
     'nsm5': Product('noki5210/5210_5.40_ppm_e.fls', 'f6c11cb013468c1d5e8550a2903f58ffa467a001',
                     'noki5210/5210 virgin eeprom 007f0000.fls', '6c1ac58c2b7d80301beec1df4a43616cf381d5a5',
-                    0x3f0000, 0, 0x10000, 301, 0x8000, check_bit8=True),
+                    0x3f0000, 0, 0x10000, 301, 0x8000, skip_uncommitted=True),
     'nsb6': Product('noki8890/8890_12.20_ppmc.fls', 'a214a0d69760ecd8eeca0b9d82f95c94bdfe70ed',
                     'noki8890/8890 virgin eeprom 003d0000.fls', 'cc0924cfd4c0ce796fca157c640fc3183c2b5f2c',
                     0x1d0000, 0, 0x10000, 50, 0x8000),
@@ -89,7 +89,7 @@ def replace_low_records(product, pmm, records):
     def journal(image):
         return replay(bytes(image[product.eeprom:product.eeprom + product.sector]), product.length,
                       sector_size=product.sector, version=product.version,
-                      check_bit8=product.check_bit8)
+                      skip_uncommitted=product.skip_uncommitted)
     cache, rows, _ = journal(pmm)
     base = {'record': 0x20, 'source': 0x26, 'destination': 0, 'length': product.length}
     if not rows or rows[0] != base:
@@ -112,17 +112,21 @@ def replace_low_records(product, pmm, records):
     result[at + 0x11c:at + 0x120] = (sum(result[at:at + 0x11c]) & 0xffff).to_bytes(4, 'big')
     # Rewrite later low-area payloads so the replayed cache carries the same
     # records; the final sum covers the cache as replayed, not the base alone.
+    def rewrite(row, payload):
+        start = product.eeprom + row['source']
+        result[start:start + row['length']] = payload
+        header = product.eeprom + row['record']
+        # Header low byte: destination+payload checksum, kept valid.
+        result[header + 1] = ((row['destination'] >> 8) + (row['destination'] & 0xff) + sum(payload)) & 0xff
     for row in low_rows:
         if row['destination'] < 0x110:
-            start = product.eeprom + row['source']
-            result[start:start + row['length']] = records[row['destination']:row['destination'] + row['length']]
+            rewrite(row, records[row['destination']:row['destination'] + row['length']])
     final = bytearray(cache)
     final[:0x110] = records
     total = (sum(final[:0x11c]) & 0xffff).to_bytes(4, 'big')
     for row in low_rows:
         if row['destination'] == 0x11c:
-            start = product.eeprom + row['source']
-            result[start:start + 4] = total
+            rewrite(row, total)
     if enveloped:
         result[product.eeprom + 0x21] = record_checksum(0, result[payload])
     after, after_rows, _ = journal(result)

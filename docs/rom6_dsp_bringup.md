@@ -147,9 +147,12 @@ reads to the PMM's Russian idle (`Меню`) with no security code.
 `nhm5` replaces the PMM's low records with the synthetic ones:
 
 - EEPROM journal at `10000`, version 3, base record `4800` (the 3350's
-  is `3800`). One of its 938 records has header bit 8 set (`31ff`, a 12-byte
-  write to `3b4c` like its 120 neighbours), so the product declares bit 8 as
-  part of the record check (`check_bit8`) rather than a deletion.
+  is `3800`). Each record header's low byte is the checksum of its
+  destination and payload (`nsb7_storage_check.record_checksum`); bit 8 tops
+  a 9-bit check field. One of its 938 records (`31ff`, a 12-byte write to
+  `3b4c`) still has that field erased (`1ff`): the write was never
+  committed, so the product skips it (`skip_uncommitted`) rather than
+  treating bit 8 as a deletion.
 - The record seed is the flash word just below the PMM (`d9c523b6`). The
   3310's MCU image is the full 2 MiB, so `mcu[-4:]` is erased (`ffffffff`);
   with that seed the DSP rejects the records (`04fa=0`, error loop `350a`)
@@ -198,14 +201,15 @@ product's own virgin journal sector (`5210 virgin eeprom 007f0000.fls` at
 `3f0000`), its own `ADC_5210`, the SIMI controller and the synthetic SIM, and
 boots to idle (`Menu`/`Names`) with no unacquired DSP program reads. The
 journal is version 301, base record `8000`, with a valid `011c` sum and
-`12345` in clear at `0110`; it has the 3310's header bit 8 (`check_bit8`).
+`12345` in clear at `0110`; like the 3310's it has one uncommitted record
+(`41ff`), skipped.
 
 Two later journal records write into the low area: twelve bytes at `0014`
 (inside the identity record) and the `011c` sum. `make_rom6_record_profile`
 now rewrites such payloads from the synthetic records and the final sum, so
 the replayed cache carries the synthetic records; other later low-area
-writes are rejected. Headers are left unchanged: their low bits track the
-destination, not a data check.
+writes are rejected. Each rewritten record's header checksum is recomputed
+from its destination and new payload.
 
 `nsm5ap5` with product `nsm5` enters `12345` with the left softkey, answers
 with Send and ends with End. Its ringing frame equals the 5210 HLE oracle

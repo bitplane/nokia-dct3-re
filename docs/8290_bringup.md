@@ -153,6 +153,22 @@ controlled missing-code stop. The MCU failure-frame baseline remains separate.
 Native continuation itself requires an authentic resident source; the
 separate runtime HLE contract below does not remove that boundary.
 
+### Acquired ROM6 compatibility trial
+
+`nsb7n6` replaces `nsb7stage`'s staged executor with the acquired 8210 ROM6
+(`attach_acquired_rom6()`, as for the 8250, 3310, 3330, 5210 and 5510)
+behind the own identity-6 uploads, with the `nsb7hle` nominal VBATT (`554`),
+the SIMI controller and the synthetic SIM. The uploads hand over at `2c75`
+and ROM6 continues with no unacquired program reads (128 mailbox writes in
+30 s). On erased storage the screen shows `CONTACT SERVICE` and the MCU puts
+the DSP back in reset at 2.27 s, the erased-storage result described below;
+the BOM's ROM5 identity is not established by this.
+
+Reaching idle needs the own-derived storage steps below on this machine
+(the firmware's own initial journal, then the checksum, prefix and retry
+fixtures from `nsb7_storage_check.py`). A lab call also needs a PCS1900
+ROM6 laboratory cell; the ROM6 cell is GSM900 only.
+
 ## Runtime transport and compact self-test
 
 `nsb7hle` explicitly suspends native execution at `2c75` after the own

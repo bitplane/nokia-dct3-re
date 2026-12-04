@@ -74,7 +74,8 @@ MAME_PATCHES := patches/mame-nokia-dct3-driver-name.patch \
 	patches/mame-nhm5-native-rom6.patch \
 	patches/mame-nhm5-lab.patch \
 	patches/mame-nhm6-native-rom6.patch \
-	patches/mame-nhm2-nsm5-native-rom6.patch
+	patches/mame-nhm2-nsm5-native-rom6.patch \
+	patches/mame-nsb7-native-rom6.patch
 LIB_COMPONENTS := lib/util/gsmfr.cpp lib/util/gsmfr.h
 CPU_COMPONENTS := cpu/tms320c54x/tms320c54x.cpp \
 	cpu/tms320c54x/tms320c54x.h cpu/tms320c54x/tms320c54x_decode.h cpu/tms320c54x/tms320c54x_gates.h \

@@ -1,0 +1,7 @@
+diff --git a/src/mame/mame.lst b/src/mame/mame.lst
+--- a/src/mame/mame.lst
++++ b/src/mame/mame.lst
+@@ -36212,2 +36212,3 @@
+ nsb7stage
++nsb7n6
+ nsb7hle

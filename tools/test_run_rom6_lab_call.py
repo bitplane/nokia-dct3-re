@@ -114,25 +114,26 @@ class CallTest(unittest.TestCase):
 
     def test_3310_full_flash_image_is_cut_at_the_pmm(self):
         nhm5 = PRODUCTS['nhm5']
-        self.assertEqual((nhm5.flash, nhm5.eeprom, nhm5.version, nhm5.length, nhm5.check_bit8),
+        self.assertEqual((nhm5.flash, nhm5.eeprom, nhm5.version, nhm5.length, nhm5.skip_uncommitted),
                          (0x1d0000, 0x10000, 3, 0x4800, True))
         events, _ = schedule(MODELS['nhm5'], 'sms-outgoing')
         keys = [name for _, name, _ in events]
         self.assertEqual(keys[5], 'Menu')  # the security code's OK
         self.assertIn('Keypad 2', keys)
 
-    def test_bit8_is_deletion_unless_declared_check(self):
+    def test_uncommitted_record_is_skipped_only_when_declared(self):
         from tools.nse5_pmm_journal import replay
         sector = bytearray(b'\xff' * 0x100)
         sector[6:12] = b'EEPROM'
         sector[0x18:0x1a] = b'\x00\x03'
-        sector[0x20:0x22] = bytes.fromhex('31ff')  # length 0c, bit 8 set
+        sector[0x20:0x22] = bytes.fromhex('31ff')  # length 0c, check field 1ff (erased)
         sector[0x22:0x24] = bytes.fromhex('0010')  # destination
         sector[0x24:0x30] = bytes(range(12))
         with self.assertRaisesRegex(ValueError, 'deletion'):
             replay(bytes(sector), 0x40, sector_size=0x100, version=3)
-        cache, rows, _ = replay(bytes(sector), 0x40, sector_size=0x100, version=3, check_bit8=True)
-        self.assertEqual(cache[0x10:0x1c], bytes(range(12)))
+        cache, rows, _ = replay(bytes(sector), 0x40, sector_size=0x100, version=3, skip_uncommitted=True)
+        self.assertEqual(cache[0x10:0x1c], bytes(12))
+        self.assertEqual(rows, [])
 
     def test_3330_waits_before_ok_and_sets_the_clock(self):
         events, _ = schedule(MODELS['nhm6'], 'lab')
@@ -153,8 +154,13 @@ class CallTest(unittest.TestCase):
         profile = make_profile(nsm5, (roms / nsm5.mcu).read_bytes(), (roms / nsm5.pmm).read_bytes(),
                                (roms / 'nsm3r6/nsm3_rom6_data.be16').read_bytes())
         cache, rows, _ = replay(profile, nsm5.length, sector_size=nsm5.sector, version=nsm5.version,
-                                check_bit8=True)
+                                skip_uncommitted=True)
         self.assertTrue(any(row['destination'] == 0x14 for row in rows[1:]))
+        for row in rows[1:]:  # every committed header checksum stays valid
+            header = int.from_bytes(profile[row['record']:row['record'] + 2], 'big')
+            payload = profile[row['source']:row['source'] + row['length']]
+            self.assertEqual(header & 0xff, ((row['destination'] >> 8) + (row['destination'] & 0xff) +
+                                             sum(payload)) & 0xff)
         self.assertEqual(cache[0x11c:0x120], (sum(cache[:0x11c]) & 0xffff).to_bytes(4, 'big'))
 
 

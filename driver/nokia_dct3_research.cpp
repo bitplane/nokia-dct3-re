@@ -2167,6 +2167,20 @@ void nokia_dct3_state::nsb7stage(machine_config &config)
 	staged.set_cycle_guard_for_loader(true);
 }
 
+// NSB-7 v5.22 stops at the same 2c75 handoff; its BOM names ROM5, so this
+// is a compatibility trial with the acquired 8210 ROM6, storage erased.
+void nokia_dct3_state::nsb7n6(machine_config &config)
+{
+	nsb7stage(config);
+	config.device_remove("dsp_staged");
+	nokia_product_config native = m_product;
+	native.ccont_board.channel_defaults[2] = 554;
+	native.simi_controller = true;
+	native.synthetic_sim_card = true;
+	apply_product_config(native);
+	attach_acquired_rom6(config);
+}
+
 void nokia_dct3_state::nsb7hle(machine_config &config)
 {
 	nsb7stage(config);
