@@ -911,3 +911,18 @@ the SQDST/FIRS arithmetic corrections; the separate native mute cases pass.
 This manifest identifies the selected files, not every build dependency or
 the dynamically loaded system codec library. Logs and manifests use
 disk-backed repository `tmp/`, not system tmpfs.
+
+## Accessory serial (AccIF)
+
+The resident ROM4 mask carries the same accessory-serial (FBUS) driver as the
+8210 ROM6 (`5510_bringup.md`, AccIF table): transmitter `9162` writes a word
+to DSP I/O `34`, high byte first, and continues on TX-ready request `0100`;
+`9129..9161` is the port-36 configuration handshake. Without a transmit
+completion the firmware wrote one word (`1eff`) and its queue stayed
+pending. `noki5110` (and so every `nse1*` lab machine), `nse2r4v`,
+`nsk3r4t`, `nsb3r4t`, `nse6r4t` and `nse5r4t` now enable the DSP device's
+AccIF model with nothing attached to the connector; transmitted frames are
+logged as `accif_fbus:`. On the 5110 the queue drains to the discovery pair
+`1eff00d0 0003 0101e0` and `1e1400f4 0001 03`. All thirteen `verify-5110-*`
+gates pass with it. The byte rate (115200 baud) and receive FIFO behaviour
+are declared, not measured, and no accessory peer is modelled.

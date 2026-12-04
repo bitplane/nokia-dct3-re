@@ -2547,6 +2547,9 @@ void nokia_dct3_state::noki5110(machine_config &config)
 	subdevice<tms320c54x_device>("dsp_c54x:cpu")->set_standard_swwsr(true);
 	configure_native_dsp_attachments(*m_dsp_c54x);
 	m_dsp_c54x->tone_update_cb().set(FUNC(nokia_dct3_state::dsp_tone_update_w));
+	// Resident ROM4 transmitter 9162 queues its FBUS discovery frames on the
+	// accessory port (DSP I/O 34); nothing is attached to the connector.
+	attach_accif_logger();
 }
 
 void nokia_dct3_state::noki5190(machine_config &config)
