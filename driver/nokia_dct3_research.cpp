@@ -2744,6 +2744,10 @@ void nokia_dct3_state::nse5r4t(machine_config &config)
 	// This tests the missing overlay bank, not the fitted mask identity.
 	m_dsp_c54x->set_overlay_end(0x3000);
 	m_dsp_c54x->tone_update_cb().set(FUNC(nokia_dct3_state::dsp_tone_update_w));
+	// Resident 9129..9161 is the shared AccIF configuration handshake (as on
+	// the 8810 and the 8210 ROM6): 801c selector, port-0 strobe, done 4000.
+	m_dsp_c54x->set_port36_handshake(true);
+	attach_accif_logger();
 }
 
 void nokia_dct3_state::nmp5stage(machine_config &config)

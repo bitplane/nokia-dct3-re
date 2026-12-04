@@ -153,6 +153,16 @@ writes; they must not be collapsed to the8810's single-cycle count.
 Two earlier port34 writes carry1eff; port35 has no accesses. These are
 observed counts, not a physical baud rate or delivered serial traffic.
 
+`nse5r4t` now selects the port-36 control handshake and the DSP AccIF
+(FBUS) model, as `nse6r4t` does for the 8810 (`8810_bringup.md`). The wait
+is the shared AccIF configuration step: with both, the DSP sampled at 6 s is
+in resident code at `408d` rather than polling `9140..9146`, and the
+transmit queue drains. Five frames are sent: the discovery pair
+`1eff00d0 0003 0101e0` and `1e1400f4 0001 03` after each of the two
+initialization cycles (0.56 s and 1.23 s), then `1eff00d0 0003 0101c1` at
+2.92 s. Without them the same run still polls the loop. Latency and the
+physical block remain declared, not measured.
+
 Live readback matches all four words at23e4 and59 words at9009..9043
 against the checked resident helper sequences. No uploaded helper replacement
 or hidden publisher of4000 is established in this execution. The result
