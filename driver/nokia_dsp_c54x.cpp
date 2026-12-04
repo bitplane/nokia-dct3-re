@@ -791,6 +791,10 @@ u16 nokia_dsp_c54x_device::io_port_r(offs_t offset)
 		if (m_accif_enabled)
 			return m_accif_rx_word;
 		return m_io[0x35];
+	case 0x36:
+		// Without the port-36 control handshake the status bits still read
+		// clear for a byte-paired, error-free line (see the handshake path).
+		return m_accif_enabled ? u16(m_io[0x36] & ~0x0680) : m_io[0x36];
 	default:
 		// Resident ROM4 accesses I/O 21 as a mask/write-back word. Keep its
 		// opaque saved state separate from data-space BDXR/BDRR self-test echo;

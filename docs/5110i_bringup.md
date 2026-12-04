@@ -1118,6 +1118,19 @@ not proof of physical baud, external peer identity, an incoming response,
 or a cure for receive supervision. Any completion model must retain those
 distinctions and let the real firmware drain its own queue.
 
+This is the same accessory-serial (AccIF/FBUS) driver as the 8210 ROM6's
+(`5510_bringup.md`, AccIF table): port `34` transmits a word high byte
+first and request `0100` reports transmit-ready. `nse2r4v` (and so
+`nse2ap5`) now enables the DSP device's AccIF model with nothing attached
+to the connector; transmitted frames are only logged (`accif_fbus:`). The
+firmware drains its own queue: discovery `1eff00d0 0003 0101e0` and
+`1e1400f4 0001 03`, the pair decoded above, at 0.33 s. The 5110i
+registration, incoming-call and traffic-call gates pass unchanged. With the
+registration gate's storage and no cell, 100-second runs with and without
+AccIF show no restart, so this setup does not reproduce the 31.97 s
+reason-`68` reset, and AccIF is not claimed to cure it. The byte rate and
+receive FIFO are declared, not measured.
+
 The word-port control contract has independent firmware checks. Initialization
 acknowledges and masks request bits `0700`. The active transmit branch sets
 mask `0400` and clears `0300`; handler `8ec5` calls transmitter `9162`
@@ -1649,7 +1662,7 @@ staged-ROM6 handoff is not reusable as-is. Relevant implementation authority:
 | Boundary | Established | Required evidence / next action |
 | --- | --- | --- |
 | Native receive supervision | Initial RX is delivered and consumed; full scan advances; timer-`dd` tests generic activity and expires with zero. | Identify a legitimate later producer or peripheral completion. No guessed heartbeat, shortened bitmap or policy disable. |
-| Pending word peripheral | Ports `34/35/36`, state/mask/ack grammar and pending first TX are mapped. | Recover clock/framing/completion ownership from software or measured traces; adjacent setup exposes no evidenced divisor. Its relationship to supervision remains unproved. |
+| Pending word peripheral | Ports `34/35/36` are the AccIF (FBUS) driver shared with ROM6; `nse2r4v` completes its transmit queue with the DSP AccIF model. | Physical baud, FIFO depth and an attached peer; its relationship to supervision remains unproved. |
 | Provisioning | Own checksum and explicit retry-byte fixtures permit physical phone authentication. | Own semantic/factory evidence, not donor EEPROM or promotion of a diagnostic byte to a factory default. |
 | Bounded software continuation | SIM security, persistent contacts/drafts, FDN policy, native/UI replay, pending SIM UPDATE/cold-readback, pre-body PIN VERIFY/PUK UNBLOCK, buffered PIN TX and committed-PIN/unread-status restoration have independent pre-restart gates. Retry exhaustion and cold authentication with the recovered PIN are qualified. | These checkpoints cover specific observed phases, not every serial interleaving. Do not infer sustained handset operation from bounded replay. |
 | Sustained handset service | The reason-`68` restart is retained as a negative control for the plain composition. On the `nse2ap5` laboratory BTS with provisioned security records, native Location Updating completes and the phone runs 90 s without it ([ROM4 RF control](rom4_rf_control.md#sibling-laboratory-machines), `make verify-5110i-lab-registration`). With the 5110 profile's tuning and parameter records moved 0x200 higher (a donor calibration, not NSE-2 factory data) it also carries the lab SDCCH and TCH/F calls (`make verify-5110i-lab-incoming-call`, `make verify-5110i-lab-call`). | Prove operation beyond that boundary before promoting native registration, network SMS, calls or speech. Fitted DSP/clock and electrical calibration remain separate prerequisites. |

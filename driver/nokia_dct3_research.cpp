@@ -2573,6 +2573,9 @@ void nokia_dct3_state::nse2r4v(machine_config &config)
 	NOKIA_DSP_C54X(config, m_dsp_c54x, 52'000'000);
 	configure_native_dsp_attachments(*m_dsp_c54x);
 	m_dsp_c54x->tone_update_cb().set(FUNC(nokia_dct3_state::dsp_tone_update_w));
+	// Resident ROM4 transmitter 9162 queues the startup discovery frames on
+	// the accessory port (34) and waits for its TX-ready request 0100.
+	attach_accif_logger();
 }
 
 void nokia_dct3_state::nsb1r4t(machine_config &config)
@@ -2806,6 +2809,32 @@ void nokia_dct3_state::nmp5n6(machine_config &config)
 	attach_acquired_rom6(config);
 	m_dsp_c54x->set_accif_enabled(true);
 	m_dsp_c54x->accif_tx_cb().set(FUNC(nokia_dct3_state::mu4_fbus_byte_w));
+}
+
+void nokia_dct3_state::attach_accif_logger()
+{
+	m_dsp_c54x->set_accif_enabled(true);
+	m_dsp_c54x->accif_tx_cb().set(FUNC(nokia_dct3_state::accif_log_byte_w));
+}
+
+// Accessory-connector FBUS with nothing attached: frames are only logged.
+void nokia_dct3_state::accif_log_byte_w(u8 data)
+{
+	m_mu4_fbus_in.push_back(data);
+	auto &b = m_mu4_fbus_in;
+	while (!b.empty() && b[0] != 0x1e && b[0] != 0x1c)
+		b.erase(b.begin());
+	if (b.size() < 6)
+		return;
+	const unsigned length = (b[4] << 8) | b[5];
+	const unsigned total = 6 + length + (length & 1) + 2;
+	if (b.size() < total)
+		return;
+	std::string text;
+	for (unsigned i = 0; i < total; i++)
+		text += util::string_format("%02x", b[i]);
+	logerror("accif_fbus: phone frame %s t=%.6f\n", text, machine().time().as_double());
+	b.erase(b.begin(), b.begin() + total);
 }
 
 // FBUS bytes the phone's AccIF transmits toward the accessory connector.

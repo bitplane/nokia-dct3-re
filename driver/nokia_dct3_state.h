@@ -162,6 +162,7 @@ public:
 	DECLARE_INPUT_CHANGED_MEMBER(key_irq);
 	DECLARE_INPUT_CHANGED_MEMBER(power_key_irq);
 	DECLARE_INPUT_CHANGED_MEMBER(mu4_key_changed);
+	void attach_accif_logger();
 	DECLARE_INPUT_CHANGED_MEMBER(charger_irq);
 	DECLARE_INPUT_CHANGED_MEMBER(mbus_rx_byte);
 	DECLARE_INPUT_CHANGED_MEMBER(sms_config_changed);
@@ -249,6 +250,7 @@ private:
 	void dsp_shared_100_write_w(int state);
 	void dsp_tone_update_w(int state);
 	void mu4_fbus_byte_w(u8 data);
+	void accif_log_byte_w(u8 data);
 	void mu4_fbus_frame(const std::vector<u8> &frame);
 	void mu4_fbus_send(u8 type, const std::vector<u8> &body, bool sequenced = true);
 	std::vector<u8> m_mu4_fbus_in;
