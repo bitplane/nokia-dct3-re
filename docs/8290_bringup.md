@@ -160,14 +160,40 @@ separate runtime HLE contract below does not remove that boundary.
 behind the own identity-6 uploads, with the `nsb7hle` nominal VBATT (`554`),
 the SIMI controller and the synthetic SIM. The uploads hand over at `2c75`
 and ROM6 continues with no unacquired program reads (128 mailbox writes in
-30 s). On erased storage the screen shows `CONTACT SERVICE` and the MCU puts
-the DSP back in reset at 2.27 s, the erased-storage result described below;
-the BOM's ROM5 identity is not established by this.
+30 s). On erased storage the screen shows `CONTACT SERVICE`; the BOM's ROM5
+identity is not established by this.
 
-Reaching idle needs the own-derived storage steps below on this machine
-(the firmware's own initial journal, then the checksum, prefix and retry
-fixtures from `nsb7_storage_check.py`). A lab call also needs a PCS1900
-ROM6 laboratory cell; the ROM6 cell is GSM900 only.
+`3055a6` sets MAD2 register 2 bit 1 by read/modify/write after the
+self-test. Without bit 0 (release) reading back, that write put the DSP in
+reset at 2.27 s and the phone restarted about 30 s later; `nsb7n6` declares
+`readback_mask = 0x01`, as the 8250 trial does.
+
+`tools/nsb7_rom6_storage.py` builds the own-derived storage on this
+machine: three cold `nsb7n6` boots each copy the logical shadow
+(`nsb7_rom6_shadow.lua`), and between them the existing
+`nsb7_storage_check` fixtures append the calibration checksum (`bd42`, as
+on `nsb7hle`), the prefix checksum (`1ae4`) and the retry clear. The result
+is deterministic and pinned. With it and `12345`, `nsb7n6` shows `Code
+accepted` and holds idle (`Menu`/`Names`, Net monitor `01` searching) with
+the DSP released throughout.
+
+`nsb7ap5` adds the ROM6 laboratory cell on PCS1900 carrier 600. Product
+`nsb7` of `make_rom6_record_profile` writes the synthetic DSP records over
+the generated journal's base record (seed `decaea09`) and refreshes the
+prefix checksum record. Without them the DSP rejects the records (`04fa=0`,
+loop `350a`), camps, takes one immediate assignment and never transmits on
+SDCCH. With them (`04fa=0007`), `make verify-8290-lab-registration` passes
+on the native DSP: RACH, immediate assignment, Location Update, accept, release.
+
+Calls do not yet work. The lab page reaches MCU RAM (`10211a`, tagged with
+carrier `0232`), but the phone never sends a RACH. The ROM6 air is untuned
+(its synthesizer words are not the NSE-1 plan's), so the scan settles on
+562. Moving the cell to 562 changes nothing, and neither does removing the
+`MS_TXPWR_MAX_CCH` cap. Net monitor `01` reads `562 128` and `-17 -17`
+where the HLE reads `600 0` and `0 0`. The likely cause is the receive
+level computed from the erased calibration span `120..1e0`, which leaves
+the cell unsuitable for access. Authentic or measured RX calibration is
+needed; none is invented.
 
 ## Runtime transport and compact self-test
 

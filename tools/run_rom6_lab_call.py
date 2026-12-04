@@ -127,6 +127,11 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         frames={  # ringing matches the 5210 HLE oracle (ORACLE_5210_RINGING_SHA)
         'idle.png': '0fb8783d8ddbf57f2c90071aa21d60b3e258b2f62e46203f82616d33f9228be3',
         'ringing.png': 'e718b473da96dd768aab2cc5f27277618810b2853273706314851d13100b950b'}),
+    # PCS1900 cell (carrier 600); the storage is built by nsb7_rom6_storage.
+    # Registers natively; pages are delivered but not answered (see
+    # docs/8290_bringup.md), so no call gate uses this model yet.
+    'nsb7': dict(name='8290', page=44, code=True, send='Send', softkey='Left Softkey / Menu',
+        frames={}),
     'nsb6': dict(name='8890', page=44, code=True, dismiss='Names / C', send='Call / Send',
         sms_incoming_frames={'sms_read_2.png':
                     '2e2f140c3d6784a75a5c2488c202ddbd4fcb4980f28e618ce7b3610f150b7dde'},
@@ -138,10 +143,14 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
 }
 
 
-def prepare(base, key, provision=True):
+def prepare(base, key, provision=True, mame=None):
     product = PRODUCTS[key]
     flash = (ROOT / 'roms' / product.mcu).read_bytes()
-    pmm = (ROOT / 'roms' / product.pmm).read_bytes()
+    if product.pmm == 'generated:nsb7_rom6_storage':
+        from tools.nsb7_rom6_storage import build
+        pmm = build(mame or ROOT / 'mame/mame', base / 'storage')[product.flash:]
+    else:
+        pmm = (ROOT / 'roms' / product.pmm).read_bytes()
     profile = make_profile(product, flash, pmm, (ROOT / 'roms/nsm3r6/nsm3_rom6_data.be16').read_bytes())
     machine = f'{key}ap5'
     (base / 'nvram' / machine).mkdir(parents=True)
@@ -180,6 +189,8 @@ def schedule(model, scenario):
     events += [(at, key, 0.15) for at, key in model.get('setup', ())]
     if model.get('dismiss'):
         events += [(28, model['dismiss'], 0.15)]
+    if scenario == 'registration':  # Location Update and idle only, no page
+        return events + [(page - 0.1, '@idle', 0)], page
     if scenario == 'sip-outgoing':
         keys = [f'Keypad {digit}' for digit in DIALLED] + [model['send']]
         events += [(page + n, key, 0.15) for n, key in enumerate(keys)]
@@ -253,6 +264,10 @@ def check(text, run, model, events, scenario, at):
                       else check_host_lab(text))
         result.update(check_sip_call(run, outgoing, digits=DIALLED))
         return result
+    if scenario == 'registration':
+        check_registration(text, REGISTRATION)
+        check_frames(run / 'snap', {k: v for k, v in model['frames'].items() if k == 'idle.png'})
+        return result
     check_registration(text)
     result.update(check_traffic_call(text))
     check_frames(run / 'snap', model['frames'])
@@ -263,7 +278,7 @@ def main():
     from tools.run_npe3_native import configure_cell_power
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('model', choices=MODELS)
-    parser.add_argument('--scenario', choices=('lab', 'sip-incoming', 'sip-outgoing', 'sms-incoming', 'sms-outgoing'), default='lab')
+    parser.add_argument('--scenario', choices=('lab', 'registration', 'sip-incoming', 'sip-outgoing', 'sms-incoming', 'sms-outgoing'), default='lab')
     parser.add_argument('--roundtrip-at', choices=ROUNDTRIPS,
                         help='save, replay and reload the lab call in this phase')
     parser.add_argument('--mame', type=Path, default=ROOT / 'mame/mame')
@@ -283,7 +298,7 @@ def main():
     (ROOT / 'tmp').mkdir(exist_ok=True)
     base = Path(tempfile.mkdtemp(prefix=f'{args.model}-call.', dir=ROOT / 'tmp'))
     try:
-        machine = prepare(base, args.model, not args.acquired_records)
+        machine = prepare(base, args.model, not args.acquired_records, args.mame)
         run = base / 'run'
         run.mkdir()
         outgoing = args.scenario == 'sip-outgoing'

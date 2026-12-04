@@ -163,6 +163,15 @@ class CallTest(unittest.TestCase):
                                              sum(payload)) & 0xff)
         self.assertEqual(cache[0x11c:0x120], (sum(cache[:0x11c]) & 0xffff).to_bytes(4, 'big'))
 
+    def test_8290_registration_scenario_stops_at_idle(self):
+        events, seconds = schedule(MODELS['nsb7'], 'registration')
+        self.assertEqual(seconds, MODELS['nsb7']['page'])
+        self.assertEqual(events[-1], (seconds - 0.1, '@idle', 0))
+        self.assertNotIn('Laboratory BTS page', [name for _, name, _ in events])
+        nsb7 = PRODUCTS['nsb7']
+        self.assertEqual((nsb7.pmm, nsb7.flash, nsb7.version, nsb7.length, nsb7.size),
+                         ('generated:nsb7_rom6_storage', 0x1d0000, 0xc8, 0x8000, 0x200000))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -2262,6 +2262,11 @@ static INPUT_PORTS_START( nhm2_raw_bts )
 	PORT_INCLUDE(dct3_lab_bts)
 INPUT_PORTS_END
 
+static INPUT_PORTS_START( nsb7_raw_bts )
+	PORT_INCLUDE(noki8290)
+	PORT_INCLUDE(dct3_lab_bts)
+INPUT_PORTS_END
+
 static INPUT_PORTS_START( nhm5_raw_bts )
 	PORT_INCLUDE(noki3310)
 	PORT_INCLUDE(dct3_lab_bts)
@@ -3430,6 +3435,7 @@ ROM_END
 #define rom_nhm6ap5 rom_nhm6n6
 #define rom_nhm2ap5 rom_nhm2n6
 #define rom_nsm5ap5 rom_nsm5n6
+#define rom_nsb7ap5 rom_nsb7n6
 #define rom_nmp5ap5 rom_nmp5n6
 
 ROM_START( noki8290 )
@@ -3645,6 +3651,7 @@ SYST( 1999, nsm3hle, noki8210, 0, nsm3hle, noki8210, nokia_dct3_state, empty_ini
 SYST( 2000, noki8290, 0,      0,      noki8290, noki8290, nokia_dct3_state, empty_init, "Nokia", "Nokia 8290 (NSB-7 research, no DSP completion)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2000, nsb7stage, noki8290, 0, nsb7stage, noki8290, nokia_dct3_state, empty_init, "Research", "NSB-7 own identity-6 staged uploads (resident DSP undumped)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2000, nsb7n6, noki8290, 0, nsb7n6, noki8290, nokia_dct3_state, empty_init, "Nokia", "8290 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 2000, nsb7ap5, noki8290, 0, nsb7ap5, nsb7_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Nokia", "8290 acquired ROM6 raw AGCH candidate", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2000, nsb7hle, noki8290, 0, nsb7hle, noki8290, nokia_dct3_state, empty_init, "Research", "NSB-7 own uploads with runtime transport HLE", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1999, noki8850, 0,      0,      noki8850, noki8850, nokia_dct3_state, empty_init, "Nokia", "Nokia 8850", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 1999, nsm2stage, noki8850, 0, nsm2stage, noki8850, nokia_dct3_state, empty_init, "Nokia", "8850 product-local staged DSP (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )

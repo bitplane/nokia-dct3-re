@@ -76,6 +76,12 @@ PRODUCTS = {
     'nsm5': Product('noki5210/5210_5.40_ppm_e.fls', 'f6c11cb013468c1d5e8550a2903f58ffa467a001',
                     'noki5210/5210 virgin eeprom 007f0000.fls', '6c1ac58c2b7d80301beec1df4a43616cf381d5a5',
                     0x3f0000, 0, 0x10000, 301, 0x8000, skip_uncommitted=True),
+    # The 8290 (NSB-7) has no acquired PMM: nsb7_rom6_storage builds its own
+    # journal (version c8, base 8000) from three cold nsb7n6 boots and the
+    # checksum/retry fixtures. The code at 0110 stays erased (12345).
+    'nsb7': Product('noki8290/8290f522a.fls', '4dacc50f57fe295168a53d3e5855a81acf35ab96',
+                    'generated:nsb7_rom6_storage', 'e0d06e97a886fbb4c3e723dc895564498795786b',
+                    0x1d0000, 0, 0x10000, 0xc8, 0x8000, size=0x200000),
     'nsb6': Product('noki8890/8890_12.20_ppmc.fls', 'a214a0d69760ecd8eeca0b9d82f95c94bdfe70ed',
                     'noki8890/8890 virgin eeprom 003d0000.fls', 'cc0924cfd4c0ce796fca157c640fc3183c2b5f2c',
                     0x1d0000, 0, 0x10000, 50, 0x8000),

@@ -223,6 +223,17 @@ void dct3_rf_adc_fixture_state::nhm3ap5(machine_config &config)
 	configure_rom6_lab_bts(config);
 }
 
+// The 8290 is single-band PCS1900: the ROM6 lab cell on carrier 600. The
+// ROM6 air is untuned (its synthesizer words are not the NSE-1 plan's), so
+// the phone camps wherever its scan settles; registration still completes.
+void dct3_rf_adc_fixture_state::nsb7ap5(machine_config &config)
+{
+	nsb7n6(config);
+	configure_rom6_lab_bts(config);
+	m_band = lab_band::pcs1900;
+	m_lab_arfcn = 600;
+}
+
 void dct3_rf_adc_fixture_state::nsb6ap5(machine_config &config)
 {
 	nsb6r6(config);
@@ -2174,6 +2185,9 @@ void nokia_dct3_state::nsb7n6(machine_config &config)
 	nsb7stage(config);
 	config.device_remove("dsp_staged");
 	nokia_product_config native = m_product;
+	// 3055a6 sets register-2 bit 1 by read/modify/write; bit 0 (release)
+	// must read back or the DSP is put in reset after the self-test.
+	native.dsp_reset_wiring.readback_mask = 0x01;
 	native.ccont_board.channel_defaults[2] = 554;
 	native.simi_controller = true;
 	native.synthetic_sim_card = true;

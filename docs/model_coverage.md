@@ -179,8 +179,9 @@ each one unblocks.
    and SMS gates. Tried for
    the 3350 (`nhm9n6`/`nhm9ap5`): with the Twister journal it reaches physical
    idle and passes the lab call, state, SIP and SMS gates. Tried for the 8855
-   (`nsm4n6`): ROM6 completes its uploads; it then needs NSM-4 storage. The 8290 (`nsb7n6`) runs past `2c75` on ROM6 to
-   the erased-storage CONTACT SERVICE, although its BOM names ROM5. Done for the 3310 (`nhm5n6`/`nhm5ap5`), 3330 (`nhm6n6`/`nhm6ap5`) and 5210 (`nsm5n6`/`nsm5ap5`), all five lab gates each. The 3410 (`nhm2n6`) stops in its ping-pong DSP upload ([boundary](rom6_dsp_bringup.md#3410-nhm-2-boundary)). Other listed ROM6
+   (`nsm4n6`): ROM6 completes its uploads; it then needs NSM-4 storage. The 8290 (`nsb7n6`/`nsb7ap5`) runs past `2c75` on ROM6
+   to native idle and lab registration, although its BOM names ROM5; calls wait
+   on RX calibration. Done for the 3310 (`nhm5n6`/`nhm5ap5`), 3330 (`nhm6n6`/`nhm6ap5`) and 5210 (`nsm5n6`/`nsm5ap5`), all five lab gates each. The 3410 (`nhm2n6`) stops in its ping-pong DSP upload ([boundary](rom6_dsp_bringup.md#3410-nhm-2-boundary)). Other listed ROM6
    candidates (`rom6_dsp_bringup.md:134`).
 4. **New ROM4 lab machines:** `nsb1ap5` (5190) and `nsm1ap5` (6150, dual
    900/1800) following the `nsb3ap5` recipe: band decode, security-record
@@ -216,7 +217,7 @@ each one unblocks.
 | 3610 NAM-1 | PMM `0x5f0000..0x5fffff` | Channel-`0x5f` lifecycle; SIM, keypad and radio after the readiness gate |
 | 3350 NHM-9 | Mask; flash geometry; PMM provenance | Promote the lab result to `noki3350`; original record pairing; display driver |
 | 5510 NPM-5 | Baseband mask; PMM; MU4 controller program | Real MU4 replies and scan codes (MSP430 program or core); own provisioning; playback inside the handset |
-| 8290 NSB-7 | ROM5 mask; EEPROM; clock; ADC | `nsb7n6` runs past `2c75` on ROM6 to the erased-storage CONTACT SERVICE: own-derived storage fixtures on it, then a PCS1900 ROM6 lab cell; AoC and Toolkit gates |
+| 8290 NSB-7 | ROM5 mask; EEPROM; clock; ADC | `nsb7n6`/`nsb7ap5` run on ROM6 to native idle and PCS1900 lab registration (`verify-8290-lab-registration`); pages go unanswered with erased RX calibration; AoC and Toolkit gates |
 | 6210 NPE-3 | Mask identity; clock; records; RF timing | Stable camping; early incoming without SACCH (`rom6_rf_interface.md:1173`); `npe3mbus` wake; speed |
 | 8210 NSM-3 | Clean PMM | Promote `nsm3ap5` (same-model mask); DCS1800 lab cell |
 | 6250 NHM-3 | Second PMM; mask; clock; LCD controller | Promote after records |
