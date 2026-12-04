@@ -1,5 +1,15 @@
 # Acquired 8xxx software frontiers
 
+## Normal machine (2026-12-04)
+
+`noki8250` is the `nsm3dap5` laboratory composition, on the acquired 8210 ROM6
+DSP with synthetic low records. Its default flash is the image the `nsm3dap5`
+gate provisions (`make rom6-lab-defaults`, pinned in
+`tools/make_rom6_lab_defaults.py`), and the lab cell starts at the 33 dBm
+ceiling those gates use. With no saved NVRAM it registers and carries the lab TCH/F call
+(`verify-rom6-out-of-box`). The former composition is `nsm3dmcu`; references to `noki8250` below
+this section describe that composition.
+
 ## Current boundary
 
 The stock 8250 v5.02 PPM K, 8850 v5.31 PPM C and 8890 v12.20 PPM C

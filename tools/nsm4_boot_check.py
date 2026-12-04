@@ -35,7 +35,7 @@ def main():
     args = parser.parse_args()
     try:
         check(args.prefix.read_bytes(), (args.run_dir / 'error.log').read_text(errors='replace'),
-              (args.run_dir / 'nvram/noki8855/flash').read_bytes())
+              (args.run_dir / 'nvram/nsm4mcu/flash').read_bytes())
     except (OSError, ValueError) as exc:
         parser.exit(1, f'NSM-4 boot boundary: {exc}\n')
     print('NSM-4 boundary PASS: own storage headers and catalogue; DSP wait, not boot completion')

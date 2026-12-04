@@ -144,6 +144,11 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
 }
 
 
+# Promoted normal machines: each boots its lab composition with the lab
+# gate's provisioned flash as the default (make_rom6_lab_defaults.py).
+OUT_OF_BOX = {'nsm3d': 'noki8250', 'nhm9': 'noki3350', 'nmp5': 'noki5510', 'nsb7': 'noki8290', 'nsm4': 'noki8855'}
+
+
 def prepare(base, key, provision=True, mame=None):
     product = PRODUCTS[key]
     flash = (ROOT / 'roms' / product.mcu).read_bytes()
@@ -287,6 +292,8 @@ def main():
                         help='save, replay and reload the lab call in this phase')
     parser.add_argument('--mame', type=Path, default=ROOT / 'mame/mame')
     parser.add_argument('--acquired-records', action='store_true', help='negative control: keep the donor records')
+    parser.add_argument('--out-of-box', action='store_true',
+                        help="run the promoted normal machine with no provisioned NVRAM (its default flash)")
     parser.add_argument('--http-port', type=int, default=18112)
     parser.add_argument('--sip-port', type=int, default=25190)
     parser.add_argument('--pjsua', default=os.environ.get('SIP_PJSUA_BIN', ''))
@@ -297,12 +304,21 @@ def main():
     sms = args.scenario.startswith('sms-')
     if sip and (args.roundtrip_at or not args.pjsua or not args.pjsua2):
         parser.error('SIP scenarios need --pjsua and --pjsua2, without --roundtrip-at')
+    if args.out_of_box and (args.model not in OUT_OF_BOX or args.acquired_records):
+        parser.error(f'--out-of-box takes one of {", ".join(OUT_OF_BOX)}, without --acquired-records')
     model = MODELS[args.model]
     args.mame = args.mame.resolve()  # MAME runs from inside the run directory
     (ROOT / 'tmp').mkdir(exist_ok=True)
     base = Path(tempfile.mkdtemp(prefix=f'{args.model}-call.', dir=ROOT / 'tmp'))
     try:
-        machine = prepare(base, args.model, not args.acquired_records, args.mame)
+        if args.out_of_box:
+            machine = OUT_OF_BOX[args.model]
+            (base / 'nvram' / machine).mkdir(parents=True)
+            (base / 'roms').mkdir()
+            rompath = str(ROOT / 'mame/roms')
+        else:
+            machine = prepare(base, args.model, not args.acquired_records, args.mame)
+            rompath = f'{base / "roms"};{ROOT / "roms"}'
         run = base / 'run'
         run.mkdir()
         outgoing = args.scenario == 'sip-outgoing'
@@ -313,7 +329,7 @@ def main():
                                  call_ack=not outgoing, clear_call=True, sacch=True, speech=True,
                                  accept_outgoing_service=outgoing, proceed_outgoing_call=outgoing)
         events, seconds = schedule(model, args.scenario)
-        command = [str(args.mame), machine, '-rompath', f'{base / "roms"};{ROOT / "roms"}',
+        command = [str(args.mame), machine, '-rompath', rompath,
                    '-nvram_directory', str(base / 'nvram'), '-cfg_directory', 'cfg',
                    '-snapshot_directory', 'snap', '-noreadconfig', '-video', 'none', '-sound', 'none',
                    '-log', '-autoboot_delay', '0',
@@ -345,7 +361,7 @@ def main():
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f'Native {model["name"]} {args.scenario} call failed: {error}; evidence in {base}\n')
     print(' '.join(f'{key}={value}' for key, value in result.items()))
-    print(f'Native {model["name"]} {args.scenario} call: PASS' +
+    print(f'Native {model["name"]}{" out of the box" if args.out_of_box else ""} {args.scenario} call: PASS' +
           (f' with a state round trip while {args.roundtrip_at}' if at else ''))
     if args.keep:
         print(f'evidence retained: {base}')

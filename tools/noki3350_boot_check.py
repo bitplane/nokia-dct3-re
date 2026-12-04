@@ -56,7 +56,7 @@ def main():
     try:
         image = args.flash.read_bytes()
         check((args.run / 'error.log').read_text(), extract(image, '3350'))
-        persisted = (args.run / 'nvram/noki3350/flash').read_bytes()
+        persisted = (args.run / 'nvram/nhm9mcu/flash').read_bytes()
         if len(persisted) != 0x400000 or persisted[:len(image)] != image:
             raise ValueError('unmodified executable boundary differs')
         if persisted[0x330006:0x33000a] != b'PMM\0' or persisted[0x3e0006:0x3e000c] != b'EEPROM':

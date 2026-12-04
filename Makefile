@@ -82,7 +82,8 @@ MAME_PATCHES := patches/mame-nokia-dct3-driver-name.patch \
 	patches/mame-nsm4-lab.patch \
 	patches/mame-nse1-no-cell.patch \
 	patches/mame-rom4-sibling-mcu.patch \
-	patches/mame-rom4-sibling-normals.patch
+	patches/mame-rom4-sibling-normals.patch \
+	patches/mame-rom6-lab-normals.patch
 LIB_COMPONENTS := lib/util/gsmfr.cpp lib/util/gsmfr.h
 CPU_COMPONENTS := cpu/tms320c54x/tms320c54x.cpp \
 	cpu/tms320c54x/tms320c54x.h cpu/tms320c54x/tms320c54x_decode.h cpu/tms320c54x/tms320c54x_gates.h \
@@ -536,6 +537,7 @@ help:
 	@echo "make probe-c54x-timer-boundary run the timer_irq_mask section (no exact latency claim)"
 	@echo "make verify-5110-late-input open the NSE-1 menu after the later idle interval (staged CPU by default; NSE1_MACHINE overrides composition)"
 	@echo "make verify-5110-out-of-box  the ordinary noki5110, with no provisioned NVRAM, registers and carries the lab call"
+	@echo "make verify-rom6-out-of-box the ordinary 8250, 3350 and 5510 register and carry the lab call, and the 8290 and 8855 register, with no provisioned NVRAM"
 	@echo "make verify-rom4-out-of-box the ordinary 6130, 6190, 5190, 5110i and 5130 register and carry the lab call, and the 6150 registers, with no provisioned NVRAM"
 	@echo "make verify-5110-lab-registration complete native ROM4 Location Updating on the nse1ap5 laboratory BTS and show the lab operator"
 	@echo "make verify-5110-lab-incoming-call page the registered nse1ap5, answer and end a call on SDCCH (no traffic channel)"
@@ -1971,6 +1973,24 @@ verify-rom4-out-of-box: build rom4-lab-defaults
 		$(PYTHON) tools/run_rom4_lab_registration.py $$machine --traffic-channel; \
 	done
 	$(PYTHON) tools/run_rom4_lab_registration.py noki6150
+
+# The ROM6 normals' default flash: each lab gate's provisioned image (own MCU
+# with the product journal and synthetic records), pinned, plus the 8210 ROM6.
+.PHONY: rom6-lab-defaults verify-rom6-out-of-box
+rom6-lab-defaults: build-mame
+	$(PYTHON) tools/make_rom6_lab_defaults.py --mame-roms $(MAME_DIR)/roms
+
+# The ordinary 8250, 3350 and 5510 out of the box: no provisioned NVRAM or
+# configuration; each registers and carries its lab traffic call. The 8290 and
+# 8855 register (their calls wait on RX calibration).
+verify-rom6-out-of-box: build rom6-lab-defaults
+	@set -e; for model in nsm3d nhm9 nmp5; do \
+		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --scenario registration --out-of-box --mame $(MAME_DIR)/mame; \
+		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --out-of-box --mame $(MAME_DIR)/mame; \
+	done
+	@set -e; for model in nsb7 nsm4; do \
+		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --scenario registration --out-of-box --mame $(MAME_DIR)/mame; \
+	done
 
 verify-5110i-lab-registration: build
 	$(PYTHON) tools/run_rom4_lab_registration.py nse2ap5

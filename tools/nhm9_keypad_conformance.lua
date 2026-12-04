@@ -1,6 +1,6 @@
 -- MMIO controller conformance, not firmware UI acceptance.
 local machine = manager.machine
-assert(machine.system.name == 'noki3350')
+assert(machine.system.name == 'nhm9mcu')
 local space = machine.devices[':maincpu'].spaces.program
 local keys = {0x3e,0x1a,0x0a,0x18,0x19, 0x3e,0x0f,1,2,0x0e,
     0x3e,0x3e,6,5,4, 0x3e,0x3e,9,8,7, 0x3e,3,0x0b,0x17,0x0c}

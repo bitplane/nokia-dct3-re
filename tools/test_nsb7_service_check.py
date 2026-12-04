@@ -26,7 +26,7 @@ class ServiceCheckTests(unittest.TestCase):
         check_trace(fixture())
 
     def test_reject_wrong_profile_result_or_fault_owner(self):
-        for old, new in [('machine=nsb7hle', 'machine=noki8290'), ('flags=80', 'flags=84'),
+        for old, new in [('machine=nsb7hle', 'machine=nsb7mcu'), ('flags=80', 'flags=84'),
                          ('faults=00,00,00', 'faults=00,10,00'), ('stored=ffff', 'stored=bd42'),
                          ('pc=00248948', 'pc=00200040'), ('words=623', 'words=638')]:
             with self.subTest(old=old), self.assertRaises(ValueError):

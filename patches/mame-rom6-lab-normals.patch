@@ -1,0 +1,23 @@
+diff --git a/src/mame/mame.lst b/src/mame/mame.lst
+--- a/src/mame/mame.lst
++++ b/src/mame/mame.lst
+@@ -36212,2 +36212,3 @@
+ noki8290
++nsb7mcu
+ nsb7stage
+@@ -36241,2 +36242,3 @@
+ noki3350
++nhm9mcu
+ nhm9stage
+@@ -36245,2 +36247,3 @@
+ noki8855
++nsm4mcu
+ nsm4stage
+@@ -36276,2 +36279,3 @@
+ noki8250
++nsm3dmcu
+ noki8850
+@@ -49735,2 +49739,3 @@
+ npe3mbus
++noki5510
+ nmp5stage

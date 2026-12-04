@@ -254,7 +254,9 @@ uses the single stage-owned engine with standard SWWSR decoding.
 `verify-5110-menu`, late-input, power-lifecycle and save-state gates exercise
 it, including passive health checks. The ordinary `noki5110` is now the
 `nse1ap5` laboratory composition with the laboratory EEPROM as its default;
-`verify-5110-out-of-box` runs it with no provisioned NVRAM. The atomic comparison machines `nse1astd` and `nse1aclk` are
+`verify-5110-out-of-box` runs it with no provisioned NVRAM. The promoted ROM6 normals (8250, 3350, 5510, 8290, 8855) run the same
+way under `verify-rom6-out-of-box`; their former compositions are `nsm3dmcu`,
+`nhm9mcu`, `nsb7mcu` and `nsm4mcu`. The atomic comparison machines `nse1astd` and `nse1aclk` are
 retired with the atomic engine; `nse1plg` retains the legacy SWWSR bus
 comparison.
 The native PCM runner's `nse1obs` control adds only a passive instruction

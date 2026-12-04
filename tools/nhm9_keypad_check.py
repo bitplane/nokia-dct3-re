@@ -41,7 +41,7 @@ def main():
             raise ValueError('use a fresh run directory')
         run.mkdir(parents=True)
         result = subprocess.run([
-            str(binary), 'noki3350', '-rompath', str(root), '-noreadconfig',
+            str(binary), 'nhm9mcu', '-rompath', str(root), '-noreadconfig',
             '-video', 'none', '-sound', 'none', '-nothrottle', '-seconds_to_run', '1',
             '-log', '-autoboot_delay', '0', '-autoboot_script',
             str(Path(__file__).with_name('nhm9_keypad_conformance.lua').resolve())],

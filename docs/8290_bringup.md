@@ -1,5 +1,17 @@
 # Nokia 8290 / NSB-7 contracts
 
+## Normal machine (2026-12-04)
+
+`noki8290` is the `nsb7ap5` laboratory composition, on the acquired 8210 ROM6
+DSP with synthetic low records. Its default flash is the image the `nsb7ap5`
+gate provisions (`make rom6-lab-defaults`, pinned in
+`tools/make_rom6_lab_defaults.py`), and the lab cell starts at the 33 dBm
+ceiling those gates use. With no saved NVRAM it registers on the PCS1900 lab cell
+(`verify-rom6-out-of-box`). Its storage is the
+`nsb7_rom6_storage` build. Calls still wait on RX calibration. The former
+fail-closed composition is `nsb7mcu`; references to `noki8290` below this
+section describe that composition.
+
 ## Current boundary
 
 The qualified input is own NSB-7 v5.22 MCU/PPM-A. Product profiles have
@@ -99,7 +111,7 @@ remaining board defaults are provisional, not complete NSB-7 hardware acceptance
 ```sh
 make build
 .venv/bin/python tools/run_mame_isolated.py --mame-dir mame \
-  --run-dir tmp/nsb7-boot -- noki8290 -rompath ../roms -video none \
+  --run-dir tmp/nsb7-boot -- nsb7mcu -rompath ../roms -video none \
   -sound none -nothrottle -seconds_to_run 7 -log -verbose \
   -autoboot_delay 0 -autoboot_script ../tools/nsb7_boot_observe.lua
 .venv/bin/python tools/nsb7_boot_check.py \
@@ -359,7 +371,7 @@ the missing bit therefore belongs to report `14`, not a guessed key event.
 This identifies the report-14 dependency of the full-scale-input control,
 not a missing report in the qualified nominal-ADC profile.
 
-`tools/nsb7_keypad_conformance.lua`, on a separate fresh `noki8290` run,
+`tools/nsb7_keypad_conformance.lua`, on a separate fresh `nsb7mcu` run,
 tests 20 physical matrix contacts against all five row drives (100 scans),
 plus the Power special contact and release. It writes controller MMIO and
 is explicitly conformance evidence, not organic input delivery. Those

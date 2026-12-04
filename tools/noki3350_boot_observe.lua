@@ -1,6 +1,6 @@
 -- Passive first-run MCU/DSP boundary and catalogue relocation; no guest writes.
 local machine = manager.machine
-assert(machine.system.name == 'noki3350')
+assert(machine.system.name == 'nhm9mcu')
 local cpu = machine.devices[':maincpu']
 local memory = cpu.spaces.program
 local non_erased = 0

@@ -28,7 +28,7 @@ class InputCheckTests(unittest.TestCase):
                 check_trace(trace().replace(line, '', 1))
 
     def test_reject_wrong_profile_mask_key_and_failure(self):
-        for old, new in [('machine=nsb7hle', 'machine=noki8290'),
+        for old, new in [('machine=nsb7hle', 'machine=nsb7mcu'),
                          ('column_mask=20', 'column_mask=3f'),
                          ('key=01 observer', 'key=02 observer'),
                          ('native_suspended=1', 'native_suspended=0')]:

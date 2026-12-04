@@ -31,7 +31,7 @@ class SimTransportTests(unittest.TestCase):
 
     def test_reject_broken_wire_capture(self):
         for old, new in [('index=2 ', 'index=3 '), ('offset=37 value=3b', 'offset=37 value=00'),
-                         ('machine=nsb7hle', 'machine=noki8290')]:
+                         ('machine=nsb7hle', 'machine=nsb7mcu')]:
             with self.subTest(old=old), self.assertRaises(ValueError):
                 check_trace(trace().replace(old, new))
         with self.assertRaises(ValueError):

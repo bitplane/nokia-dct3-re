@@ -1,5 +1,15 @@
 # Nokia 3350 NHM-9 bring-up
 
+## Normal machine (2026-12-04)
+
+`noki3350` is the `nhm9ap5` laboratory composition, on the acquired 8210 ROM6
+DSP with synthetic low records. Its default flash is the image the `nhm9ap5`
+gate provisions (`make rom6-lab-defaults`, pinned in
+`tools/make_rom6_lab_defaults.py`), and the lab cell starts at the 33 dBm
+ceiling those gates use. With no saved NVRAM it registers and carries the lab TCH/F call
+(`verify-rom6-out-of-box`). The former MCU composition is `nhm9mcu`; references to `noki3350`
+below this section describe that composition.
+
 ## Current boundary
 
 `noki3350` is a fail-closed MCU research configuration, not a booting phone.
@@ -195,7 +205,7 @@ exchange. Use a new run directory:
 
 ```sh
 .venv/bin/python tools/run_mame_isolated.py --mame-dir mame --run-dir RUN -- \
-  noki3350 -rompath ../roms -video none -sound none -nothrottle \
+  nhm9mcu -rompath ../roms -video none -sound none -nothrottle \
   -seconds_to_run 12 -log -autoboot_delay 0 \
   -autoboot_script ../tools/noki3350_boot_observe.lua
 .venv/bin/python tools/noki3350_boot_check.py roms/noki3350/3350f530a.fls RUN

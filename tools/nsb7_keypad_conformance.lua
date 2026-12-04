@@ -1,6 +1,6 @@
 -- MMIO conformance fixture, not evidence of organic firmware key handling.
 local machine=manager.machine
-assert(machine.system.name=='noki8290')
+assert(machine.system.name=='nsb7mcu')
 local space=machine.devices[':maincpu'].spaces.program
 local done=false
 local saved=nil
