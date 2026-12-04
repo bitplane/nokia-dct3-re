@@ -33,6 +33,22 @@ transaction time 3.649006673 s and no completion claim. The shared fix that
 permits sustained NSB-1 execution does not establish this independent port's
 missing completion bit, nor stable long-run NSE-6 operation.
 
+`nse6r4t` now selects the port-36 control handshake and the DSP AccIF
+(FBUS) model. Routine `0x9129..0x9161` is the same accessory-serial
+configuration step as the 8210 ROM6's `97a2` (selector `801c`, port-0 bit-4
+strobe, done bit `4000`; see the AccIF table in `5510_bringup.md`). With
+both, the DSP no longer polls at `0x9140..0x9146`: sampled at 8 s it is in
+resident code at `0x408d`, and the transmit queue drains (discovery
+`1eff00d0 0003 0101e0` and `1e1400f4 0001 03` at 0.39 s). Without them the
+same storage and inputs still poll the loop. Latency and the physical block
+remain declared, not measured.
+
+The current `nse6r4t` frames are blank with or without this change, and with
+the pre-AccIF DSP device. The LCD RAM does hold text, but in banks 5..8,
+outside the 84x48 (six-bank) geometry the screen shows. This display
+geometry is a separate open item; the CONTACT SERVICE and security-editor
+frames described here predate it.
+
 The trigger is an organic type-`0x4c` packet (`0x044c`, payload
 `0080,0104`) consumed at 3.649007 seconds. Resident dispatch `0x3bcd`
 calls `0x9232` (saved return `0x3bcf`); that routine clears control-word

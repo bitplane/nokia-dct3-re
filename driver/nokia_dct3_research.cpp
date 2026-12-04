@@ -2726,6 +2726,10 @@ void nokia_dct3_state::nse6r4t(machine_config &config)
 	// continuation enters that bank. The fitted mask identity remains unknown.
 	m_dsp_c54x->set_overlay_end(0x3000);
 	m_dsp_c54x->tone_update_cb().set(FUNC(nokia_dct3_state::dsp_tone_update_w));
+	// Resident 9129..9161 is the AccIF configuration handshake the 8210
+	// ROM6 also uses: 801c selector, port-0 bit-4 strobe, done bit 4000.
+	m_dsp_c54x->set_port36_handshake(true);
+	attach_accif_logger();
 }
 
 void nokia_dct3_state::nse5r4t(machine_config &config)
