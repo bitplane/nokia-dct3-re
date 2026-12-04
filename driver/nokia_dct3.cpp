@@ -2971,6 +2971,22 @@ ROM_START( noki3330 )
 	ROM_LOAD("3330 virgin eeprom 005f0000.fls", 0x3f0000, 0x010000, CRC(23459c10) SHA1(68481effb39d90a1639e8f261009c66e97d3e668))
 ROM_END
 
+ROM_START( nhm6n6 )
+	ROM_REGION16_BE(0x10000, "boot_rom", ROMREGION_ERASEFF)
+	ROM_LOAD("nhm6_rom6_boot.bin", 0, 0x10000, NO_DUMP)
+	ROM_REGION16_BE(0x40000, "dsp_program", ROMREGION_ERASEFF)
+	ROM_LOAD("nsm3_rom6_program.be16", 0, 0x20000,
+		CRC(f90ba19a) SHA1(d6b1f40eaa4b2c8a9f7adcb6cb5864d9cc1354fc))
+	ROM_LOAD("nsm3_rom6_program_page1.be16", 0x20000, 0x20000,
+		CRC(2770e68f) SHA1(51178fc69b3662a8a05291149832f04a1a2c6032))
+	ROM_REGION16_BE(0x20000, "dsp_data", ROMREGION_ERASE00)
+	ROM_LOAD("nsm3_rom6_data.be16", 0, 0x20000,
+		CRC(bdb0b876) SHA1(845133638256ed1f07e014437fdee3ececc4508f))
+	ROM_REGION16_BE(0x400000, "flash", ROMREGION_ERASEFF)
+	ROM_LOAD("3330f450e.fls", 0x000000, 0x350000, CRC(9710f695) SHA1(7e88caa4963c57ebbd4d919023e38103ff8b528a))
+	ROM_LOAD("3330 virgin eeprom 005f0000.fls", 0x3f0000, 0x010000, CRC(23459c10) SHA1(68481effb39d90a1639e8f261009c66e97d3e668))
+ROM_END
+
 ROM_START( noki3350 )
 	// No fitted NHM-9 mask is acquired; sibling dumps are not a substitute.
 	ROM_REGION16_BE(0x10000, "boot_rom", ROMREGION_ERASEFF)
@@ -3369,6 +3385,7 @@ ROM_END
 #define rom_nsm3dap5 rom_nsm3dn6
 #define rom_nhm9ap5 rom_nhm9n6
 #define rom_nhm5ap5 rom_nhm5n6
+#define rom_nhm6ap5 rom_nhm6n6
 #define rom_nmp5ap5 rom_nmp5n6
 
 ROM_START( noki8290 )
@@ -3610,6 +3627,8 @@ SYST( 2000, nsb6hle, noki8890, 0, nsb6hle, noki8890, nokia_dct3_state, empty_ini
 SYST( 2000, nsb6r6, noki8890, 0, nsb6r6, noki8890, nokia_dct3_state, empty_init, "Nokia", "8890 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2000, nsb6ap5, noki8890, 0, nsb6ap5, nsb6_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Nokia", "8890 acquired ROM6 raw AGCH candidate", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, noki3330, 0,      0,      noki3330, noki3310, nokia_dct3_state, empty_init, "Nokia", "Nokia 3330", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 2001, nhm6n6, noki3330, 0, nhm6n6, noki3310, nokia_dct3_state, empty_init, "Nokia", "3330 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 2001, nhm6ap5, noki3330, 0, nhm6ap5, nhm5_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Nokia", "3330 acquired ROM6 raw AGCH candidate", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, noki3350, 0,      0,      noki3350, noki3350, nokia_dct3_state, empty_init, "Nokia", "3350 MCU research fixture (no DSP completion)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, nhm9stage, noki3350, 0, nhm9stage, noki3350, nokia_dct3_state, empty_init, "Nokia", "3350 own uploaded DSP research fixture", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, nhm9n6, noki3350, 0, nhm9n6, noki3350, nokia_dct3_state, empty_init, "Nokia", "3350 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )

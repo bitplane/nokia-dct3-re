@@ -104,6 +104,19 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         frames={
         'idle.png': '75afe3765ded98bcd1d84e40007127bf4ba2ce4d72964e974a9e97314b40bcd3',
         'ringing.png': '192bcfd254b3042d6517f267c577f0b86a28db937bc0eb082c6d44a305a6b928'}),
+    # The 3330's own journal asks for the clock after the code: 12:00, then
+    # 01.01.2003; idle follows at about 42 s, so the page waits until 48.
+    'nhm6': dict(name='3330', page=48, code=True, code_ok=16, send='Menu', end='Menu', sip_delay=27,
+        # Messages, Write messages; the T9 editor starts lower case, so # first.
+        write=['Menu', 'Scroll Down', 'Menu', 'Menu', 'Keypad #', 'Keypad 2', 'Menu', 'Menu'],
+        sms_incoming_frames={'sms_read_2.png':
+                    '0035a18b0387de3369612f67d781b97ed4119f0da38c049f737ed880115a42d2'},
+        sms_outgoing_frames={'sms_sent.png':
+                    '24a37b8bddc4a462c5efd64f1337c9744bdc16f0c7d98ddf720ffa4d8b81b44c'},
+        setup=[(23, 'Keypad 1'), (23.5, 'Keypad 2'), (24, 'Keypad 0'), (24.5, 'Keypad 0'), (26.5, 'Menu'), (31.0, 'Keypad 0'), (31.5, 'Keypad 1'), (32.0, 'Keypad 0'), (32.5, 'Keypad 1'), (33.0, 'Keypad 2'), (33.5, 'Keypad 0'), (34.0, 'Keypad 0'), (34.5, 'Keypad 3'), (37, 'Menu')],
+        frames={
+        'idle.png': '538c3b06515263aafb16c097c36a11cb18251e6516906a3133d78bc2ddfccb87',
+        'ringing.png': '239c621371242d8175bdcb62d583da68962bf88e2dc60e920ab098edd6e71a52'}),
     'nsb6': dict(name='8890', page=44, code=True, dismiss='Names / C', send='Call / Send',
         sms_incoming_frames={'sms_read_2.png':
                     '2e2f140c3d6784a75a5c2488c202ddbd4fcb4980f28e618ce7b3610f150b7dde'},
@@ -152,6 +165,9 @@ def schedule(model, scenario):
     if model['code']:
         keys = ['Keypad 1', 'Keypad 2', 'Keypad 3', 'Keypad 4', 'Keypad 5', model.get('softkey', 'Menu')]
         events += [(12 + 0.5 * n, key, 0.15) for n, key in enumerate(keys)]
+        if 'code_ok' in model:  # the editor ignores an OK too soon after the last digit
+            events[-1] = (model['code_ok'], events[-1][1], 0.15)
+    events += [(at, key, 0.15) for at, key in model.get('setup', ())]
     if model.get('dismiss'):
         events += [(28, model['dismiss'], 0.15)]
     if scenario == 'sip-outgoing':
@@ -287,7 +303,8 @@ def main():
             try:
                 asyncio.run(run_sip_call(command, run, root=ROOT, pjsua=args.pjsua, pjsua2=args.pjsua2,
                                          http_port=args.http_port, sip_port=args.sip_port, outgoing=outgoing,
-                                         talk=6, handset_env=environment, handset_timeout=300))
+                                         talk=6, handset_env=environment, handset_timeout=300,
+                                         call_delay=model.get('sip_delay', 0)))
             except (RuntimeError, asyncio.TimeoutError) as error:
                 raise ValueError(f'SIP call: {error!r}') from error
         else:

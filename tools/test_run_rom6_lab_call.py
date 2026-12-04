@@ -134,6 +134,14 @@ class CallTest(unittest.TestCase):
         cache, rows, _ = replay(bytes(sector), 0x40, sector_size=0x100, version=3, check_bit8=True)
         self.assertEqual(cache[0x10:0x1c], bytes(range(12)))
 
+    def test_3330_waits_before_ok_and_sets_the_clock(self):
+        events, _ = schedule(MODELS['nhm6'], 'lab')
+        timed = [(at, name) for at, name, _ in events]
+        self.assertEqual(timed[5], (16, 'Menu'))  # OK two seconds after the last digit
+        self.assertIn((26.5, 'Menu'), timed)  # Time 12:00
+        self.assertIn((37, 'Menu'), timed)  # Date 01.01.2003
+        self.assertIn((48, 'Laboratory BTS page'), timed)
+
 
 if __name__ == '__main__':
     unittest.main()

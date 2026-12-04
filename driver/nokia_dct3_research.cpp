@@ -235,6 +235,12 @@ void dct3_rf_adc_fixture_state::nsm3dap5(machine_config &config)
 	configure_rom6_lab_bts(config);
 }
 
+void dct3_rf_adc_fixture_state::nhm6ap5(machine_config &config)
+{
+	nhm6n6(config);
+	configure_rom6_lab_bts(config);
+}
+
 void dct3_rf_adc_fixture_state::nhm5ap5(machine_config &config)
 {
 	nhm5n6(config);
@@ -2039,6 +2045,19 @@ void nokia_dct3_state::nhm9n6(machine_config &config)
 	nokia_product_config native = m_product;
 	// The combined NHM-2/5/6/9 manual covers the 3350; with the generic
 	// values the screen stays blank, as on the 3310/3330. Nominal tuple only.
+	native.ccont_board = ADC_STANDARD;
+	native.simi_controller = true;
+	native.synthetic_sim_card = true;
+	apply_product_config(native);
+	attach_acquired_rom6(config);
+}
+
+// The 3330 v4.50E own uploads on the acquired 8210 ROM6, with its own
+// virgin journal sector. Compatibility trial; the NHM-6 mask is not acquired.
+void nokia_dct3_state::nhm6n6(machine_config &config)
+{
+	noki3330(config);
+	nokia_product_config native = m_product;
 	native.ccont_board = ADC_STANDARD;
 	native.simi_controller = true;
 	native.synthetic_sim_card = true;

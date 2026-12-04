@@ -66,6 +66,11 @@ PRODUCTS = {
     'nhm5': Product('noki3310/3310f639e.fls', 'd5da65f417595200314eb0115bf46ca1fbf53128',
                     'noki3310/3310 v2 pmm.bin', '6bfb76a2055617e16016bf1b86efa621859efef6',
                     0x1d0000, 0x10000, 0x10000, 3, 0x4800, check_bit8=True),
+    # The 3330 (NHM-6) v4.50E with its own virgin journal sector: version 3,
+    # base 3800, 12345 in clear at 0110, as on the 3350.
+    'nhm6': Product('noki3330/3330f450e.fls', '7e88caa4963c57ebbd4d919023e38103ff8b528a',
+                    'noki3330/3330 virgin eeprom 005f0000.fls', '68481effb39d90a1639e8f261009c66e97d3e668',
+                    0x3f0000, 0, 0x10000, 3, 0x3800),
     'nsb6': Product('noki8890/8890_12.20_ppmc.fls', 'a214a0d69760ecd8eeca0b9d82f95c94bdfe70ed',
                     'noki8890/8890 virgin eeprom 003d0000.fls', 'cc0924cfd4c0ce796fca157c640fc3183c2b5f2c',
                     0x1d0000, 0, 0x10000, 50, 0x8000),

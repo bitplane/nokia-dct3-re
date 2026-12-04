@@ -166,6 +166,31 @@ verify-3310-lab-call`, `-lab-state`, `-lab-sip-call`,
 read and sent frames pinned. This is a compatibility composition; the NHM-5
 mask is not acquired.
 
+## 3330 (NHM-6) compatibility trial
+
+`nhm6n6` runs the 3330 v4.50E own uploads on the acquired 8210 ROM6 with
+the product's own virgin journal sector (`3330 virgin eeprom 005f0000.fls`
+at `3f0000`), `ADC_STANDARD`, the SIMI controller and the synthetic SIM. It
+boots with no unacquired DSP program reads to `Security code:` (English).
+The journal has the 3350's layout: version 3, base record `3800`, valid
+`011c` sum and `12345` in clear at `0110`.
+
+`nhm6ap5` adds the laboratory cell; `make_rom6_record_profile` product
+`nhm6` replaces the low records with the synthetic ones. Two start-up
+details are product contracts in the `nhm6` model:
+
+- The code editor ignores an OK that follows the last digit by 0.5 s; OK
+  at 16 s (two seconds after the fifth digit) gives `Code accepted`.
+- The journal then shows its greeting and asks for the clock: `Time:`
+  (12:00, OK at 26.5 s) and `Date:` (01.01.2003, OK at 37 s). Idle on
+  `DCT3 LAB` follows at about 42 s, so the page is at 48 s.
+
+The Navi key answers and hangs up. The SMS editor is T9 lower case, so
+`#` precedes 2 for `A`. `make verify-3330-lab-call`, `-lab-state`,
+`-lab-sip-call`, `-lab-sip-outgoing-call` and `-lab-sms` cover it, with the
+idle, ringing, read and sent frames pinned. The NHM-6 mask is not acquired;
+the journal sector's provenance is the acquired virgin image.
+
 ## Reviewed external leads
 
 Reference snapshot: `djr-747/nokia-dct3-emu` commit

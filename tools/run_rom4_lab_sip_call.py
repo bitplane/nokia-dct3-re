@@ -62,7 +62,7 @@ async def run(args, root, run_dir):
 
 
 async def run_sip_call(cmd, run_dir, *, root, pjsua, pjsua2, http_port, sip_port, outgoing, talk,
-                       handset_env=None, handset_timeout=120):
+                       handset_env=None, handset_timeout=120, call_delay=0):
     """Run a throttled handset, the SIP bridge and a PJSUA remote party in run_dir.
 
     The remote calls the handset, which answers, and hangs up talk wall-clock
@@ -93,6 +93,10 @@ async def run_sip_call(cmd, run_dir, *, root, pjsua, pjsua2, http_port, sip_port
                 await asyncio.sleep(0.05)
             else:
                 raise RuntimeError('the handset never registered with the bridge')
+            # A product whose start-up keys follow registration (the 3330's
+            # clock prompts) is called once those are done; the throttled
+            # handset runs at about wall-clock speed.
+            await asyncio.sleep(call_delay)
             remote = await asyncio.create_subprocess_exec(
                 str(Path(pjsua).resolve()), '--null-audio', '--no-tcp', '--no-vad', '--clock-rate=8000',
                 '--bound-addr=127.0.0.1', '--ip-addr=127.0.0.1', f'--local-port={sip_port}',
