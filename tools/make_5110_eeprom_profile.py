@@ -191,8 +191,16 @@ NSB3_FLASH_CRC = bytes.fromhex("62b7899b")
 NSB3_LOCK_SLOTS = 9
 
 
-def provision_nsb3_records(image: bytearray) -> None:
+# Flash checksum the 5190 (NSB-1 v6.71 PPM A) MCU sends as DSP security
+# message 13, decoded from the native ROM4 reply (34 0e 00 82 ...).
+NSB1_FLASH_CRC = bytes.fromhex("5dff8fde")
+
+
+def provision_nsb3_records(image: bytearray, flash_crc: bytes = NSB3_FLASH_CRC) -> None:
     """Write the DSP security records in the 6190 (NSB-3) layout.
+
+    The 5190 (NSB-1) keeps the same block sum at 0x11C, with its own flash
+    checksum.
 
     The 6190 keeps the 5110's IMEI record (0x00), identity (0x0C), flash
     record (0x14) and SIM-lock record (0x20), plus nine further 24-byte lock
@@ -201,7 +209,7 @@ def provision_nsb3_records(image: bytearray) -> None:
     security-block sum over 0x000..0x11B is stored big-endian at 0x11C.
     """
     low = bytearray(0x38)
-    provision_low_records(low, NSB3_FLASH_CRC)
+    provision_low_records(low, flash_crc)
     _, cobba, _ = decode_msid(MSID)
     image[0x00:0x0C] = low[0x00:0x0C]
     image[0x0C:0x14] = bytes.fromhex(IMEI14 + "ff")

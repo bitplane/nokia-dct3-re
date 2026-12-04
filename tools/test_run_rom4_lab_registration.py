@@ -23,6 +23,19 @@ class SiblingCallInputTest(unittest.TestCase):
         self.assertEqual(SIBLING_ANSWER_END['nsk3ap5'], ('send', 'end'))
         self.assertEqual(SIBLING_ANSWER_END['nsb3ap5'], ('send', 'end'))
         self.assertEqual(SIBLING_ANSWER_END['nsk1ap5'], ('menu', 'menu'))
+        self.assertEqual(SIBLING_ANSWER_END['nsb1ap5'], ('menu', 'menu'))  # 5110 Navi matrix
+
+    def test_5190_records_use_the_6190_layout_with_its_own_flash_checksum(self):
+        from tools.dct3_msid_codec import decode_msid
+        from tools.make_5110_eeprom_profile import NSB1_FLASH_CRC, provision_nsb3_records
+        # The native ROM4 reply to the 5190's command 13 carries its checksum.
+        self.assertEqual(bytes(decode_msid(bytes.fromhex('8255931f82b05010473e3e8729'))[:4]), NSB1_FLASH_CRC)
+        image = bytearray(b'\xff' * 0x2000)
+        provision_nsb3_records(image, NSB1_FLASH_CRC)
+        self.assertEqual(image[0x11c:0x120], (sum(image[:0x11c]) & 0xffff).to_bytes(4, 'big'))
+        other = bytearray(b'\xff' * 0x2000)
+        provision_nsb3_records(other)
+        self.assertNotEqual(image[0x14:0x20], other[0x14:0x20])  # the flash record differs
 
     def test_5110i_enters_the_code_and_answers_with_navi(self):
         self.assertEqual(PHONE_CODE_ANSWER_END['nse2ap5'], ('menu', 'menu'))

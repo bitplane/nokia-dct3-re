@@ -1709,7 +1709,8 @@ The accepted comparison performs all 63 main-loop ownership handoffs,
 then the MCU's final-result poll at `28fa96` observes shared `10002`
 change from `ffff` to `0004` through native execution. It subsequently
 releases its own 580-word loader (`fd00/ff80/0244/0500/0078/0000`), and
-executes native loader/resident code observed at `0d8f` and `8d98`.
+executes native loader/resident code observed at `0d8d` and `8d97` (the C54x trace now reports the
+instruction address; earlier cores reported `0d8f`/`8d98`).
 By 0.5 seconds success byte `10ad2d` is 1, saved version `10ad36` is 4,
 and the handoff count is 63; these remain observed through five seconds.
 Source executable flash is unchanged and EEPROM persists at 8 KiB.
@@ -1730,6 +1731,32 @@ executable identity. `--verbose` optionally records the larger native opcode
 inventory. Shorter runs record evidence without claiming the six-second
 acceptance boundary. The normal `noki5190` silent-MCU gate remains independent
 and unchanged in behavior.
+
+### Laboratory registration and call (`nsb1ap5`)
+
+`nsb1ap5` adds the NSE-1 laboratory cell on PCS1900 carrier 600 to
+`nsb1r4t` (`configure_nse1_lab_bts`), as `nsb3ap5` does for the 6190. The
+gate rebuilds its fixture from a 6-second erased `nsb1_rom4_compare.py`
+capture: the security/calibration sums, inserted lab card and retry reset
+from `prepare(..., insert_sim=True, initialized_retry=True)`, then the DSP
+security records.
+
+The records use the 6190 layout (block sum `000..11b` at `11c`, which
+`checksum_control` already uses) with the 5190's own flash checksum
+`5dff8fde`. That value is the first word of the native ROM4 reply to
+command `13` (`34 0e 00 82 55931f82b05010473e3e8729`, decoded with
+`dct3_msid_codec`); the same decode of the 5130's reply gives its known
+`e688a8f2`. As for the other siblings, these are the 5110 profile's records
+on the substituted mask, not NSB-1 factory records.
+
+The 5190 uploads twice at boot (version 3 refused, version 4 accepted), so
+its gates expect five DSP reset-line events, as for the 6190. The input
+exerciser drives it with the 5110 Navi matrix and early serial LCD, as for
+the 5130. `make verify-5190-lab-registration` completes Location Updating
+and runs 70 s without a restart. `make verify-5190-lab-call` enters
+`12345`, answers the page with Navi, carries both tones on TCH/F timeslot 1
+and ends with Navi: `Code accepted`, the `TFR`/End frame, then camped `CCCH`
+idle. The boot screen briefly reads `Headset`, as on the 5110i.
 
 ### LCD transport and pixel self-test
 

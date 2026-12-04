@@ -144,8 +144,8 @@ def check_trace(trace, program3, program4, returncode):
     states = re.findall(r'nsb1_dsp_state: t=([0-9.]+) .*?init_success=01 saved_version=0004 handoffs=63 releases=3 observer_writes=0', trace)
     if len(states) != 4 or any(abs(float(actual) - wanted) > 0.02 for actual, wanted in zip(states, (0.5, 1, 2, 5))):
         raise ValueError('missing completed 63-handoff native continuation observations')
-    for marker in ('rom4_port_write: port=02 data=ffff pc=0d8f',
-                   'rom4_port_write: port=36 data=0080 pc=8d98'):
+    for marker in ('rom4_port_write: port=02 data=ffff pc=0d8d',
+                   'rom4_port_write: port=36 data=0080 pc=8d97'):
         if marker not in trace:
             raise ValueError('missing native loader/resident execution evidence')
 

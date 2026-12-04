@@ -154,6 +154,13 @@ void dct3_rf_adc_fixture_state::nsk3ap5(machine_config &config)
 	configure_nse1_lab_bts(config, lab_band::dcs1800);
 }
 
+// The 5190 (NSB-1) is a PCS1900 handset like the 6190.
+void dct3_rf_adc_fixture_state::nsb1ap5(machine_config &config)
+{
+	nsb1r4t(config);
+	configure_nse1_lab_bts(config, lab_band::pcs1900);
+}
+
 void dct3_rf_adc_fixture_state::nsb3ap5(machine_config &config)
 {
 	nsb3r4t(config);

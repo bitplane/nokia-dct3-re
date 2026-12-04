@@ -1401,7 +1401,9 @@ uses the 6130 layout with its own flash checksum `e688a8f2`, and
 registers the same way (`make verify-5130-lab-registration`). Its fixture is
 a 6-second erased capture that keys the published record pair, then the
 security checksum, nominal ADC2, inserted card and retry reset from
-`tools/nsk1_rom4_compare.py`. As on the 5110i, these are the 5110 profile's records on the
+`tools/nsk1_rom4_compare.py`. The 5190 (`nsb1ap5`) uses the 6190 layout with
+its own flash checksum `5dff8fde` and passes the same registration and
+call gates (`make verify-5190-lab-registration`, `-lab-call`). As on the 5110i, these are the 5110 profile's records on the
 substituted mask, not the products' own factory records or fitted DSP.
 
 Calls on the siblings (2026-12-01). All three power up to their phone

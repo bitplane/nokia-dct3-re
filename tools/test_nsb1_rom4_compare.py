@@ -102,8 +102,8 @@ class NativeCompareTest(unittest.TestCase):
             lines.append(f'nsb1_dsp_state: t={time:.9f} words=0a051eff00d00003 '
                          'flags=04ec/1074 released=1 init_success=01 saved_version=0004 '
                          'handoffs=63 releases=3 observer_writes=0')
-        lines += ['rom4_port_write: port=02 data=ffff pc=0d8f',
-                  'rom4_port_write: port=36 data=0080 pc=8d98']
+        lines += ['rom4_port_write: port=02 data=ffff pc=0d8d',
+                  'rom4_port_write: port=36 data=0080 pc=8d97']
         return '\n'.join(lines)
 
     def test_native_continuation(self):
@@ -123,7 +123,7 @@ class NativeCompareTest(unittest.TestCase):
 
     def test_native_execution_required(self):
         with self.assertRaisesRegex(ValueError, 'execution'):
-            check_trace(self.trace().replace('pc=8d98', 'pc=8d99'), self.program3, self.program4, 0)
+            check_trace(self.trace().replace('pc=8d97', 'pc=8d99'), self.program3, self.program4, 0)
 
     def test_final_publication_required(self):
         with self.assertRaisesRegex(ValueError, 'final-result'):

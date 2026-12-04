@@ -11,7 +11,8 @@ import tempfile
 
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.make_5110_eeprom_profile import NSK1_FLASH_CRC, build_profile, provision_nsb3_records, provision_nsk3_records
+from tools.make_5110_eeprom_profile import (NSB1_FLASH_CRC, NSK1_FLASH_CRC, build_profile, provision_nsb3_records,
+                                            provision_nsk3_records)
 from tools.make_nsk3_record_profile import build as build_nsk3_records
 from tools.nsk3_nominal_input import config as nsk3_config
 from tools.process_runner import run_emulator
@@ -19,6 +20,7 @@ from tools.lab_host_call_client import HostCallClient
 from tools.rom4_lab_registration_check import (NSB3_BOOT_RESET_LINES, NSE1_LCD_SHA256, check, check_host_call, check_incoming_call,
                                               check_lcd, check_lcd_sequence, check_roundtrip, check_traffic_call)
 from tools.nsb3_nominal_input import prepare as prepare_nsb3
+from tools.nsb1_rom4_compare import prepare as prepare_nsb1
 from tools.nsk1_rom4_compare import prepare as prepare_nsk1
 from tools.run_nse2_native import prepare_native
 
@@ -41,7 +43,8 @@ CALL_LCD_SHA256 = 'd74c752eb952af734ca6ab0243080daf1bc1a86b370d852da7205e3c61131
 # refuses incoming calls. From 14 s they enter the default code 12345 and OK;
 # Answer and End then fall at the 5110's 23 s and 27.22 s. The 6190 answers
 # and the 6130 answer and end with their own Send/End keys, the 5130 with Navi.
-SIBLING_ANSWER_END = {'nsk1ap5': ('menu', 'menu'), 'nsk3ap5': ('send', 'end'), 'nsb3ap5': ('send', 'end')}
+SIBLING_ANSWER_END = {'nsk1ap5': ('menu', 'menu'), 'nsk3ap5': ('send', 'end'), 'nsb3ap5': ('send', 'end'),
+                      'nsb1ap5': ('menu', 'menu')}
 # The 5110i also starts at Security code and answers with Navi; it has both
 # the SDCCH and the traffic-channel call.
 PHONE_CODE_ANSWER_END = {**SIBLING_ANSWER_END, 'nse2ap5': ('menu', 'menu')}
@@ -54,7 +57,9 @@ SIBLING_CALL_LCD_SHA256 = {
     'nsk3ap5': ('4b51675b8d2ff6cf2c24dd3eb532a59def46893e9083599f73db4076b97e3cdf',
                 '45508d937476fe7cf165e997c1c6af1bbb3e780453e3a65d3cdabf44fbb03373'),
     'nsb3ap5': ('9bb873b7b0df3d5153562e8ea2590bce75c5ffbf063ed77ca5599988a2cba768',
-                '2d7d03ab4bbe8859adf926d4d1e90937e75289325eba505276bfc39b4c38328d')}
+                '2d7d03ab4bbe8859adf926d4d1e90937e75289325eba505276bfc39b4c38328d'),
+    'nsb1ap5': ('51316f361a0f60e993680314b2c78cb8cda9f944030a1e31eb39689bf0a171a3',
+                '63845c10057f9666481bc3b54c7f627fa9502533b9eee41f1c202750eaa15dc0')}
 # The 5110i: Code accepted, '5551234 calling', 'Call 1', then its camped idle.
 NSE2_CALL_LCD_SHA256 = ('61616d47cf3dddee6d0b0abfbe03f8b11392049fdf695e218f379ccfe90d280e',
                         '422dc0f7e8ac3d990456c465e11266ca8122e25f6af992233a29e4dc1c8e7a54',
@@ -190,6 +195,36 @@ def prepare_nsk1ap5(root, run, mame):
             '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
 
 
+def prepare_nsb1ap5(root, run, mame):
+    """The 5190 on its own PCS 1900 cell, from its documented nominal fixture.
+
+    A 6-second erased nsb1r4t comparison supplies the own EEPROM; the NSB-1
+    tool adds its security/calibration sums, the inserted lab card and the
+    retry reset; the DSP security records are then provisioned (6190 layout,
+    the 5190's own flash checksum).
+    """
+    capture = run / 'capture'
+    run.mkdir()
+    with open(run / 'capture.log', 'wb') as output:
+        if run_emulator([sys.executable, str(root / 'tools/nsb1_rom4_compare.py'), str(mame), str(root / 'roms'),
+                         str(capture), '--seconds', '6'], run, output, timeout=600):
+            raise ValueError('erased nsb1r4t capture failed')
+    fixture = run / 'fixture'
+    inputs = prepare_nsb1(root / 'roms', fixture, capture, insert_sim=True, initialized_retry=True)
+    eeprom = bytearray((fixture / 'nvram/nsb1r4t/eeprom').read_bytes())
+    provision_nsb3_records(eeprom, NSB1_FLASH_CRC)
+    roms = run / 'roms/nsb1ap5'
+    roms.mkdir(parents=True)
+    for name in (inputs / 'nsb1r4t').iterdir():
+        shutil.copyfile(name, roms / name.name)
+    (run / 'nvram/nsb1ap5').mkdir(parents=True)
+    (run / 'nvram/nsb1ap5/eeprom').write_bytes(eeprom)
+    (run / 'cfg').mkdir()
+    (run / 'cfg/nsb1ap5.cfg').write_text((fixture / 'cfg/nsb1r4t.cfg').read_text().replace('"nsb1r4t"', '"nsb1ap5"'))
+    return [str(mame), 'nsb1ap5', '-bios', '671a', '-rompath', str(run / 'roms'), '-nvram_directory',
+            str(run / 'nvram'), '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
+
+
 def add_lab_call(run, machine, traffic):
     """Add the lab call options beside the prepared configuration's own inputs."""
     (run / 'snap').mkdir(exist_ok=True)
@@ -205,7 +240,8 @@ def add_lab_call(run, machine, traffic):
 
 def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None, http_port=None, outgoing=False,
             degraded=False):
-    siblings = {'nsb3ap5': prepare_nsb3ap5, 'nsk3ap5': prepare_nsk3ap5, 'nsk1ap5': prepare_nsk1ap5}
+    siblings = {'nsb3ap5': prepare_nsb3ap5, 'nsk3ap5': prepare_nsk3ap5, 'nsk1ap5': prepare_nsk1ap5,
+                'nsb1ap5': prepare_nsb1ap5}
     if machine in siblings:
         cmd = siblings[machine](root, run, mame)
         if not call:
@@ -285,7 +321,7 @@ def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('machine', choices=('nse1ap5', 'nse2ap5', 'nsk1ap5', 'nsk3ap5', 'nsb3ap5'))
+    parser.add_argument('machine', choices=('nse1ap5', 'nse2ap5', 'nsk1ap5', 'nsk3ap5', 'nsb3ap5', 'nsb1ap5'))
     parser.add_argument('--mame', type=Path)
     parser.add_argument('--incoming-call', action='store_true',
                         help='page after registration, answer, then end the call (nse1ap5, nse2ap5)')
@@ -331,7 +367,8 @@ def main():
         if status:
             raise ValueError(f'emulator exited {status}')
         text = (run / 'error.log').read_text(errors='replace')
-        reset_lines = NSB3_BOOT_RESET_LINES if args.machine == 'nsb3ap5' else 3
+        # The 5190 also uploads twice at boot (version 3 refused, version 4 accepted).
+        reset_lines = NSB3_BOOT_RESET_LINES if args.machine in ('nsb3ap5', 'nsb1ap5') else 3
         if client is not None:
             client.join(10)
             (run / 'host_call.json').write_text(json.dumps(client.result(), indent=2) + '\n')

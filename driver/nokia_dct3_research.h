@@ -73,6 +73,7 @@ public:
 	void nse1ap5(machine_config &config);
 	void nse2ap5(machine_config &config);
 	void nsk1ap5(machine_config &config);
+	void nsb1ap5(machine_config &config);
 	void nsk3ap5(machine_config &config);
 	void nsb3ap5(machine_config &config);
 	void npe3cp9(machine_config &config);
