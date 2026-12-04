@@ -170,8 +170,12 @@ each one unblocks.
 2. **Reason-68 resets without a cell.** At about 94 s on the 6130
    (`2ab64a`, `6130_bringup.md:890`), 5130 (counter `10bf8a`) and 6190; at
    about 32 s on the 5110i (timer `dd`), 6210 and 8850 `*r6`; 8810 event D6
-   at 31.97 s (`8810_bringup.md:384`). A real handset idles without a network,
-   so the supervision needs a legitimate producer.
+   at 31.97 s (`8810_bringup.md:384`). Cause found (2026-12-04): the native
+   machines keep the backend's internal frame interrupt, which delivers no MFI
+   captures. The receive path alone, with silent air and no cell, removes the
+   reset on all six tested (5110i also needs MAD2 sleep-wake;
+   [no-cell supervision](rom4_rf_control.md#no-cell-supervision-resets)).
+   Moving the `*r4t`/`*r6` machines onto it is part of item 1's decision.
 3. **Try the 8210 ROM6 on products that stop at a ROM6 address.** Done for
    the 8250 (2026-12-03: `nsm3dn6`/`nsm3dap5` boot and carry lab calls, SIP
    and SMS). Done for the 5510 (`nmp5n6`/`nmp5ap5`): with the Twister donor journal,
