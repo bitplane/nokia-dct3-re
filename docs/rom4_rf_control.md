@@ -385,7 +385,7 @@ the per-case command and generated storage identity in `invocation.json`.
 ### Frontend observation boundary
 
 The RF runner accepts three live compositions, all on the single stage-owned
-engine: `noki5110` and `nse1pipe` (standard SWWSR) and `nse1plg` (legacy
+engine: `nse1nc` (the former ordinary `noki5110`) and `nse1pipe` (standard SWWSR) and `nse1plg` (legacy
 SWWSR). The parser still recognizes archived `nse1astd` (atomic/standard)
 captures, but that machine and the atomic engine are retired, and the
 `noki5110` atomic/legacy results below predate the change. Each has isolated own
@@ -773,7 +773,8 @@ merely because both windows are frame-paced.
 
 ## NSE-1 laboratory receive transport
 
-The production `noki5110` composition raises INT0 only from compare timers,
+The no-cell composition (`nse1nc`; until 2026-12-04 the ordinary
+`noki5110`, which is now the `nse1ap5` lab composition) raises INT0 only from compare timers,
 roughly 2.4 times per TDMA frame. A passive census
 (`tools/c54x_rom4_rf_cadence_observe.lua`, 60 s, fresh profile) shows every
 INT0 drains exactly 32 port-`27` words within 3–6 µs in every `00ac` mode.

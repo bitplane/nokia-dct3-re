@@ -58,13 +58,13 @@ def bench_handset(root, binary, output, env, repeats):
     for repeat in range(repeats):
         directory = output / f'handset-{repeat}'
         directory.mkdir()
-        nvram = directory / 'nvram/noki5110/eeprom'
+        nvram = directory / 'nvram/nse1nc/eeprom'
         nvram.parent.mkdir(parents=True)
         subprocess.run([sys.executable, str(root / 'tools/make_5110_eeprom_profile.py'),
                         '--eeprom', str(root / 'roms/noki5110/nse-1.bin'),
                         '--flash', str(root / 'roms/noki5110/5110f530.fls'), '--output', str(nvram)], check=True,
                        capture_output=True, text=True)
-        command = [str(binary), 'noki5110', '-rompath', str(root / 'mame/roms'),
+        command = [str(binary), 'nse1nc', '-rompath', str(root / 'mame/roms'),
                    '-nvram_directory', str(directory / 'nvram'), '-video', 'none', '-sound', 'none',
                    '-nothrottle', '-noreadconfig', '-joystickprovider', 'none', '-midiprovider', 'none',
                    '-log', '-seconds_to_run', '30']

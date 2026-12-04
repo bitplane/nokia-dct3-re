@@ -23,7 +23,7 @@ class RepeatTests(unittest.TestCase):
 
     def test_machine_profiles_keep_frontend_and_bus_dialect_distinct(self):
         for machine, frontend, bus in (
-            ('noki5110', 'staged', 'standard'), ('nse1astd', 'atomic', 'standard'),
+            ('nse1nc', 'staged', 'standard'), ('nse1astd', 'atomic', 'standard'),
             ('nse1plg', 'staged', 'legacy'), ('nse1pipe', 'staged', 'standard')):
             with self.subTest(machine=machine):
                 self.assertEqual(machine_profile(machine), dict(machine=machine,

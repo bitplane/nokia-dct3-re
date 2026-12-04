@@ -2768,6 +2768,32 @@ ROM_START( noki5110 )
 	ROM_LOAD("5110f530.fls", 0x000000, 0x100000,
 			CRC(2200580f) SHA1(5aa0692c57bb726187c6686dff5789b928f8a26a))
 
+	// Laboratory default 24C16: the NokiX NSE-1 virgin repair image with
+	// the synthetic DSP security, factory-identity and tuning records of
+	// tools/make_5110_eeprom_profile.py (built by `make roms`), so the
+	// machine registers on its laboratory cell out of the box.
+	ROM_REGION(0x00800, "eeprom", ROMREGION_ERASEFF)
+	ROM_LOAD("nse1_lab_eeprom.bin", 0x00000, 0x00800,
+			CRC(2641b8cc) SHA1(87061d052e06e928eecd90202fac0a83e6a963ec))
+ROM_END
+
+ROM_START( nse1nc )
+	ROM_REGION16_BE(0x10000, "boot_rom", ROMREGION_ERASEFF)
+	ROM_LOAD("nse1_rom4_boot.bin", 0x00000, 0x10000, NO_DUMP)
+
+	// Private research inputs. The historical program export contains every
+	// word except address ffff; leave that undumped cell at region erase zero.
+	ROM_REGION16_BE(0x20000, "dsp_program", ROMREGION_ERASE00)
+	ROM_LOAD("nse1_rom4_dsp_program.bin", 0x00000, 0x1fffe,
+			CRC(886f35e4) SHA1(a05a1e96a8c36ec5a47e1ea059d15afa54ca5739))
+	ROM_REGION16_BE(0x20000, "dsp_data", ROMREGION_ERASE00)
+	ROM_LOAD("nse1_rom4_dsp_data.bin", 0x00000, 0x20000,
+			CRC(c8111608) SHA1(024c7f970f4ef754d3e90471de48a167515f930d))
+
+	ROM_REGION16_BE(0x100000, "flash", ROMREGION_ERASEFF)
+	ROM_LOAD("5110f530.fls", 0x000000, 0x100000,
+			CRC(2200580f) SHA1(5aa0692c57bb726187c6686dff5789b928f8a26a))
+
 	// NokiX NSE-1 virgin external-EEPROM repair image. This product uses a
 	// board-level 24C16 rather than the later in-flash EEPROM partition.
 	ROM_REGION(0x00800, "eeprom", ROMREGION_ERASEFF)
@@ -3587,15 +3613,15 @@ ROM_END
 
 #define rom_nsb6ap5 rom_nsb6r6
 
-#define rom_nse1pcm rom_noki5110
-#define rom_nse1obs rom_noki5110
-#define rom_nse1ad0 rom_noki5110
-#define rom_nse1adc rom_noki5110
-#define rom_nse1afs rom_noki5110
-#define rom_nse1cp9 rom_noki5110
-#define rom_nse1sp9 rom_noki5110
-#define rom_nse1tp5 rom_noki5110
-#define rom_nse1ap5 rom_noki5110
+#define rom_nse1pcm rom_nse1nc
+#define rom_nse1obs rom_nse1nc
+#define rom_nse1ad0 rom_nse1nc
+#define rom_nse1adc rom_nse1nc
+#define rom_nse1afs rom_nse1nc
+#define rom_nse1cp9 rom_nse1nc
+#define rom_nse1sp9 rom_nse1nc
+#define rom_nse1tp5 rom_nse1nc
+#define rom_nse1ap5 rom_nse1nc
 #define rom_nse2ap5 rom_nse2r4t
 #define rom_nsk1ap5 rom_nsk1r4t
 #define rom_nsk3ap5 rom_nsk3r4t
@@ -3604,10 +3630,10 @@ ROM_END
 #define rom_nsm1ap5 rom_nsm1r4t
 #define rom_nsm1pcm rom_nsm1r4t
 #define rom_nam2c3 rom_noki2100
-#define rom_nse1bit rom_noki5110
-#define rom_nse1pin rom_noki5110
-#define rom_nse1pipe rom_noki5110
-#define rom_nse1plg rom_noki5110
+#define rom_nse1bit rom_nse1nc
+#define rom_nse1pin rom_nse1nc
+#define rom_nse1pipe rom_nse1nc
+#define rom_nse1plg rom_nse1nc
 
 } // namespace nokia_dct3
 
@@ -3617,7 +3643,8 @@ using namespace nokia_dct3;
 SYST( 1999, noki3210, 0,      0,      noki3210, noki3210, nokia_dct3_state, empty_init, "Nokia", "Nokia 3210", 0 )
 SYST( 2003, noki2100, 0,      0,      noki2100, noki2100, nokia_dct3_state, empty_init, "Nokia", "Nokia 2100 (NAM-2 candidate)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2026, nam2c3, noki2100, 0, nam2c3, noki2100, nokia_dct3_state, empty_init, "Research", "NAM-2 Intel C3 flash configuration (fitted part unproved)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
-SYST( 1998, noki5110, 0,      0,      noki5110, noki5110, nokia_dct3_state, empty_init, "Nokia", "Nokia 5110 (NSE-1, ROM4 DSP research)", MACHINE_NOT_WORKING )
+SYST( 1998, noki5110, 0,      0,      nse1ap5, nse1_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Nokia", "Nokia 5110 (NSE-1, ROM4 DSP, laboratory cell)", MACHINE_NOT_WORKING )
+SYST( 1998, nse1nc, noki5110, 0, noki5110, noki5110, nokia_dct3_state, empty_init, "Research", "NSE-1 ROM4 without a cell or laboratory records", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, noki5110i, 0, 0, noki5110i, noki5110, nokia_dct3_state, empty_init, "Nokia", "Nokia 5110i (NSE-2 v5.53 research)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, nse2r4t, noki5110i, 0, nse2r4t, noki5110, nokia_dct3_state, empty_init, "Research", "NSE-2 with NSE-1 ROM4 compatibility input (unproved fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, nse2ap5, noki5110i, 0, nse2ap5, nse2_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Research", "NSE-2 on NSE-1 ROM4 with the laboratory BTS (unproved fitted mask)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )

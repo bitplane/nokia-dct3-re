@@ -75,6 +75,9 @@ def sibling_call_inputs(machine):
             'NOKIA_DCT3_POST_READY_KEY_GAP_MS': '280'}
 
 
+# The 5110 lab composition: the research machine with a provisioned EEPROM,
+# and the ordinary noki5110 out of the box.
+NSE1_LAB = ('nse1ap5', 'noki5110')
 # A mid-call save, 200 ms of recorded DSP I/O, then a load that must replay it.
 ROUNDTRIP_REPLAY_MS = 200
 
@@ -285,13 +288,16 @@ def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None,
         add_lab_call(run, machine, traffic)
         cmd[cmd.index('-seconds_to_run') + 1] = '36'
         return [*cmd, '-autoboot_script', str(root / 'tools/rom4_lab_call_input.lua')]
-    if machine == 'nse1ap5':
-        nvram = run / 'nvram/nse1ap5'
+    if machine in NSE1_LAB:
+        nvram = run / 'nvram' / machine
         nvram.mkdir(parents=True)
         (run / 'snap').mkdir()
-        nvram.joinpath('eeprom').write_bytes(build_profile(
-            (root / 'roms/noki5110/nse-1.bin').read_bytes(),
-            (root / 'roms/noki5110/5110f530.fls').read_bytes()))
+        # The ordinary 5110 starts from its own default EEPROM, the same
+        # laboratory profile built into its ROM set.
+        if machine == 'nse1ap5':
+            nvram.joinpath('eeprom').write_bytes(build_profile(
+                (root / 'roms/noki5110/nse-1.bin').read_bytes(),
+                (root / 'roms/noki5110/5110f530.fls').read_bytes()))
         if call:
             bits = OUTGOING_BTS_BITS if outgoing else TRAFFIC_BTS_BITS if traffic else CALL_BTS_BITS
             # Lab option 0x2000: 208 frames of 1/3 bit errors on speech/FACCH both ways.
@@ -356,7 +362,7 @@ def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('machine', choices=('nse1ap5', 'nse2ap5', 'nsk1ap5', 'nsk3ap5', 'nsb3ap5', 'nsb1ap5', 'nsm1ap5'))
+    parser.add_argument('machine', choices=('noki5110', 'nse1ap5', 'nse2ap5', 'nsk1ap5', 'nsk3ap5', 'nsb3ap5', 'nsb1ap5', 'nsm1ap5'))
     parser.add_argument('--mame', type=Path)
     parser.add_argument('--incoming-call', action='store_true',
                         help='page after registration, answer, then end the call (nse1ap5, nse2ap5)')
@@ -379,7 +385,7 @@ def main():
     args.incoming_call |= args.traffic_channel
     if args.machine in SIBLING_ANSWER_END and args.incoming_call and not args.traffic_channel:
         parser.error('the DCS/PCS siblings define only the traffic-channel call')
-    if args.machine != 'nse1ap5' and (args.state_roundtrip is not None or args.host_call is not None or
+    if args.machine not in NSE1_LAB and (args.state_roundtrip is not None or args.host_call is not None or
                                       args.degraded_frames):
         parser.error('only the lab incoming call is defined for nse2ap5')
     root = Path(__file__).resolve().parents[1]
@@ -435,7 +441,7 @@ def main():
                 result.update(check_impairment(text))
         else:
             result = check(text, reset_lines)
-        if args.machine == 'nse1ap5':
+        if args.machine in NSE1_LAB:
             if 'rom4_staged_end:' not in text or 'illegal=0' not in text.split('rom4_staged_end:', 1)[1].split('\n', 1)[0]:
                 raise ValueError('staged ROM4 execution did not end cleanly')
             if not args.incoming_call:

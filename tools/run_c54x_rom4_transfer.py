@@ -25,13 +25,13 @@ def main():
     print(f'Native transfer evidence: {run}', flush=True)
     program = args.rompath / 'noki5110/nse1_rom4_dsp_program.bin'
     check_program(program.read_bytes())
-    seed = run / 'nvram/noki5110/eeprom'
+    seed = run / 'nvram/nse1nc/eeprom'
     seed.parent.mkdir(parents=True)
     generator = repo / 'tools/make_5110_eeprom_profile.py'
     subprocess.run([sys.executable, str(generator), '--eeprom', str(repo / 'roms/noki5110/nse-1.bin'),
                     '--flash', str(repo / 'roms/noki5110/5110f530.fls'), '--output', str(seed)], check=True)
     observer = repo / 'tools/c54x_rom4_transfer_observe.lua'
-    command = [str(args.mame.resolve()), 'noki5110', '-rompath', str(args.rompath.resolve()),
+    command = [str(args.mame.resolve()), 'nse1nc', '-rompath', str(args.rompath.resolve()),
                '-nvram_directory', str(run / 'nvram'), '-noreadconfig', '-video', 'none',
                '-sound', 'none', '-log', '-skip_gameinfo', '-nothrottle', '-seconds_to_run', str(args.seconds),
                '-autoboot_script', str(observer)]

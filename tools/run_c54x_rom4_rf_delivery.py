@@ -23,7 +23,7 @@ except ModuleNotFoundError:
 
 
 MACHINES = {
-    'noki5110': ('staged', 'standard'),
+    'nse1nc': ('staged', 'standard'),
     'nse1astd': ('atomic', 'standard'),
     'nse1plg': ('staged', 'legacy'),
     'nse1pipe': ('staged', 'standard'),
@@ -71,7 +71,7 @@ def input_provenance(paths):
     return result
 
 
-def inspect_case(text, console, mode, machine='noki5110', execution_probes=False):
+def inspect_case(text, console, mode, machine='nse1nc', execution_probes=False):
     """Keep independent evidence even when an acceptance boundary fails."""
     report = dict(mode=mode, failures={}, checks={})
 
@@ -124,7 +124,7 @@ def main():
     parser.add_argument("--output-root", type=Path,
                         default=Path(__file__).resolve().parents[1] / 'tmp')
     parser.add_argument("--repeats", type=int, default=2)
-    parser.add_argument('--machine', choices=LIVE_MACHINES, default='noki5110',
+    parser.add_argument('--machine', choices=LIVE_MACHINES, default='nse1nc',
                         help='explicit CPU frontend/bus research composition; no physical dialect claim')
     parser.add_argument('--execution-probes', action='store_true',
                         help='observe scores at debugger instruction entry (automatic for staged CPUs)')

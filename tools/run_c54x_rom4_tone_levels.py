@@ -37,7 +37,7 @@ def main():
         raise ValueError('host MMIO census lost a reviewed direct writer')
     for option, name in enumerate(('off', 'low', 'medium', 'high'), 1):
         run = root / name
-        nvram = run / 'nvram' / 'noki5110'
+        nvram = run / 'nvram' / 'nse1nc'
         nvram.mkdir(parents=True)
         subprocess.run([sys.executable, str(repo / 'tools/make_5110_eeprom_profile.py'),
                         '--eeprom', str(repo / 'roms/noki5110/nse-1.bin'),
@@ -54,7 +54,7 @@ def main():
         (run / 'snap').mkdir()
         with (run / 'console.log').open('w') as output:
             result = subprocess.run([
-                str(args.mame.resolve()), 'noki5110', '-rompath', str(args.rompath.resolve()),
+                str(args.mame.resolve()), 'nse1nc', '-rompath', str(args.rompath.resolve()),
                 '-nvram_directory', str(run / 'nvram'), '-noreadconfig',
                 '-video', 'none', '-sound', 'none', '-log', '-skip_gameinfo',
                 '-nothrottle', '-seconds_to_run', '15', '-autoboot_script',
@@ -67,7 +67,7 @@ def main():
         check_host_writers(text, host_report)
         shadow_report = check_private_shadows(text)
         (run / 'private_shadows.json').write_text(json.dumps(shadow_report, indent=2) + '\n')
-        check_frame(run / 'snap/noki5110/0000.png')
+        check_frame(run / 'snap/nse1nc/0000.png')
         print(f'Native tone setting {name}: PASS (control only; no native audio claim)', flush=True)
     return 0
 

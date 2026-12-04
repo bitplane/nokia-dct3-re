@@ -47,7 +47,7 @@ reached but the complete product boot acceptance gate does not currently pass.
 | Nokia 3310 NHM-5 v6.39 | Yes | Yes | Yes | Yes | Yes | Yes | Partial | Own 58-exchange bootstrap, radio/PCM and physical-input acceptance; HLE calls/media and persistent services. Saved-tone pitch and analogue gain remain unproved. `nhm5n6`/`nhm5ap5` run the own uploads on the acquired 8210 ROM6 with the own PMM and synthetic low records: native lab registration, calls, SIP and SMS (`verify-3310-lab-*`, [ROM6 trial](rom6_dsp_bringup.md#3310-nhm-5-compatibility-trial)). [Contract](cross_rom_confidence.md). |
 | Nokia 3330 NHM-6 v4.50E | Yes | Yes | Yes | Yes | Yes | Yes | Partial | Own fresh/preserved PMM, physical security/clock setup and HLE phone/media acceptance; derived phone-code repair is a separate fixture, not canonical provisioning. `nhm6n6`/`nhm6ap5` run the own uploads on the acquired 8210 ROM6 with the own virgin journal and synthetic low records: native lab registration, calls, SIP and SMS (`verify-3330-lab-*`, [ROM6 trial](rom6_dsp_bringup.md#3330-nhm-6-compatibility-trial)). [Contract](cross_rom_confidence.md). |
 | Nokia 3410 NHM-2 v5.46E | Yes | Yes | Yes | Yes | Yes | Yes | Partial | Native ST flash/PMM and own HLE radio/PCM acceptance; encrypted degraded media and neutral-gain physical duplex. Native speech remains unproved. [Contract](cross_rom_confidence.md). |
-| Nokia 5110 NSE-1 v5.30 | Yes | Yes | Yes (lab, native) | Yes (lab, native) | Yes (lab, native: FR both ways, FACCH, SACCH, state round trips, degraded frames) | No | Partial | Recovered ROM4 on the native C54x: physical menu/save/power gates, native Location Updating, incoming and dialled TCH/F calls with native GSM-FR speech both ways, FACCH signalling, SACCH, End and network clearing, mid-call state round trips, and host and PJSUA SIP remotes (`verify-5110-lab-*`). Laboratory waveforms, not received RF; host microphone/speaker and analogue gain are not qualified. [Contract](rom4_rf_control.md). |
+| Nokia 5110 NSE-1 v5.30 | Yes | Yes | Yes (lab, native) | Yes (lab, native) | Yes (lab, native: FR both ways, FACCH, SACCH, state round trips, degraded frames) | No | Partial | Recovered ROM4 on the native C54x: physical menu/save/power gates, native Location Updating, incoming and dialled TCH/F calls with native GSM-FR speech both ways, FACCH signalling, SACCH, End and network clearing, mid-call state round trips, and host and PJSUA SIP remotes (`verify-5110-lab-*`). Laboratory waveforms, not received RF; host microphone/speaker and analogue gain are not qualified. Since 2026-12-04 the ordinary `noki5110` is that lab composition with the lab EEPROM as its default, so it registers and takes the lab call out of the box (`verify-5110-out-of-box`); `nse1nc` keeps the no-cell composition. [Contract](rom4_rf_control.md). |
 | Nokia 2100 NAM-2 v5.84 PPM E | Partial | Yes (bounded donor fixture) | No | No | No | No | No | verify-2100-frontier/MBUS qualify board and terminal contracts. v5.84 donor-tail Wrong code and v5.21 own-checksum/C3 Code accepted are distinct instruments; neither proves usable idle. [Contract](2100_bringup.md). |
 | Nokia 2100 NAM-2 v5.21 Sharp-labelled full image | Partial | Yes (security editor) | No | No | No | No | No | verify-2100-frontier/MBUS qualify board and terminal contracts. v5.84 donor-tail Wrong code and v5.21 own-checksum/C3 Code accepted are distinct instruments; neither proves usable idle. With the sibling wake contract, late physical input now reaches the v5.21 set-time prompt (`verify-2100-late-input`); usable idle, SIM and radio remain unproved. [Contract](2100_bringup.md). |
 | Nokia 3610 NAM-1 v5.11 PPM E | Partial | Yes (service application + terminal) | No | No | No | No | No | Own MCU, display and M2BUS service application; missing matching NAM-1 PMM excludes the normal application task batch. [Contract](3610_bringup.md). |
@@ -161,12 +161,14 @@ each one unblocks.
 ### Shared software work
 
 1. **Promote the lab results onto the normal machines.** No normal machine
-   drives a native C54x with a cell: `noki5110` lacks the lab MFI-RX/port-9
-   transport and gets INT0 only from compare timers
-   (`rom4_rf_control.md:776`, `875`). The ROM6 normal machines stay
-   fail-closed. This needs a decision on how much of the lab composition
-   (borrowed mask, reference clock, synthetic records) a normal machine may
-   carry before the HW items above land.
+   Decided 2026-12-04: the full lab setup (cell, borrowed DSP mask, reference
+   clock, synthetic records) goes onto the normal machines, product by
+   product. Done for the 5110: `noki5110` is the `nse1ap5` composition with
+   the lab EEPROM (`nse1_lab_eeprom.bin`, built by `make roms`) as its
+   default, and `verify-5110-out-of-box` runs it with no provisioned NVRAM.
+   The former no-cell composition is `nse1nc`, which the menu, power,
+   save-state and C54x gates now use. Still to do: the ROM4 siblings and the
+   ROM6 products, whose normal machines stay fail-closed.
 2. **Reason-68 resets without a cell.** At about 94 s on the 6130
    (`2ab64a`, `6130_bringup.md:890`), 5130 (counter `10bf8a`) and 6190; at
    about 32 s on the 5110i (timer `dd`), 6210 and 8850 `*r6`; 8810 event D6
@@ -215,7 +217,7 @@ each one unblocks.
 
 | Product | Hardware needs | Software work |
 | --- | --- | --- |
-| 5110 NSE-1 | Port-27 and SENA1 traces; real-air capture to settle the weak lock-centre quality (`rom4_rf_control.md:1337`, unsure); analogue gain | Normal-machine receive transport (above); End at 26 s loses half the downlink FACCH (`rom4_rf_control.md:1150`); quality-estimator check at `7481..74b4` |
+| 5110 NSE-1 | Port-27 and SENA1 traces; real-air capture to settle the weak lock-centre quality (`rom4_rf_control.md:1337`, unsure); analogue gain | End at 26 s loses half the downlink FACCH (`rom4_rf_control.md:1150`); quality-estimator check at `7481..74b4` |
 | 5110i NSE-2 | NSE-2 mask and clock; own EEPROM (security, tuning `0240..031d`, `0412`) | Reason-68 at 31.97 s; ports 34/35/36 peripheral; run beyond 90 s; 1-3 FACCH retransmissions; accessory reads "Headset" (`rom4_rf_control.md:1259`) |
 | 6130 NSK-3 | NSK-3 mask; own EEPROM; wall-clock calibration | Reason-68; reason-04 restart at `2ac696` (`6130_bringup.md:1479`); call-history record contract |
 | 5130 NSK-1 | NSK-1 mask and clock; own EEPROM | Reason-68; SDCCH-only call needs two Navi presses; network SMS |

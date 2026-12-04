@@ -88,7 +88,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mame", type=Path, required=True)
     parser.add_argument("--rompath", type=Path, required=True)
-    parser.add_argument('--machine',choices=LIVE_MACHINES,default='noki5110',
+    parser.add_argument('--machine',choices=LIVE_MACHINES,default='nse1nc',
                         help='explicit CPU frontend/bus composition, not fitted silicon')
     parser.add_argument('--mixed', action='store_true',
                         help='check overlapping bounded nonzero words instead of isolated impulses')

@@ -18,7 +18,7 @@ except ModuleNotFoundError:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--machine', choices=LIVE_MACHINES, default='noki5110')
+    parser.add_argument('--machine', choices=LIVE_MACHINES, default='nse1nc')
     parser.add_argument('--keys', default='1,1,2,navi', help='empty string for no-input control')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]

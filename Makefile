@@ -11,7 +11,7 @@ DCT3_TEST_DRIVERS ?= 1
 PYTHON ?= python3
 VENV   := .venv
 # Shared native acceptance frontend; retain the earlier menu-only selector.
-NSE1_MACHINE ?= $(if $(strip $(NSE1_MENU_MACHINE)),$(NSE1_MENU_MACHINE),noki5110)
+NSE1_MACHINE ?= $(if $(strip $(NSE1_MENU_MACHINE)),$(NSE1_MENU_MACHINE),nse1nc)
 DRIVER := driver/nokia_dct3.cpp
 MAME_PATCHES := patches/mame-nokia-dct3-driver-name.patch \
 	patches/mame-arm7-pc-export.patch \
@@ -79,7 +79,8 @@ MAME_PATCHES := patches/mame-nokia-dct3-driver-name.patch \
 	patches/mame-nsb7-lab.patch \
 	patches/mame-nsb1-lab.patch \
 	patches/mame-nsm1-lab.patch \
-	patches/mame-nsm4-lab.patch
+	patches/mame-nsm4-lab.patch \
+	patches/mame-nse1-no-cell.patch
 LIB_COMPONENTS := lib/util/gsmfr.cpp lib/util/gsmfr.h
 CPU_COMPONENTS := cpu/tms320c54x/tms320c54x.cpp \
 	cpu/tms320c54x/tms320c54x.h cpu/tms320c54x/tms320c54x_decode.h cpu/tms320c54x/tms320c54x_gates.h \
@@ -367,7 +368,7 @@ INTERACTIVE_EXTRA_ARGS ?=
 
 .PHONY: help venv download-mame overlay eeprom-profile normalize-2100 normalize-3330 normalize-3410 normalize-5210 roms build swap16 census gates gate-parity controller-census ccont-static-census ccont-runtime-census mad2-census mad2-static-census board-io-static-census dsp-census census-docs evidence-check test-tools prepare-run-files prepare-run-nvram run run-prebuilt run-captured run-prebuilt-captured run-frontier run-interactive call-bridge smoke smoke-3310-639 smoke-3330e smoke-3210-v501 audit-roms audit-dsp-roms audit-dsp-rom4 check-dsp-rom4-cosim frame watch verify verify-ccont verify-ccont-watchdog verify-ccont-rtc verify-ccont-mask verify-alarm verify-power-lifecycle verify-power-lifecycle-v501 verify-charger-lifecycle verify-charger-wake verify-gensio verify-display verify-dsp-transport verify-dsp-memory-upload verify-dsp-speech-control-static verify-cell-broadcast-static verify-gsm-fr-codec verify-gsm-tch-f-l1 verify-gsm-a5 verify-gsm-xcch-l1 verify-gsm-mobility verify-gsm-sms-transport verify-radio-periodic-location-update verify-radio-a5-1-incoming-call verify-radio-a5-1-state verify-dsp-bootstrap-3310 verify-3310-radio-boundary verify-3330-radio-boundary verify-3310-radio-registration verify-3330-radio-registration-preserved verify-3330-radio-registration-state verify-3330-radio-unsuitable-cells verify-3310-radio-paging verify-3330-radio-paging verify-3330-radio-paging-preserved verify-3330-radio-paging-state verify-3330-radio-paging-negatives verify-3310-radio-incoming-call-boundary verify-3310-radio-incoming-call-ui verify-3310-radio-incoming-call-lifecycle verify-3310-radio-media-resilience verify-3310-radio-physical-duplex verify-3310-frontier verify-3310-menu verify-3310-navigation verify-3330-frontier verify-3330-navigation verify-3410-frontier verify-3410-menu verify-3410-navigation verify-dsp-tone verify-radio-camp verify-radio-registration verify-radio-paging verify-radio-incoming-call verify-radio-incoming-ringing verify-radio-incoming-call-answered verify-radio-incoming-call-lifecycle verify-radio-incoming-call-lifecycle-v501 verify-radio-call-state-roundtrip verify-radio-pcm-missing verify-radio-degraded-speech verify-radio-physical-uplink verify-radio-physical-uplink-one verify-radio-incoming-sms verify-radio-incoming-smart-message verify-radio-operator verify-mad2 verify-mad2-interrupts verify-mad2-clocks verify-mad2-sleep verify-mad2-timer1 verify-mad2-reset verify-mbus verify-2100-mbus verify-buzzer verify-3210-v501 verify-frontier verify-frontier-stability verify-mmi-menu verify-mmi-menu-501 verify-sim-phonebook verify-structure verify-structure-subset clean clean-build
 .PHONY: verify-model-frontier-state verify-model-frontier-negative
-.PHONY: check-c54x-core prepare-c54x-rom4-fixture check-c54x-rom4-execute check-c54x-rom4-cold-execute check-c54x-rom4-coherent check-c54x-rom4-rf-boundary check-c54x-observed-coverage check-c54x-cross-rom verify-5110-menu verify-5110-lab-registration verify-5110i-lab-registration verify-6130-lab-registration verify-5130-lab-registration verify-6190-lab-registration verify-5190-lab-registration verify-6150-lab-registration verify-6130-lab-call verify-5130-lab-call verify-6190-lab-call verify-5190-lab-call verify-5110i-lab-incoming-call verify-5110i-lab-call verify-5110-lab-incoming-call verify-5110-lab-traffic-call verify-5110-lab-traffic-state verify-5110-lab-host-call verify-5110-lab-sip-call verify-5110-lab-host-outgoing-call verify-5110-lab-sip-outgoing-call verify-6210-lab-sip-call verify-6210-lab-sip-outgoing-call verify-6210-lab-sip-soak verify-6210-lab-sms verify-8850-native-menu verify-5110-save-state verify-5110-power-lifecycle verify-5110-late-input check-c54x-rom4-transform check-c54x-rom4-snapshot check-c54x-opcode-coverage
+.PHONY: check-c54x-core prepare-c54x-rom4-fixture check-c54x-rom4-execute check-c54x-rom4-cold-execute check-c54x-rom4-coherent check-c54x-rom4-rf-boundary check-c54x-observed-coverage check-c54x-cross-rom verify-5110-menu verify-5110-lab-registration verify-5110-out-of-box verify-5110i-lab-registration verify-6130-lab-registration verify-5130-lab-registration verify-6190-lab-registration verify-5190-lab-registration verify-6150-lab-registration verify-6130-lab-call verify-5130-lab-call verify-6190-lab-call verify-5190-lab-call verify-5110i-lab-incoming-call verify-5110i-lab-call verify-5110-lab-incoming-call verify-5110-lab-traffic-call verify-5110-lab-traffic-state verify-5110-lab-host-call verify-5110-lab-sip-call verify-5110-lab-host-outgoing-call verify-5110-lab-sip-outgoing-call verify-6210-lab-sip-call verify-6210-lab-sip-outgoing-call verify-6210-lab-sip-soak verify-6210-lab-sms verify-8850-native-menu verify-5110-save-state verify-5110-power-lifecycle verify-5110-late-input check-c54x-rom4-transform check-c54x-rom4-snapshot check-c54x-opcode-coverage
 .PHONY: storage-static-census mad2-residual-census
 .PHONY: verify-eeprom
 .PHONY: smoke-5210e
@@ -532,6 +533,7 @@ help:
 	@echo "make verify-5110-menu boot ROM4/C54x and open the NSE-1 Phone book menu (staged CPU by default; NSE1_MACHINE overrides composition)"
 	@echo "make probe-c54x-timer-boundary run the timer_irq_mask section (no exact latency claim)"
 	@echo "make verify-5110-late-input open the NSE-1 menu after the later idle interval (staged CPU by default; NSE1_MACHINE overrides composition)"
+	@echo "make verify-5110-out-of-box  the ordinary noki5110, with no provisioned NVRAM, registers and carries the lab call"
 	@echo "make verify-5110-lab-registration complete native ROM4 Location Updating on the nse1ap5 laboratory BTS and show the lab operator"
 	@echo "make verify-5110-lab-incoming-call page the registered nse1ap5, answer and end a call on SDCCH (no traffic channel)"
 	@echo "make verify-5110-lab-traffic-call the same call assigned to TCH/F timeslot 1, with FACCH/SACCH, speech both ways and clearing"
@@ -895,6 +897,9 @@ rom4-dsp-inputs:
 	$(PYTHON) tools/make_c54x_rom4_cold_data.py \
 		roms/research/nse1-rom4/working/dsp_drom.txt \
 		roms/noki5110/nse1_rom4_dsp_data.bin
+	# The ordinary 5110 boots with the laboratory records (nse1nc keeps nse-1.bin).
+	$(PYTHON) tools/make_5110_eeprom_profile.py --eeprom roms/noki5110/nse-1.bin \
+		--flash roms/noki5110/5110f530.fls --output roms/noki5110/nse1_lab_eeprom.bin
 
 HANDSET_MAME_SOURCES := src/mame/nokia/nokia_dct3.cpp,src/mame/nokia/nokia_dct3_research.cpp,src/mame/nokia/tms320c54x_dma.cpp,src/mame/nokia/tms320c54x_mcbsp.cpp,src/mame/nokia/tlv320aic23.cpp,src/mame/nokia/nokia_ccont.cpp,src/mame/nokia/nokia_cobba.cpp,src/mame/nokia/nokia_hagar.cpp,src/mame/nokia/nokia_mfi_rx.cpp,src/mame/nokia/nokia_dsp_c54x.cpp,src/mame/nokia/nokia_dsp_hle.cpp,src/mame/nokia/nokia_dsp_staged.cpp,src/mame/nokia/nokia_dspif.cpp,src/mame/nokia/nokia_external_service.cpp,src/mame/nokia/nokia_gensio.cpp,src/mame/nokia/gsm_a3a8.cpp,src/mame/nokia/gsm_a5.cpp,src/mame/nokia/gsm_cell_broadcast.cpp,src/mame/nokia/gsm_ems.cpp,src/mame/nokia/gsm_mm_authentication.cpp,src/mame/nokia/gsm_tch_f_l1.cpp,src/mame/nokia/gsm_xcch_l1.cpp,src/mame/nokia/nokia_gsm_network.cpp,src/mame/nokia/nokia_gsm_session.cpp,src/mame/nokia/nokia_gsm_voice_peer.cpp,src/mame/nokia/nokia_lapdm_link.cpp,src/mame/nokia/nokia_kbgpio.cpp,src/mame/nokia/nokia_mad2.cpp,src/mame/nokia/nokia_mad2_pcm.cpp,src/mame/nokia/nokia_mbus.cpp,src/mame/nokia/nokia_mbus_terminal.cpp,src/mame/nokia/nokia_pup.cpp,src/mame/nokia/nokia_radio_peer.cpp,src/mame/nokia/nokia_simi.cpp,src/mame/nokia/nokia_sim_card.cpp,src/mame/nokia/nokia_uif.cpp
 CONFORMANCE_MAME_SOURCES := $(addprefix src/mame/nokia/,$(notdir $(filter %.cpp,$(TEST_DRIVER_COMPONENTS))))
@@ -1714,13 +1719,13 @@ check-c54x-rom4-cold-execute: build prepare-c54x-rom4-fixture
 check-c54x-rom4-counter-observe: build
 	@set -eu; mkdir -p "$(NATIVE_SCRATCH_ROOT)"; tmp="$$(mktemp -d "$(NATIVE_SCRATCH_ROOT)/noki5110-counter.XXXXXX")"; \
 		trap 'rm -rf "$$tmp"' EXIT; \
-		mkdir -p "$$tmp/nvram/noki5110"; \
+		mkdir -p "$$tmp/nvram/nse1nc"; \
 		$(PYTHON) $(abspath tools/make_5110_eeprom_profile.py) \
 			--eeprom $(abspath roms/noki5110/nse-1.bin) \
 			--flash $(abspath roms/noki5110/5110f530.fls) \
-			--output "$$tmp/nvram/noki5110/eeprom"; \
+			--output "$$tmp/nvram/nse1nc/eeprom"; \
 		cd "$$tmp"; \
-		$(abspath $(MAME_DIR))/mame noki5110 -rompath $(abspath $(MAME_DIR))/roms \
+		$(abspath $(MAME_DIR))/mame nse1nc -rompath $(abspath $(MAME_DIR))/roms \
 			-nvram_directory "$$tmp/nvram" -video none -sound none -log \
 			-skip_gameinfo -nothrottle -seconds_to_run 4 \
 			-autoboot_script $(abspath tools/c54x_rom4_counter_observe.lua) >output.log 2>&1; \
@@ -1732,13 +1737,13 @@ check-c54x-rom4-counter-observe: build
 check-c54x-rom4-compare: build
 	@set -eu; mkdir -p "$(NATIVE_SCRATCH_ROOT)"; tmp="$$(mktemp -d "$(NATIVE_SCRATCH_ROOT)/noki5110-compare.XXXXXX")"; \
 		trap 'rm -rf "$$tmp"' EXIT; \
-		mkdir -p "$$tmp/nvram/noki5110"; \
+		mkdir -p "$$tmp/nvram/nse1nc"; \
 		$(PYTHON) $(abspath tools/make_5110_eeprom_profile.py) \
 			--eeprom $(abspath roms/noki5110/nse-1.bin) \
 			--flash $(abspath roms/noki5110/5110f530.fls) \
-			--output "$$tmp/nvram/noki5110/eeprom"; \
+			--output "$$tmp/nvram/nse1nc/eeprom"; \
 		cd "$$tmp"; \
-		$(abspath $(MAME_DIR))/mame noki5110 -rompath $(abspath $(MAME_DIR))/roms \
+		$(abspath $(MAME_DIR))/mame nse1nc -rompath $(abspath $(MAME_DIR))/roms \
 			-nvram_directory "$$tmp/nvram" -video none -sound none -log \
 			-skip_gameinfo -nothrottle -seconds_to_run 1 \
 			-state_directory "$$tmp/state" \
@@ -1794,18 +1799,18 @@ check-c54x-rom4-codec-tone: build
 	@set -eu; mkdir -p "$(abspath $(RUN_DIR))"; \
 		tmp="$$(mktemp -d "$(abspath $(RUN_DIR))/rom4-codec-tone.XXXXXX")"; \
 		echo "Native codec evidence: $$tmp"; \
-		mkdir -p "$$tmp/nvram/noki5110" "$$tmp/snap"; \
+		mkdir -p "$$tmp/nvram/nse1nc" "$$tmp/snap"; \
 		$(PYTHON) $(abspath tools/make_5110_eeprom_profile.py) \
 			--eeprom $(abspath roms/noki5110/nse-1.bin) \
 			--flash $(abspath roms/noki5110/5110f530.fls) \
-			--output "$$tmp/nvram/noki5110/eeprom"; \
+			--output "$$tmp/nvram/nse1nc/eeprom"; \
 		cd "$$tmp"; \
 		NOKIA_DCT3_POST_READY_KEYS=1 \
 		NOKIA_DCT3_POST_READY_KEY_DELAY_MS=8000 \
 		NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 \
 		NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500 \
 		NOKIA_DCT3_SNAPSHOT_DIR="$$tmp/snap" \
-		$(abspath $(MAME_DIR))/mame noki5110 \
+		$(abspath $(MAME_DIR))/mame nse1nc \
 			-rompath $(abspath $(MAME_DIR))/roms -nvram_directory "$$tmp/nvram" \
 			-video none -sound none -log -verbose -skip_gameinfo -nothrottle \
 			-seconds_to_run 11 \
@@ -1822,13 +1827,13 @@ check-c54x-rom4-codec-tone: build
 check-c54x-rom4-coherent: build
 	@set -eu; mkdir -p "$(NATIVE_SCRATCH_ROOT)"; tmp="$$(mktemp -d "$(NATIVE_SCRATCH_ROOT)/noki5110-c54x-coherent.XXXXXX")"; \
 		trap 'status=$$?; if test "$$status" -eq 0; then rm -rf "$$tmp"; else printf "Native coherent boot failed; evidence retained: %s\n" "$$tmp" >&2; fi' EXIT; \
-		mkdir -p "$$tmp/nvram/noki5110"; \
+		mkdir -p "$$tmp/nvram/nse1nc"; \
 		$(PYTHON) $(abspath tools/make_5110_eeprom_profile.py) \
 			--eeprom $(abspath roms/noki5110/nse-1.bin) \
 			--flash $(abspath roms/noki5110/5110f530.fls) \
-			--output "$$tmp/nvram/noki5110/eeprom"; \
+			--output "$$tmp/nvram/nse1nc/eeprom"; \
 		cd "$$tmp"; \
-		$(abspath $(MAME_DIR))/mame noki5110 -rompath $(abspath $(MAME_DIR))/roms \
+		$(abspath $(MAME_DIR))/mame nse1nc -rompath $(abspath $(MAME_DIR))/roms \
 			-nvram_directory "$$tmp/nvram" -video none -sound none -log -verbose \
 			-skip_gameinfo -nothrottle -seconds_to_run 4 \
 			-autoboot_script $(abspath mame_noki5110_c54x_check.lua) >output.log 2>&1; \
@@ -1848,13 +1853,13 @@ check-c54x-rom4-processing: build
 	@set -eu; mkdir -p "$(abspath tmp)"; \
 		tmp="$$(mktemp -d "$(abspath tmp)/noki5110-c54x-processing.XXXXXX")"; \
 		trap 'status=$$?; if test "$$status" -eq 0 && test "$(KEEP_NATIVE_EVIDENCE)" != 1; then rm -rf "$$tmp"; else printf "Native processing evidence retained: %s\n" "$$tmp" >&2; fi' EXIT; \
-		mkdir -p "$$tmp/nvram/noki5110"; \
+		mkdir -p "$$tmp/nvram/nse1nc"; \
 		$(PYTHON) $(abspath tools/make_5110_eeprom_profile.py) \
 			--eeprom $(abspath roms/noki5110/nse-1.bin) \
 			--flash $(abspath roms/noki5110/5110f530.fls) \
-			--output "$$tmp/nvram/noki5110/eeprom"; \
+			--output "$$tmp/nvram/nse1nc/eeprom"; \
 		cd "$$tmp"; \
-		$(abspath $(MAME_DIR))/mame noki5110 -rompath $(abspath $(MAME_DIR))/roms \
+		$(abspath $(MAME_DIR))/mame nse1nc -rompath $(abspath $(MAME_DIR))/roms \
 			-nvram_directory "$$tmp/nvram" -video none -sound none -log \
 			-skip_gameinfo -nothrottle -seconds_to_run 30 -debug -debugger none \
 			-autoboot_script $(abspath tools/c54x_rom4_processing_acceptance.lua) >console.log 2>&1; \
@@ -1867,13 +1872,13 @@ check-c54x-rom4-rf-boundary: build
 	@set -eu; mkdir -p "$(abspath tmp)"; \
 		tmp="$$(mktemp -d "$(abspath tmp)/noki5110-c54x-rf.XXXXXX")"; \
 		trap 'status=$$?; if test "$$status" -eq 0; then rm -rf "$$tmp"; else printf "Native RF evidence retained: %s\n" "$$tmp" >&2; fi' EXIT; \
-		mkdir -p "$$tmp/nvram/noki5110"; \
+		mkdir -p "$$tmp/nvram/nse1nc"; \
 		$(PYTHON) $(abspath tools/make_5110_eeprom_profile.py) \
 			--eeprom $(abspath roms/noki5110/nse-1.bin) \
 			--flash $(abspath roms/noki5110/5110f530.fls) \
-			--output "$$tmp/nvram/noki5110/eeprom"; \
+			--output "$$tmp/nvram/nse1nc/eeprom"; \
 		cd "$$tmp"; \
-		$(abspath $(MAME_DIR))/mame noki5110 -rompath $(abspath $(MAME_DIR))/roms \
+		$(abspath $(MAME_DIR))/mame nse1nc -rompath $(abspath $(MAME_DIR))/roms \
 			-nvram_directory "$$tmp/nvram" -video none -sound none -log \
 			-verbose -skip_gameinfo -nothrottle -seconds_to_run 30 \
 			-autoboot_script $(abspath tools/c54x_rom4_codec_observe.lua) >/dev/null; \
@@ -1888,7 +1893,7 @@ verify-5110-menu: build
 			--flash $(abspath roms/noki5110/5110f530.fls) \
 			--output "$$tmp/nvram/$(NSE1_MACHINE)/eeprom"; \
 		script="$(abspath mame_nokia_dct3_input_exerciser.lua)"; \
-		if [ "$(NSE1_MACHINE)" = nse1pipe ] || [ "$(NSE1_MACHINE)" = noki5110 ]; then script="$(abspath tools/c54x_rom4_staged_menu.lua)"; fi; \
+		if [ "$(NSE1_MACHINE)" = nse1pipe ] || [ "$(NSE1_MACHINE)" = nse1nc ]; then script="$(abspath tools/c54x_rom4_staged_menu.lua)"; fi; \
 		cd "$$tmp"; \
 		NOKIA_DCT3_POST_READY_KEYS=menu \
 		NOKIA_DCT3_POST_READY_KEY_DELAY_MS=8000 \
@@ -1904,7 +1909,7 @@ verify-5110-menu: build
 		grep -q 'input-release: .* name=menu' error.log; \
 		if grep -Eq 'rom4_reset_request|TMS320C54x.*illegal|unsupported.*staged|staged.*unsupported|unimplemented.*C54x' error.log; then \
 			echo 'FAIL - native menu boot reset or DSP fault' >&2; exit 1; fi; \
-		if [ "$(NSE1_MACHINE)" = nse1pipe ] || [ "$(NSE1_MACHINE)" = noki5110 ]; then grep -q 'rom4_staged_end: .*illegal=0' error.log; fi; \
+		if [ "$(NSE1_MACHINE)" = nse1pipe ] || [ "$(NSE1_MACHINE)" = nse1nc ]; then grep -q 'rom4_staged_end: .*illegal=0' error.log; fi; \
 		sha256sum snap/*.pgm | grep -q \
 			d82cc6891fcf4efb0bd11ded583508f40826f58aa69463708a46897b76fdffb5; \
 		echo 'NSE-1 ROM4 $(NSE1_MACHINE) unassisted Phone book menu: PASS'
@@ -1918,7 +1923,7 @@ verify-5110-late-input: build
 			--flash $(abspath roms/noki5110/5110f530.fls) \
 			--output "$$tmp/nvram/$(NSE1_MACHINE)/eeprom"; \
 		script="$(abspath mame_nokia_dct3_input_exerciser.lua)"; \
-		if [ "$(NSE1_MACHINE)" = nse1pipe ] || [ "$(NSE1_MACHINE)" = noki5110 ]; then script="$(abspath tools/c54x_rom4_staged_menu.lua)"; fi; \
+		if [ "$(NSE1_MACHINE)" = nse1pipe ] || [ "$(NSE1_MACHINE)" = nse1nc ]; then script="$(abspath tools/c54x_rom4_staged_menu.lua)"; fi; \
 		cd "$$tmp"; \
 		NOKIA_DCT3_POST_READY_KEYS=menu \
 		NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 \
@@ -1931,7 +1936,7 @@ verify-5110-late-input: build
 			-seconds_to_run 16 \
 			$(NATIVE_HEADLESS_OPTIONS) -autoboot_script "$$script" >/dev/null; \
 		$(PYTHON) $(abspath tools/rom4_idle_input_trace_check.py) error.log; \
-		if [ "$(NSE1_MACHINE)" = nse1pipe ] || [ "$(NSE1_MACHINE)" = noki5110 ]; then grep -q 'rom4_staged_end: .*illegal=0' error.log; fi; \
+		if [ "$(NSE1_MACHINE)" = nse1pipe ] || [ "$(NSE1_MACHINE)" = nse1nc ]; then grep -q 'rom4_staged_end: .*illegal=0' error.log; fi; \
 		sha256sum snap/*.pgm | grep -q \
 			d82cc6891fcf4efb0bd11ded583508f40826f58aa69463708a46897b76fdffb5; \
 		echo 'NSE-1 ROM4 $(NSE1_MACHINE) late physical Menu input: PASS'
@@ -1941,6 +1946,12 @@ verify-5110-late-input: build
 # 5110i: with provisioned security records, and without its reason-68 reset).
 verify-5110-lab-registration: build
 	$(PYTHON) tools/run_rom4_lab_registration.py nse1ap5
+
+# The ordinary noki5110 out of the box: no provisioned NVRAM; it registers on
+# its laboratory cell and carries the traffic-channel call like nse1ap5.
+verify-5110-out-of-box: build
+	$(PYTHON) tools/run_rom4_lab_registration.py noki5110
+	$(PYTHON) tools/run_rom4_lab_registration.py noki5110 --traffic-channel
 
 verify-5110i-lab-registration: build
 	$(PYTHON) tools/run_rom4_lab_registration.py nse2ap5
@@ -2109,7 +2120,7 @@ verify-5110-power-lifecycle: build
 			--flash $(abspath roms/noki5110/5110f530.fls) \
 			--output "$$tmp/nvram/$(NSE1_MACHINE)/eeprom"; \
 		script="$(abspath mame_nokia_dct3_input_exerciser.lua)"; \
-		if [ "$(NSE1_MACHINE)" = nse1pipe ] || [ "$(NSE1_MACHINE)" = noki5110 ]; then script="$(abspath tools/c54x_rom4_staged_menu.lua)"; fi; \
+		if [ "$(NSE1_MACHINE)" = nse1pipe ] || [ "$(NSE1_MACHINE)" = nse1nc ]; then script="$(abspath tools/c54x_rom4_staged_menu.lua)"; fi; \
 		if test "$$kind" = short; then duration=220; seconds=11; else duration=4000; seconds=14; fi; \
 		(cd "$$tmp"; \
 			NOKIA_DCT3_POST_READY_KEYS=power \
@@ -2121,7 +2132,7 @@ verify-5110-power-lifecycle: build
 				-seconds_to_run "$$seconds" \
 				$(NATIVE_HEADLESS_OPTIONS) -autoboot_script "$$script" >/dev/null); \
 		$(PYTHON) tools/power_5110_trace_check.py "$$kind" "$$tmp/error.log"; \
-		if [ "$(NSE1_MACHINE)" = nse1pipe ] || [ "$(NSE1_MACHINE)" = noki5110 ]; then grep -q 'rom4_staged_end: .*illegal=0' "$$tmp/error.log"; fi; \
+		if [ "$(NSE1_MACHINE)" = nse1pipe ] || [ "$(NSE1_MACHINE)" = nse1nc ]; then grep -q 'rom4_staged_end: .*illegal=0' "$$tmp/error.log"; fi; \
 		rm -rf "$$tmp"; \
 	done
 
@@ -2169,7 +2180,7 @@ check-c54x-opcode-coverage:
 check-c54x-observed-coverage: build
 	@set -eu; mkdir -p "$(NATIVE_SCRATCH_ROOT)"; tmp="$$(mktemp -d "$(NATIVE_SCRATCH_ROOT)/noki5110-c54x-coverage.XXXXXX")"; \
 		trap 'status=$$?; if test "$$status" -eq 0; then rm -rf "$$tmp"; else printf "Native coverage failed; evidence retained: %s\n" "$$tmp" >&2; fi' EXIT; \
-		mkdir -p "$$tmp/core" "$$tmp/rom4/nvram/noki5110" "$$tmp/menu/nvram/noki5110" "$$tmp/power/nvram/noki5110"; \
+		mkdir -p "$$tmp/core" "$$tmp/rom4/nvram/nse1nc" "$$tmp/menu/nvram/nse1nc" "$$tmp/power/nvram/nse1nc"; \
 		status=0; \
 		(cd "$$tmp/core"; $(abspath $(MAME_DIR))/mame tms54test -bios rom4-context \
 			-rompath $(abspath $(MAME_DIR))/roms -video none -sound none -joystickprovider none -midiprovider none \
@@ -2179,17 +2190,17 @@ check-c54x-observed-coverage: build
 		$(PYTHON) $(abspath tools/make_5110_eeprom_profile.py) \
 			--eeprom $(abspath roms/noki5110/nse-1.bin) \
 			--flash $(abspath roms/noki5110/5110f530.fls) \
-			--output "$$tmp/rom4/nvram/noki5110/eeprom"; \
-		cp "$$tmp/rom4/nvram/noki5110/eeprom" "$$tmp/menu/nvram/noki5110/eeprom"; \
-		cp "$$tmp/rom4/nvram/noki5110/eeprom" "$$tmp/power/nvram/noki5110/eeprom"; \
-		(cd "$$tmp/rom4"; $(abspath $(MAME_DIR))/mame noki5110 \
+			--output "$$tmp/rom4/nvram/nse1nc/eeprom"; \
+		cp "$$tmp/rom4/nvram/nse1nc/eeprom" "$$tmp/menu/nvram/nse1nc/eeprom"; \
+		cp "$$tmp/rom4/nvram/nse1nc/eeprom" "$$tmp/power/nvram/nse1nc/eeprom"; \
+		(cd "$$tmp/rom4"; $(abspath $(MAME_DIR))/mame nse1nc \
 			-rompath $(abspath $(MAME_DIR))/roms \
 			-nvram_directory "$$tmp/rom4/nvram" -video none -sound none -joystickprovider none -midiprovider none \
 			-log -verbose -skip_gameinfo -nothrottle -seconds_to_run 30 >/dev/null 2>&1); \
 		(cd "$$tmp/menu"; NOKIA_DCT3_POST_READY_KEYS=menu \
 			NOKIA_DCT3_POST_READY_KEY_DELAY_MS=8000 \
 			NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 \
-			$(abspath $(MAME_DIR))/mame noki5110 \
+			$(abspath $(MAME_DIR))/mame nse1nc \
 			-rompath $(abspath $(MAME_DIR))/roms \
 			-nvram_directory "$$tmp/menu/nvram" -video none -sound none -joystickprovider none -midiprovider none \
 			-log -verbose -skip_gameinfo -nothrottle -seconds_to_run 30 \
@@ -2199,7 +2210,7 @@ check-c54x-observed-coverage: build
 		(cd "$$tmp/power"; NOKIA_DCT3_POST_READY_KEYS=power \
 			NOKIA_DCT3_POST_READY_KEY_DELAY_MS=8000 \
 			NOKIA_DCT3_POST_READY_KEY_DURATION_MS=4000 \
-			$(abspath $(MAME_DIR))/mame noki5110 \
+			$(abspath $(MAME_DIR))/mame nse1nc \
 			-rompath $(abspath $(MAME_DIR))/roms \
 			-nvram_directory "$$tmp/power/nvram" -video none -sound none -joystickprovider none -midiprovider none \
 			-log -verbose -skip_gameinfo -nothrottle -seconds_to_run 14 \

@@ -5,7 +5,7 @@ if not when then return end
 -- Paging needs the identity from a completed Location Updating: 6210 by 16 s,
 -- 5110 by 17 s, 5110i by 16 s, the DCS/PCS siblings by 14 s.
 assert((machine.system.name=='npe3ap5' and when>=16 and when<=20) or
-       ((machine.system.name=='nse1ap5' or machine.system.name=='nse2ap5' or machine.system.name=='nsk1ap5' or
+       ((machine.system.name=='noki5110' or machine.system.name=='nse1ap5' or machine.system.name=='nse2ap5' or machine.system.name=='nsk1ap5' or
         machine.system.name=='nsk3ap5' or machine.system.name=='nsb3ap5' or
         machine.system.name=='nsb1ap5' or machine.system.name=='nsm1ap5') and when>=18 and when<=24))
 _G.npe3_bts_page_input=coroutine.create(function()
