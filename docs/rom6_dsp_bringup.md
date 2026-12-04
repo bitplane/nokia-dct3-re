@@ -135,6 +135,37 @@ portability target; 3350 NHM-9 supplies a distinct missing-code call at `861f`.
 checks. Do not infer fitted-mask identity from a handset name or MCU version.
 The 5510 baseband is separate from its MU4 music DSP.
 
+## 3310 (NHM-5) compatibility trial
+
+`nhm5n6` runs the 3310 v6.39 own uploads on the acquired 8210 ROM6 (the same
+`attach_acquired_rom6()` as the 8250, 3350 and 5510 trials) with the
+product's own PMM (`3310 v2 pmm.bin` at `1d0000`), `ADC_STANDARD`, the SIMI
+controller and the synthetic SIM. It boots with no unacquired DSP program
+reads to the PMM's Russian idle (`Меню`) with no security code.
+
+`nhm5ap5` adds the ROM6 laboratory cell. `make_rom6_record_profile` product
+`nhm5` replaces the PMM's low records with the synthetic ones:
+
+- EEPROM journal at `10000`, version 3, base record `4800` (the 3350's
+  is `3800`). One of its 938 records has header bit 8 set (`31ff`, a 12-byte
+  write to `3b4c` like its 120 neighbours), so the product declares bit 8 as
+  part of the record check (`check_bit8`) rather than a deletion.
+- The record seed is the flash word just below the PMM (`d9c523b6`). The
+  3310's MCU image is the full 2 MiB, so `mcu[-4:]` is erased (`ffffffff`);
+  with that seed the DSP rejects the records (`04fa=0`, error loop `350a`)
+  and the phone sends no Location Update. Every other product's two seeds
+  are identical.
+- With the synthetic records the phone asks for the security code
+  (`Защитный код:`); `12345` and Menu are accepted.
+
+The Navi key (`Menu`) answers (`Ответить`) and hangs up. For outgoing SMS
+the editor is Cyrillic (`Абв`); Options, Dictionary (`Словарь`), English
+turns on English T9, where 2 gives `A`; Options, Send. `make
+verify-3310-lab-call`, `-lab-state`, `-lab-sip-call`,
+`-lab-sip-outgoing-call` and `-lab-sms` cover it, with the idle, ringing,
+read and sent frames pinned. This is a compatibility composition; the NHM-5
+mask is not acquired.
+
 ## Reviewed external leads
 
 Reference snapshot: `djr-747/nokia-dct3-emu` commit

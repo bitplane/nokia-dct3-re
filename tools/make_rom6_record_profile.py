@@ -27,6 +27,7 @@ class Product:
     length: int         # base record
     imei14: str = EXAMPLE_IMEI14
     size: int = 0       # flash region to pad the image to (0: PMM ends it)
+    check_bit8: bool = False  # journal header bit 8 is check, not deletion
 
 
 PRODUCTS = {
@@ -60,6 +61,11 @@ PRODUCTS = {
     'nmp5': Product('nmp5stage/5510f353c.fls', '1c0217fb2b2fe350c455b3b1d71b3f920eeed8ec',
                     'nmp5stage/3350 virgin eeprom 005f0000.fls', '44b14f396b2d8f42a5621cc4aea8ff8e7f92e834',
                     0x3e0000, 0, 0x10000, 3, 0x3800, size=0x400000),
+    # The 3310 (NHM-5) v6.39 has its own PMM: EEPROM journal at 10000,
+    # version 3, base record 4800 (the 3350's is 3800).
+    'nhm5': Product('noki3310/3310f639e.fls', 'd5da65f417595200314eb0115bf46ca1fbf53128',
+                    'noki3310/3310 v2 pmm.bin', '6bfb76a2055617e16016bf1b86efa621859efef6',
+                    0x1d0000, 0x10000, 0x10000, 3, 0x4800, check_bit8=True),
     'nsb6': Product('noki8890/8890_12.20_ppmc.fls', 'a214a0d69760ecd8eeca0b9d82f95c94bdfe70ed',
                     'noki8890/8890 virgin eeprom 003d0000.fls', 'cc0924cfd4c0ce796fca157c640fc3183c2b5f2c',
                     0x1d0000, 0, 0x10000, 50, 0x8000),
@@ -72,7 +78,8 @@ def replace_low_records(product, pmm, records):
 
     def journal(image):
         return replay(bytes(image[product.eeprom:product.eeprom + product.sector]), product.length,
-                      sector_size=product.sector, version=product.version)
+                      sector_size=product.sector, version=product.version,
+                      check_bit8=product.check_bit8)
     cache, rows, _ = journal(pmm)
     base = {'record': 0x20, 'source': 0x26, 'destination': 0, 'length': product.length}
     if not rows or rows[0] != base or any(row['destination'] < 0x120 for row in rows[1:]):
@@ -106,7 +113,9 @@ def make_profile(product, mcu, pmm, drom):
     elif product is PRODUCTS['nsm3']:
         from tools.noki8210_pmm_check import base_record_fixture
         pmm = base_record_fixture(pmm)
-    records = low_records(mcu[-4:], OBSERVED_CHIP, product.imei14,
+    # The seed is the flash word just below the PMM; a full-flash MCU image
+    # (the 3310's) also covers the PMM area, so cut it there first.
+    records = low_records(mcu[:product.flash][-4:], OBSERVED_CHIP, product.imei14,
                           faid_table=drom[0xb74f * 2:0xb755 * 2],
                           identity_table=drom[0xb755 * 2:0xb75b * 2],
                           lock_table=drom[0xb749 * 2:0xb74f * 2])

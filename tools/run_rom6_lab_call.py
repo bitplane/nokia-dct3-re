@@ -89,6 +89,21 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         frames={
         'idle.png': 'bce0c2160280f76fe8848c84defe17170d6489a8488f063535518727b3190481',
         'ringing.png': '951e97c646789b3dba82e9e35d811aa1a82bd8dff7baabf2ee5878da950cafcd'}),
+    # Navi key (Menu) answers and, in a call, hangs up. The synthetic
+    # records bring up the security-code prompt.
+    'nhm5': dict(name='3310', page=44, code=True, send='Menu', end='Menu',
+        # Messages, Write message. The PMM's editor is Cyrillic, so Options,
+        # Dictionary (item 8), English turns on English T9; 2 then gives "A".
+        # Options, Send.
+        write=['Menu', 'Scroll Down', 'Menu', 'Menu', 'Menu'] + ['Scroll Up'] * 5 + ['Menu'] +
+              ['Scroll Down'] * 3 + ['Menu', 'Keypad 2', 'Menu', 'Menu'],
+        sms_incoming_frames={'sms_read_2.png':
+                    '3aa050d5b780b0d5d85e87cb0400397bee63fd8d86d917d56ea2c968b689fc0a'},
+        sms_outgoing_frames={'sms_sent.png':
+                    'e588d555e926ccc1ecbefe611a1996773d0811251b555191a3fbb65de1cb2dfd'},
+        frames={
+        'idle.png': '75afe3765ded98bcd1d84e40007127bf4ba2ce4d72964e974a9e97314b40bcd3',
+        'ringing.png': '192bcfd254b3042d6517f267c577f0b86a28db937bc0eb082c6d44a305a6b928'}),
     'nsb6': dict(name='8890', page=44, code=True, dismiss='Names / C', send='Call / Send',
         sms_incoming_frames={'sms_read_2.png':
                     '2e2f140c3d6784a75a5c2488c202ddbd4fcb4980f28e618ce7b3610f150b7dde'},
@@ -108,7 +123,7 @@ def prepare(base, key, provision=True):
     machine = f'{key}ap5'
     (base / 'nvram' / machine).mkdir(parents=True)
     (base / 'nvram' / machine / 'flash').write_bytes(
-        (flash.ljust(product.flash, b'\xff') + (profile if provision else pmm)).ljust(product.size, b'\xff'))
+        (flash[:product.flash].ljust(product.flash, b'\xff') + (profile if provision else pmm)).ljust(product.size, b'\xff'))
     (base / 'roms').mkdir()
     (base / 'roms' / machine).symlink_to(ROOT / 'roms/nsm3r6', target_is_directory=True)
     return machine

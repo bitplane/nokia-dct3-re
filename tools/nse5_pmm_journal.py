@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 
-def replay(image, cache_size=0x898, *, sector_size=0x2000, version=1):
+def replay(image, cache_size=0x898, *, sector_size=0x2000, version=1, check_bit8=False):
     if sector_size < 0x22 or len(image) < sector_size or image[6:12] != b"EEPROM":
         raise ValueError("expected a complete EEPROM journal sector")
     if int.from_bytes(image[0x18:0x1A], "big") != version:
@@ -29,8 +29,11 @@ def replay(image, cache_size=0x898, *, sector_size=0x2000, version=1):
             length = int.from_bytes(image[cursor:cursor + 2], "big")
             cursor += 2
         # The acquired sector has no deletion records. Do not guess their
-        # cache effects from the observed write-only path.
-        if header & 0x100:
+        # cache effects from the observed write-only path. check_bit8 reads
+        # bit 8 as part of the record check instead (the 3310 v6.39 sector's
+        # one such record is an ordinary 12-byte write to 3b4c, as are its
+        # 120 neighbours with that destination).
+        if header & 0x100 and not check_bit8:
             raise ValueError("deletion record requires a separate contract")
         if cursor + 2 > sector_size:
             raise ValueError("truncated journal destination")

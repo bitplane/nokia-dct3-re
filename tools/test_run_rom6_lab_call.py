@@ -112,6 +112,28 @@ class CallTest(unittest.TestCase):
                          (0x3e0000, 0, 0x10000, 3, 0x3800, 0x400000))
         self.assertEqual(nmp5.pmm_sha1, PRODUCTS['nhm9'].pmm_sha1)
 
+    def test_3310_full_flash_image_is_cut_at_the_pmm(self):
+        nhm5 = PRODUCTS['nhm5']
+        self.assertEqual((nhm5.flash, nhm5.eeprom, nhm5.version, nhm5.length, nhm5.check_bit8),
+                         (0x1d0000, 0x10000, 3, 0x4800, True))
+        events, _ = schedule(MODELS['nhm5'], 'sms-outgoing')
+        keys = [name for _, name, _ in events]
+        self.assertEqual(keys[5], 'Menu')  # the security code's OK
+        self.assertIn('Keypad 2', keys)
+
+    def test_bit8_is_deletion_unless_declared_check(self):
+        from tools.nse5_pmm_journal import replay
+        sector = bytearray(b'\xff' * 0x100)
+        sector[6:12] = b'EEPROM'
+        sector[0x18:0x1a] = b'\x00\x03'
+        sector[0x20:0x22] = bytes.fromhex('31ff')  # length 0c, bit 8 set
+        sector[0x22:0x24] = bytes.fromhex('0010')  # destination
+        sector[0x24:0x30] = bytes(range(12))
+        with self.assertRaisesRegex(ValueError, 'deletion'):
+            replay(bytes(sector), 0x40, sector_size=0x100, version=3)
+        cache, rows, _ = replay(bytes(sector), 0x40, sector_size=0x100, version=3, check_bit8=True)
+        self.assertEqual(cache[0x10:0x1c], bytes(range(12)))
+
 
 if __name__ == '__main__':
     unittest.main()
