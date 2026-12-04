@@ -56,7 +56,7 @@ def main():
         if hashlib.sha1(image).hexdigest() != FLASH_SHA1:
             raise ValueError('requires own normalized NSB-1 v6.71 A')
         check_trace((args.run / 'error.log').read_text(), image[0xbe570:0xbe570 + 372])
-        storage = args.run / 'nvram/noki5190'
+        storage = args.run / 'nvram/nsb1mcu'
         if (storage / 'flash').read_bytes() != image:
             raise ValueError('source executable flash changed')
         if len((storage / 'eeprom').read_bytes()) != 8192:

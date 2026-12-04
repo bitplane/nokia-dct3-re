@@ -1,6 +1,6 @@
 -- Passive own-image MCU/storage/DSP boundary observations; no guest writes.
 local machine = manager.machine
-assert(machine.system.name == 'noki5190' or machine.system.name == 'nsb1r4t')
+assert(machine.system.name == 'nsb1mcu' or machine.system.name == 'nsb1r4t')
 local cpu = machine.devices[':maincpu']
 local space = cpu.spaces.program
 local shared_writes, handoffs, releases = 0, 0, 0

@@ -1,0 +1,17 @@
+diff --git a/src/mame/mame.lst b/src/mame/mame.lst
+--- a/src/mame/mame.lst
++++ b/src/mame/mame.lst
+@@ -36172,2 +36172,3 @@
+ noki5110i
++nse2mcu
+ 
+@@ -36218,3 +36219,5 @@
+ noki5190
++nsb1mcu
+ noki6190
++nsb3mcu
+ nsb3r4t
+@@ -36224,2 +36227,3 @@
+ noki6130
++nsk3mcu
+ nsk3r4t

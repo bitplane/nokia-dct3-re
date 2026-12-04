@@ -1,5 +1,15 @@
 # Nokia 5190 NSB-1 bring-up
 
+## Normal machine (2026-12-04)
+
+`noki5190` is the `nsb1ap5` laboratory composition, on the borrowed NSE-1
+ROM4 DSP mask. Its default EEPROM is the one the `nsb1ap5` gate provisions
+(`make rom4-lab-defaults`, pinned in `tools/make_rom4_lab_defaults.py`). The
+lab card is inserted by default.
+With no saved NVRAM it registers and carries the lab TCH/F call
+(`verify-rom4-out-of-box`). The former own-MCU composition is `nsb1mcu`;
+references to `noki5190` below this section describe that composition.
+
 ## Current boundary
 
 The acquired service package supplies independently identified NSB-1 v6.71
@@ -1649,7 +1659,7 @@ Use a fresh `RUN` directory:
 
 ```sh
 .venv/bin/python tools/run_mame_isolated.py --mame-dir mame --run-dir RUN -- \
-  noki5190 -rompath ../roms -video none -sound none -nothrottle \
+  nsb1mcu -rompath ../roms -video none -sound none -nothrottle \
   -seconds_to_run 6 -log -autoboot_delay 0 \
   -autoboot_script ../tools/nsb1_boot_observe.lua
 .venv/bin/python tools/nsb1_boot_check.py roms/noki5190/5190f671a.fls RUN

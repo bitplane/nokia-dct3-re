@@ -1,5 +1,15 @@
 # Nokia 6190 / NSB-3 admission
 
+## Normal machine (2026-12-04)
+
+`noki6190` is the `nsb3ap5` laboratory composition, on the borrowed NSE-1
+ROM4 DSP mask. Its default EEPROM is the one the `nsb3ap5` gate provisions
+(`make rom4-lab-defaults`, pinned in `tools/make_rom4_lab_defaults.py`). The
+lab card is inserted by default, and ADC2 takes the nominal 554.
+With no saved NVRAM it registers and carries the lab TCH/F call
+(`verify-rom4-out-of-box`). The former own-MCU composition is `nsb3mcu`;
+references to `noki6190` below this section describe that composition.
+
 ## Current boundary
 
 `noki6190` is a conservative MCU instrument ending at `CONTACT SERVICE`.
@@ -136,7 +146,7 @@ application peer acknowledges firmware work.
 After `make build`, use a fresh isolated directory:
 
 ```sh
-.venv/bin/python tools/run_mame_isolated.py --mame-dir mame --run-dir tmp/nsb3-new -- noki6190 -rompath /data/gaz/src/nokia-dct3-re/roms -noreadconfig -video none -sound none -nothrottle -log -seconds_to_run 6 -autoboot_delay 0 -autoboot_script /data/gaz/src/nokia-dct3-re/tools/nsb3_boot_observe.lua
+.venv/bin/python tools/run_mame_isolated.py --mame-dir mame --run-dir tmp/nsb3-new -- nsb3mcu -rompath /data/gaz/src/nokia-dct3-re/roms -noreadconfig -video none -sound none -nothrottle -log -seconds_to_run 6 -autoboot_delay 0 -autoboot_script /data/gaz/src/nokia-dct3-re/tools/nsb3_boot_observe.lua
 .venv/bin/python tools/nsb3_boot_check.py roms/noki6190/6190f613a.fls tmp/nsb3-new
 ```
 

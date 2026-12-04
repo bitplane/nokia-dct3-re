@@ -188,8 +188,11 @@ class KeypadInputTest(unittest.TestCase):
     def test_rom4_siblings_use_their_own_matrices_and_serial_lcd(self):
         # nsk3r4t/nsb3r4t ports are the 5210 Send/End matrix; nsk1r4t keeps
         # the 5110 Navi matrix. All three drive the early serial LCD ports.
-        self.assertIn('local is_nsk1 = string.match(machine.system.name, "^nsk1") ~= nil', self.harness)
+        self.assertIn('local is_nsk1 = not is_own_mcu and (string.match(machine.system.name, "^nsk1") ~= nil', self.harness)
         self.assertIn('string.match(machine.system.name, "^nsk3") ~= nil or', self.harness)
+        # The promoted normal machines take their lab compositions' matrices.
+        self.assertIn('machine.system.name == "noki5190")', self.harness)
+        self.assertIn('machine.system.name == "noki6130" or machine.system.name == "noki6190")', self.harness)
         self.assertIn('string.match(machine.system.name, "^nsb3") ~= nil', self.harness)
         self.assertIn("local is_early_serial = is_5110 or is_5110i or is_nsk1 or is_softkey_sibling or", self.harness)
         self.assertIn("if is_5110 or is_5110i or is_nsk1 then", self.harness)

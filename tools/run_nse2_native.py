@@ -56,8 +56,8 @@ def prepare_native(root, run, *, record_checksum=False, nominal_vbat=False, inse
     report = prepare(root, run, record_checksum=record_checksum)
     machine = 'nse2ap5' if lab else 'nse2r4v' if nominal_vbat else 'nse2r4t'
     (run / 'roms/noki5110i').rename(run / 'roms' / machine)
-    if (run / 'nvram/noki5110i').exists():
-        (run / 'nvram/noki5110i').rename(run / 'nvram' / machine)
+    if (run / 'nvram/nse2mcu').exists():
+        (run / 'nvram/nse2mcu').rename(run / 'nvram' / machine)
     for name, data in masks.items():
         (run / 'roms' / machine / name).write_bytes(data)
     report.update(machine=machine, dsp_backend='native C54x; acquired NSE-1 ROM4 compatibility input',

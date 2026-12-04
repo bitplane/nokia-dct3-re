@@ -60,7 +60,7 @@ def main():
     parser.add_argument('--startup', action='store_true', help='qualify passive startup dump and CONTACT SERVICE frame')
     args = parser.parse_args()
     try:
-        storage = args.run_dir / 'nvram/noki6190'
+        storage = args.run_dir / 'nvram/nsb3mcu'
         image, flash, eeprom = args.image.read_bytes(), (storage / 'flash').read_bytes(), (storage / 'eeprom').read_bytes()
         if args.startup:
             check_storage(image, flash, eeprom)

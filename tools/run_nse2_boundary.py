@@ -44,7 +44,7 @@ def prepare(root, run, *, checksum_only=False, record_checksum=False):
                   flash_part='capacity-compatible TE28F160 trial; fitted identity unknown')
     if checksum_only or record_checksum:
         image = checksum_fixture(record_checksum=record_checksum)
-        path = run / 'nvram/noki5110i/eeprom'
+        path = run / 'nvram/nse2mcu/eeprom'
         path.parent.mkdir()
         path.write_bytes(image)
         report.update(initial_eeprom='diagnostic erased payload with five own-ROM checksum words',
@@ -74,7 +74,7 @@ def main():
         integrity = args.checksum_only or args.record_checksum_only
         report = prepare(root, run, checksum_only=integrity,
                          record_checksum=args.record_checksum_only)
-        command = [str(mame), 'noki5110i', '-rompath', str(run / 'roms'),
+        command = [str(mame), 'nse2mcu', '-rompath', str(run / 'roms'),
                    '-nvram_directory', str(run / 'nvram'), '-cfg_directory', str(run / 'cfg'),
                    '-video', 'none', '-sound', 'none', '-joystickprovider', 'none',
                    '-midiprovider', 'none', '-nothrottle', '-noreadconfig', '-log', '-verbose',

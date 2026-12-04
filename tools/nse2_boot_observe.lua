@@ -1,6 +1,6 @@
 -- Observe own firmware bus accesses; never write guest memory or registers.
 local machine = manager.machine
-assert(machine.system.name == 'noki5110i' or machine.system.name == 'nse2r4t' or machine.system.name == 'nse2r4v')
+assert(machine.system.name == 'nse2mcu' or machine.system.name == 'nse2r4t' or machine.system.name == 'nse2r4v')
 local cpu = machine.devices[':maincpu']
 local space = cpu.spaces.program
 local reset_entries = 0

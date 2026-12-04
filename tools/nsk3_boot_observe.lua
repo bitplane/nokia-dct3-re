@@ -1,6 +1,6 @@
 -- Cold own-MCU boundary with erased storage and no DSP completion.
 local machine=manager.machine
-assert(machine.system.name=='noki6130' or machine.system.name=='nsk3r4t')
+assert(machine.system.name=='nsk3mcu' or machine.system.name=='nsk3r4t')
 local cpu=machine.devices[':maincpu']
 local memory=cpu.spaces.program
 assert(memory:read_u32(0x200000)==0x20610f6a,'requires own NSK-3 image')

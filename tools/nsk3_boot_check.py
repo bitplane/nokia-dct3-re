@@ -101,7 +101,7 @@ def check_run(source,run,variant,native_roms=None):
         if not re.search(r'nsk3_boot_release: index=1 command=01 args=0100,0300,0000,8000,0001,0001,0200 payload='+expected+r' t=',trace):
             raise ValueError('native NSK-3 first release is not own bootstrap')
     check_trace(trace,variant,native)
-    storage=run/'nvram'/('nsk3r4t' if native else ('noki6130' if variant=='boot4' else 'noki6130_1'))
+    storage=run/'nvram'/('nsk3r4t' if native else ('nsk3mcu' if variant=='boot4' else 'nsk3mcu_1'))
     if (storage/'flash').read_bytes()!=image:
         raise ValueError('NSK-3 own executable flash changed')
     eeprom=(storage/'eeprom').read_bytes()

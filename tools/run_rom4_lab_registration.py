@@ -67,7 +67,7 @@ NSE2_CALL_LCD_SHA256 = ('61616d47cf3dddee6d0b0abfbe03f8b11392049fdf695e218f379cc
 
 
 def sibling_call_inputs(machine):
-    answer, end = PHONE_CODE_ANSWER_END[machine]
+    answer, end = PHONE_CODE_ANSWER_END[lab_name(machine)]
     # Six 0.5 s key slots finish at 17 s; 'waitN' holds N ms.
     keys = f'1,2,3,4,5,menu,wait6000,{answer},wait3720,{end}'
     return {'NPE3_NATIVE_PAGE_AT': '20', 'NOKIA_DCT3_POST_READY_KEYS': keys,
@@ -78,6 +78,16 @@ def sibling_call_inputs(machine):
 # The 5110 lab composition: the research machine with a provisioned EEPROM,
 # and the ordinary noki5110 out of the box.
 NSE1_LAB = ('nse1ap5', 'noki5110')
+# Promoted sibling normal machines and the research lab machine whose
+# composition, checks and key timings they share. They run out of the box:
+# default EEPROM (tools/make_rom4_lab_defaults.py), lab card and ADC2 defaults.
+OUT_OF_BOX = {'noki6130': 'nsk3ap5', 'noki6190': 'nsb3ap5', 'noki5190': 'nsb1ap5', 'noki5110i': 'nse2ap5'}
+
+
+def lab_name(machine):
+    return OUT_OF_BOX.get(machine, machine)
+
+
 # A mid-call save, 200 ms of recorded DSP I/O, then a load that must replay it.
 ROUNDTRIP_REPLAY_MS = 200
 
@@ -273,13 +283,23 @@ def add_lab_call(run, machine, traffic):
     if '</input>' not in text:
         raise ValueError(f'{config} has no input section')
     config.write_text(text.replace('</input>', ports + '</input>', 1))
-    os.environ.update(sibling_call_inputs(machine) if machine in PHONE_CODE_ANSWER_END else CALL_INPUTS)
+    os.environ.update(sibling_call_inputs(machine) if lab_name(machine) in PHONE_CODE_ANSWER_END else CALL_INPUTS)
 
 
 def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None, http_port=None, outgoing=False,
             degraded=False):
     siblings = {'nsb3ap5': prepare_nsb3ap5, 'nsk3ap5': prepare_nsk3ap5, 'nsk1ap5': prepare_nsk1ap5,
                 'nsb1ap5': prepare_nsb1ap5, 'nsm1ap5': prepare_nsm1ap5}
+    if machine in OUT_OF_BOX:
+        (run / 'nvram' / machine).mkdir(parents=True)
+        write_bts_config(run, machine, ())
+        cmd = [str(mame), machine, '-rompath', str(root / 'mame/roms'), '-nvram_directory', str(run / 'nvram'),
+               '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
+        if not call:
+            return cmd
+        add_lab_call(run, machine, traffic)
+        cmd[cmd.index('-seconds_to_run') + 1] = '36'
+        return [*cmd, '-autoboot_script', str(root / 'tools/rom4_lab_call_input.lua')]
     if machine in siblings:
         cmd = siblings[machine](root, run, mame)
         if not call:
@@ -362,7 +382,7 @@ def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('machine', choices=('noki5110', 'nse1ap5', 'nse2ap5', 'nsk1ap5', 'nsk3ap5', 'nsb3ap5', 'nsb1ap5', 'nsm1ap5'))
+    parser.add_argument('machine', choices=('noki5110', *OUT_OF_BOX, 'nse1ap5', 'nse2ap5', 'nsk1ap5', 'nsk3ap5', 'nsb3ap5', 'nsb1ap5', 'nsm1ap5'))
     parser.add_argument('--mame', type=Path)
     parser.add_argument('--incoming-call', action='store_true',
                         help='page after registration, answer, then end the call (nse1ap5, nse2ap5)')
@@ -378,12 +398,13 @@ def main():
                         help='impair the traffic-channel call mid-call and require native RXQUAL and recovery (nse1ap5)')
     parser.add_argument('--keep', action='store_true', help='retain the run directory after a pass')
     args = parser.parse_args()
+    lab = lab_name(args.machine)
     outgoing = args.host_outgoing_call is not None
     if outgoing:
         args.host_call = args.host_outgoing_call
     args.traffic_channel |= args.state_roundtrip is not None or args.host_call is not None or args.degraded_frames
     args.incoming_call |= args.traffic_channel
-    if args.machine in SIBLING_ANSWER_END and args.incoming_call and not args.traffic_channel:
+    if lab in SIBLING_ANSWER_END and args.incoming_call and not args.traffic_channel:
         parser.error('the DCS/PCS siblings define only the traffic-channel call')
     if args.machine not in NSE1_LAB and (args.state_roundtrip is not None or args.host_call is not None or
                                       args.degraded_frames):
@@ -409,7 +430,7 @@ def main():
             raise ValueError(f'emulator exited {status}')
         text = (run / 'error.log').read_text(errors='replace')
         # The 5190 also uploads twice at boot (version 3 refused, version 4 accepted).
-        reset_lines = NSB3_BOOT_RESET_LINES if args.machine in ('nsb3ap5', 'nsb1ap5') else 3
+        reset_lines = NSB3_BOOT_RESET_LINES if lab in ('nsb3ap5', 'nsb1ap5') else 3
         if client is not None:
             client.join(10)
             (run / 'host_call.json').write_text(json.dumps(client.result(), indent=2) + '\n')
@@ -426,10 +447,10 @@ def main():
             page = text.find('npe3_bts_page_request:')
             result = check(text[:page] if page >= 0 else text, reset_lines)
             result.update(check_traffic_call(text) if args.traffic_channel else check_incoming_call(text))
-            if args.machine in SIBLING_CALL_LCD_SHA256:
-                in_call, idle = SIBLING_CALL_LCD_SHA256[args.machine]
+            if lab in SIBLING_CALL_LCD_SHA256:
+                in_call, idle = SIBLING_CALL_LCD_SHA256[lab]
                 check_lcd_sequence(run / 'snap', (CODE_ACCEPTED_LCD_SHA256, in_call), idle)
-            elif args.machine == 'nse2ap5':
+            elif lab == 'nse2ap5':
                 ringing, in_call, idle = NSE2_CALL_LCD_SHA256
                 check_lcd_sequence(run / 'snap', (CODE_ACCEPTED_LCD_SHA256, ringing, in_call), idle)
             else:

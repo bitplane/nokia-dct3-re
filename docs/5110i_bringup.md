@@ -1,5 +1,15 @@
 # Nokia 5110i / NSE-2 bring-up
 
+## Normal machine (2026-12-04)
+
+`noki5110i` is the `nse2ap5` laboratory composition, on the borrowed NSE-1
+ROM4 DSP mask. Its default EEPROM is the one the `nse2ap5` gate provisions
+(`make rom4-lab-defaults`, pinned in `tools/make_rom4_lab_defaults.py`). The
+lab card is inserted by default.
+With no saved NVRAM it registers and carries the lab TCH/F call
+(`verify-rom4-out-of-box`). The former own-MCU composition is `nse2mcu`;
+references to `noki5110i` below this section describe that composition.
+
 ## Current boundary
 
 Generated MAME packages use lowercase `5110i_5.53a.fls` for ROM-label

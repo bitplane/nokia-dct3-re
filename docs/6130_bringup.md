@@ -1,5 +1,15 @@
 # Nokia 6130 NSK-3 bring-up boundary
 
+## Normal machine (2026-12-04)
+
+`noki6130` is the `nsk3ap5` laboratory composition, on the borrowed NSE-1
+ROM4 DSP mask. Its default EEPROM is the one the `nsk3ap5` gate provisions
+(`make rom4-lab-defaults`, pinned in `tools/make_rom4_lab_defaults.py`). The
+lab card is inserted by default, and ADC2 takes the nominal 554.
+With no saved NVRAM it registers and carries the lab TCH/F call
+(`verify-rom4-out-of-box`). The former own-MCU composition is `nsk3mcu`;
+references to `noki6130` below this section describe that composition.
+
 ## Current result
 
 **Readable cold idle:** the own `nsk3r4t` boot4/PPM A compatibility
@@ -1438,7 +1448,7 @@ host key labels, physical timing and SIM operation remain unvalidated.
 ```sh
 make build
 .venv/bin/python tools/run_mame_isolated.py --mame-dir mame \
-  --run-dir tmp/nsk3-boot4-qualified -- noki6130 -bios 561a4 \
+  --run-dir tmp/nsk3-boot4-qualified -- nsk3mcu -bios 561a4 \
   -rompath ../roms -video none -sound none -nothrottle -seconds_to_run 16 \
   -log -autoboot_delay 0 -autoboot_script ../tools/nsk3_boot_observe.lua
 .venv/bin/python tools/nsk3_boot_check.py roms/noki6130/source \
