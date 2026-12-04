@@ -117,6 +117,16 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         frames={
         'idle.png': '538c3b06515263aafb16c097c36a11cb18251e6516906a3133d78bc2ddfccb87',
         'ringing.png': '239c621371242d8175bdcb62d583da68962bf88e2dc60e920ab098edd6e71a52'}),
+    'nsm5': dict(name='5210', page=44, code=True, send='Send', softkey='Left Softkey / Menu',
+        # Messages, Write messages; the editor starts lower case, so # first.
+        write=['Left Softkey / Menu'] * 3 + ['Keypad #', 'Keypad 2'] + ['Left Softkey / Menu'] * 2,
+        sms_incoming_frames={'sms_read_2.png':
+                    '6a101291e5215012ec718748cca30958cf55e688c0075678c34bcd30c2c9eea3'},
+        sms_outgoing_frames={'sms_sent.png':
+                    '1eda22f78cde69cd4f9add1c90732b07254f3742ade7aede18cb818219712a78'},
+        frames={  # ringing matches the 5210 HLE oracle (ORACLE_5210_RINGING_SHA)
+        'idle.png': '0fb8783d8ddbf57f2c90071aa21d60b3e258b2f62e46203f82616d33f9228be3',
+        'ringing.png': 'e718b473da96dd768aab2cc5f27277618810b2853273706314851d13100b950b'}),
     'nsb6': dict(name='8890', page=44, code=True, dismiss='Names / C', send='Call / Send',
         sms_incoming_frames={'sms_read_2.png':
                     '2e2f140c3d6784a75a5c2488c202ddbd4fcb4980f28e618ce7b3610f150b7dde'},

@@ -142,6 +142,21 @@ class CallTest(unittest.TestCase):
         self.assertIn((37, 'Menu'), timed)  # Date 01.01.2003
         self.assertIn((48, 'Laboratory BTS page'), timed)
 
+    def test_5210_later_low_writes_carry_the_synthetic_records(self):
+        from pathlib import Path
+        from tools.make_rom6_record_profile import make_profile
+        from tools.nse5_pmm_journal import replay
+        nsm5 = PRODUCTS['nsm5']
+        roms = Path(__file__).resolve().parent.parent / 'roms'
+        if not (roms / nsm5.pmm).exists():
+            self.skipTest('5210 PMM not acquired here')
+        profile = make_profile(nsm5, (roms / nsm5.mcu).read_bytes(), (roms / nsm5.pmm).read_bytes(),
+                               (roms / 'nsm3r6/nsm3_rom6_data.be16').read_bytes())
+        cache, rows, _ = replay(profile, nsm5.length, sector_size=nsm5.sector, version=nsm5.version,
+                                check_bit8=True)
+        self.assertTrue(any(row['destination'] == 0x14 for row in rows[1:]))
+        self.assertEqual(cache[0x11c:0x120], (sum(cache[:0x11c]) & 0xffff).to_bytes(4, 'big'))
+
 
 if __name__ == '__main__':
     unittest.main()

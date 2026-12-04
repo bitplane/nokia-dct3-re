@@ -51,7 +51,7 @@ reached but the complete product boot acceptance gate does not currently pass.
 | Nokia 2100 NAM-2 v5.84 PPM E | Partial | Yes (bounded donor fixture) | No | No | No | No | No | verify-2100-frontier/MBUS qualify board and terminal contracts. v5.84 donor-tail Wrong code and v5.21 own-checksum/C3 Code accepted are distinct instruments; neither proves usable idle. [Contract](2100_bringup.md). |
 | Nokia 2100 NAM-2 v5.21 Sharp-labelled full image | Partial | Yes (security editor) | No | No | No | No | No | verify-2100-frontier/MBUS qualify board and terminal contracts. v5.84 donor-tail Wrong code and v5.21 own-checksum/C3 Code accepted are distinct instruments; neither proves usable idle. With the sibling wake contract, late physical input now reaches the v5.21 set-time prompt (`verify-2100-late-input`); usable idle, SIM and radio remain unproved. [Contract](2100_bringup.md). |
 | Nokia 3610 NAM-1 v5.11 PPM E | Partial | Yes (service application + terminal) | No | No | No | No | No | Own MCU, display and M2BUS service application; missing matching NAM-1 PMM excludes the normal application task batch. [Contract](3610_bringup.md). |
-| Nokia 5210 NSM-5 v5.40 PPM E | Yes | Yes | Yes | Yes | Yes | Yes | Partial | Own radio, display, keypad and MIC2/EAR contracts; HLE calls/media, SIM/Phone storage, security and supplementary services. Capacity/native speech/gain remain scoped separately. [Contract](5210_bringup.md). |
+| Nokia 5210 NSM-5 v5.40 PPM E | Yes | Yes | Yes | Yes | Yes | Yes | Partial | Own radio, display, keypad and MIC2/EAR contracts; HLE calls/media, SIM/Phone storage, security and supplementary services. Capacity/native speech/gain remain scoped separately. `nsm5n6`/`nsm5ap5` run the own uploads on the acquired 8210 ROM6 with the own virgin journal and synthetic low records: native lab registration, calls, SIP and SMS (`verify-5210-lab-*`, [ROM6 trial](rom6_dsp_bringup.md#5210-nsm-5-compatibility-trial)). [Contract](5210_bringup.md). |
 | Nokia 6110 NSE-3 v4.06 PPM B (ROM3 candidate) | No | No | No | No | No | No | No | ROM3/ROM4 verifier families are independently mapped. Matching internal ROM, storage and final DSP publication remain missing; no executable promotion. [Contract](6110_bringup.md). |
 | Nokia 6110 NSE-3 v5.48 PPM B (ROM3) | No | No | No | No | No | No | No | ROM3/ROM4 verifier families are independently mapped. Matching internal ROM, storage and final DSP publication remain missing; no executable promotion. [Contract](6110_bringup.md). |
 | Nokia 6110 NSE-3 v05.48 PPM B (ROM4) | No | No | No | No | No | No | No | ROM3/ROM4 verifier families are independently mapped. Matching internal ROM, storage and final DSP publication remain missing; no executable promotion. [Contract](6110_bringup.md). |
@@ -180,7 +180,7 @@ each one unblocks.
    the 3350 (`nhm9n6`/`nhm9ap5`): with the Twister journal it reaches physical
    idle and passes the lab call, state, SIP and SMS gates. Tried for the 8855
    (`nsm4n6`): ROM6 completes its uploads; it then needs NSM-4 storage. The 8290 also stops at `2c75`,
-   although its BOM names ROM5. Done for the 3310 (`nhm5n6`/`nhm5ap5`) and 3330 (`nhm6n6`/`nhm6ap5`), all five lab gates each. The 3410 and 5210 are listed ROM6
+   although its BOM names ROM5. Done for the 3310 (`nhm5n6`/`nhm5ap5`), 3330 (`nhm6n6`/`nhm6ap5`) and 5210 (`nsm5n6`/`nsm5ap5`), all five lab gates each. The 3410 (`nhm2n6`) stops in its ping-pong DSP upload ([boundary](rom6_dsp_bringup.md#3410-nhm-2-boundary)). Other listed ROM6
    candidates (`rom6_dsp_bringup.md:134`).
 4. **New ROM4 lab machines:** `nsb1ap5` (5190) and `nsm1ap5` (6150, dual
    900/1800) following the `nsb3ap5` recipe: band decode, security-record
@@ -210,8 +210,8 @@ each one unblocks.
 | 6110 NSE-3 | Bootstrap capture or internal ROM; 24C64; pre-upload pair | Everything after boot (`6110_bringup.md:1636`) |
 | 8855 NSM-4 | Mask; PMM; flash tail, flash part and SRAM; DSP cadence | Self-test audit of the erased-storage `CONTACT SERVICE` on `nsm4n6`; then UI onwards |
 | 3210 NSE-8 | Mask; configured EEPROM (display descriptor `0x0749`); LCD, GENSIO and keypad timing | Native composition (ROM4 or ROM6 unknown); Toolkit tone completion; GENSIO SELECT peripherals |
-| 3310 NHM-5, 3330 NHM-6, 3410 NHM-2 | Masks; 3330 authentic PMM | ROM6 trial for the 3410 (the 3310 and 3330 pass their lab gates on `nhm5ap5`/`nhm6ap5`); replace the 3310 58-exchange bootstrap count with a real completion |
-| 5210 NSM-5 | Mask, internal-ROM identity; PCMDCLK 512 kHz vs 1 MHz | ROM6 trial; mode-4 DSP semantics; channel `0x62`; phone-memory capacity |
+| 3310 NHM-5, 3330 NHM-6, 3410 NHM-2 | Masks; 3330 authentic PMM | 3410 ping-pong DSP upload on `nhm2n6` (the 3310 and 3330 pass their lab gates on `nhm5ap5`/`nhm6ap5`); replace the 3310 58-exchange bootstrap count with a real completion |
+| 5210 NSM-5 | Mask, internal-ROM identity; PCMDCLK 512 kHz vs 1 MHz | Normal-machine promotion of `nsm5ap5`; mode-4 DSP semantics; channel `0x62`; phone-memory capacity |
 | 2100 NAM-2 | v5.84 PMM and identity; flash part and OTP; BSI | Set-time prompt to usable idle; PMM erase span; SIM and radio |
 | 3610 NAM-1 | PMM `0x5f0000..0x5fffff` | Channel-`0x5f` lifecycle; SIM, keypad and radio after the readiness gate |
 | 3350 NHM-9 | Mask; flash geometry; PMM provenance | Promote the lab result to `noki3350`; original record pairing; display driver |

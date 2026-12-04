@@ -235,6 +235,18 @@ void dct3_rf_adc_fixture_state::nsm3dap5(machine_config &config)
 	configure_rom6_lab_bts(config);
 }
 
+void dct3_rf_adc_fixture_state::nsm5ap5(machine_config &config)
+{
+	nsm5n6(config);
+	configure_rom6_lab_bts(config);
+}
+
+void dct3_rf_adc_fixture_state::nhm2ap5(machine_config &config)
+{
+	nhm2n6(config);
+	configure_rom6_lab_bts(config);
+}
+
 void dct3_rf_adc_fixture_state::nhm6ap5(machine_config &config)
 {
 	nhm6n6(config);
@@ -2045,6 +2057,32 @@ void nokia_dct3_state::nhm9n6(machine_config &config)
 	nokia_product_config native = m_product;
 	// The combined NHM-2/5/6/9 manual covers the 3350; with the generic
 	// values the screen stays blank, as on the 3310/3330. Nominal tuple only.
+	native.ccont_board = ADC_STANDARD;
+	native.simi_controller = true;
+	native.synthetic_sim_card = true;
+	apply_product_config(native);
+	attach_acquired_rom6(config);
+}
+
+// The 5210 v5.40E own uploads on the acquired 8210 ROM6, with its own
+// virgin journal sector. Compatibility trial; the NSM-5 mask is not acquired.
+// The product's own ADC_5210 (BLB-2 recognition windows) is kept.
+void nokia_dct3_state::nsm5n6(machine_config &config)
+{
+	noki5210(config);
+	nokia_product_config native = m_product;
+	native.simi_controller = true;
+	native.synthetic_sim_card = true;
+	apply_product_config(native);
+	attach_acquired_rom6(config);
+}
+
+// The 3410 v5.46E own uploads on the acquired 8210 ROM6, with its own
+// virgin PMM image. Compatibility trial; the NHM-2 mask is not acquired.
+void nokia_dct3_state::nhm2n6(machine_config &config)
+{
+	noki3410(config);
+	nokia_product_config native = m_product;
 	native.ccont_board = ADC_STANDARD;
 	native.simi_controller = true;
 	native.synthetic_sim_card = true;

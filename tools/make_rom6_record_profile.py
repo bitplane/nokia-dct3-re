@@ -71,6 +71,11 @@ PRODUCTS = {
     'nhm6': Product('noki3330/3330f450e.fls', '7e88caa4963c57ebbd4d919023e38103ff8b528a',
                     'noki3330/3330 virgin eeprom 005f0000.fls', '68481effb39d90a1639e8f261009c66e97d3e668',
                     0x3f0000, 0, 0x10000, 3, 0x3800),
+    # The 5210 (NSM-5) v5.40E with its own virgin journal sector: version
+    # 301, base 8000, 12345 in clear at 0110.
+    'nsm5': Product('noki5210/5210_5.40_ppm_e.fls', 'f6c11cb013468c1d5e8550a2903f58ffa467a001',
+                    'noki5210/5210 virgin eeprom 007f0000.fls', '6c1ac58c2b7d80301beec1df4a43616cf381d5a5',
+                    0x3f0000, 0, 0x10000, 301, 0x8000, check_bit8=True),
     'nsb6': Product('noki8890/8890_12.20_ppmc.fls', 'a214a0d69760ecd8eeca0b9d82f95c94bdfe70ed',
                     'noki8890/8890 virgin eeprom 003d0000.fls', 'cc0924cfd4c0ce796fca157c640fc3183c2b5f2c',
                     0x1d0000, 0, 0x10000, 50, 0x8000),
@@ -87,7 +92,13 @@ def replace_low_records(product, pmm, records):
                       check_bit8=product.check_bit8)
     cache, rows, _ = journal(pmm)
     base = {'record': 0x20, 'source': 0x26, 'destination': 0, 'length': product.length}
-    if not rows or rows[0] != base or any(row['destination'] < 0x120 for row in rows[1:]):
+    if not rows or rows[0] != base:
+        raise ValueError('unexpected low-record layout')
+    # Later firmware writes into the low area (the 5210's journal rewrites
+    # 0014..001f and the 011c sum) must stay inside the records or the sum.
+    low_rows = [row for row in rows[1:] if row['destination'] < 0x120]
+    if any(not (row['destination'] + row['length'] <= 0x110 or
+                (row['destination'] == 0x11c and row['length'] == 4)) for row in low_rows):
         raise ValueError('unexpected low-record layout')
     if (sum(cache[:0x11c]) & 0xffff).to_bytes(4, 'big') != cache[0x11c:0x120]:
         raise ValueError('low-record sum differs from its storage field')
@@ -99,10 +110,24 @@ def replace_low_records(product, pmm, records):
     enveloped = record_checksum(0, result[payload]) == result[product.eeprom + 0x21]
     result[at:at + 0x110] = records
     result[at + 0x11c:at + 0x120] = (sum(result[at:at + 0x11c]) & 0xffff).to_bytes(4, 'big')
+    # Rewrite later low-area payloads so the replayed cache carries the same
+    # records; the final sum covers the cache as replayed, not the base alone.
+    for row in low_rows:
+        if row['destination'] < 0x110:
+            start = product.eeprom + row['source']
+            result[start:start + row['length']] = records[row['destination']:row['destination'] + row['length']]
+    final = bytearray(cache)
+    final[:0x110] = records
+    total = (sum(final[:0x11c]) & 0xffff).to_bytes(4, 'big')
+    for row in low_rows:
+        if row['destination'] == 0x11c:
+            start = product.eeprom + row['source']
+            result[start:start + 4] = total
     if enveloped:
         result[product.eeprom + 0x21] = record_checksum(0, result[payload])
     after, after_rows, _ = journal(result)
-    if after[0x110:0x11c] != cache[0x110:0x11c] or after[0x120:] != cache[0x120:] or rows != after_rows:
+    if (after[:0x110] != records or after[0x11c:0x120] != (sum(after[:0x11c]) & 0xffff).to_bytes(4, 'big') or
+            after[0x110:0x11c] != cache[0x110:0x11c] or after[0x120:] != cache[0x120:] or rows != after_rows):
         raise ValueError('record fixture changed unrelated journal semantics')
     return bytes(result)
 

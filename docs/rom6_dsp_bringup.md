@@ -191,6 +191,46 @@ The Navi key answers and hangs up. The SMS editor is T9 lower case, so
 idle, ringing, read and sent frames pinned. The NHM-6 mask is not acquired;
 the journal sector's provenance is the acquired virgin image.
 
+## 5210 (NSM-5) compatibility trial
+
+`nsm5n6` runs the 5210 v5.40E own uploads on the acquired 8210 ROM6 with the
+product's own virgin journal sector (`5210 virgin eeprom 007f0000.fls` at
+`3f0000`), its own `ADC_5210`, the SIMI controller and the synthetic SIM, and
+boots to idle (`Menu`/`Names`) with no unacquired DSP program reads. The
+journal is version 301, base record `8000`, with a valid `011c` sum and
+`12345` in clear at `0110`; it has the 3310's header bit 8 (`check_bit8`).
+
+Two later journal records write into the low area: twelve bytes at `0014`
+(inside the identity record) and the `011c` sum. `make_rom6_record_profile`
+now rewrites such payloads from the synthetic records and the final sum, so
+the replayed cache carries the synthetic records; other later low-area
+writes are rejected. Headers are left unchanged: their low bits track the
+destination, not a data check.
+
+`nsm5ap5` with product `nsm5` enters `12345` with the left softkey, answers
+with Send and ends with End. Its ringing frame equals the 5210 HLE oracle
+(`ORACLE_5210_RINGING_SHA`). SMS: softkey three times (Messages, Write
+messages), `#` then 2 for `A`, softkey twice (Options, Send). `make
+verify-5210-lab-call`, `-lab-state`, `-lab-sip-call`,
+`-lab-sip-outgoing-call` and `-lab-sms` cover it. The NSM-5 mask is not
+acquired.
+
+## 3410 (NHM-2) boundary
+
+`nhm2n6` (and `nhm2ap5`) run the 3410 v5.46E on the acquired ROM6 with its
+own virgin PMM image. The image has no `EEPROM` journal sector (only PMM
+catalogue and erased sectors), and the flash contains the shared 208-byte
+bootstrap fragment. The MCU releases the DSP at 0.04 s, then at `34840e`
+writes MAD2 register 2 with bit 0 set and bit 2 (`DSP_RESET_WIRING_3410`'s
+release bit) clear, and enters the ping-pong upload at `348422..348460`:
+it copies 1 KiB blocks to shared memory and waits for the DSP to clear
+shared word `0fe` or `100`. With the native DSP held in reset nothing
+clears them, so the MCU spins at `34845a` and the screen stays blank. The
+HLE answers this exchange regardless of the reset state. A native 3410
+needs the meaning of register-2 bits 0 and 2 during the ping-pong upload
+(boot mode versus reset) and a mask loader that services it; neither is
+established, so no lab gate is claimed.
+
 ## Reviewed external leads
 
 Reference snapshot: `djr-747/nokia-dct3-emu` commit
