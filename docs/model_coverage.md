@@ -196,8 +196,13 @@ each one unblocks.
    ([display boundary](8810_bringup.md#current-display-boundary)). The 7110
    shows its documented two initialization cycles and a blank frame on
    erased storage.
-6. **Sustained operation.** Sibling lab runs are proved for only 70-90 s; 6210
-   camping is not stable (`rom6_rf_interface.md:144`).
+6. **Sustained operation.** On 2026-12-04 the 6130, 6190, 5130 and 5110i lab
+   machines (`nsk3ap5`, `nsb3ap5`, `nsk1ap5`, `nse2ap5`) and the 8850's
+   (`nsm2ap5`) each ran 300 s from their saved post-registration storage.
+   None reset, each made exactly one Location Update, and each was still
+   taking receive captures at 299.7 s. No gate pins this yet. 6210 camping
+   is not stable (`rom6_rf_interface.md:144`), and longer runs and calls
+   after idle are unproved.
 7. **Speed.** ROM6 calls run near or below real time (6210 lean path about
    1.0x, `rom6_rf_interface.md:1558`); 8850 SIP drops 69-117 outgoing frames
    (`8xxx_bringup.md:2101`).
