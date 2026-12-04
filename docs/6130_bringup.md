@@ -8,6 +8,17 @@ This is a54s UI/storage qualification, not sustained native operation or
 registered idle. `Headset` is the existing accessory/profile presentation,
 not an operator name or validated unattached-board wiring.
 
+### Accessory serial (AccIF)
+
+Resident ROM4 transmitter `9162` queues the FBUS discovery frames on DSP port
+`34` and waits for TX-ready request `0100`, as on the 5110i
+(`5110i_bringup.md`). Previously one word (`1eff`) was written and the queue
+never drained. `nsk3r4t` (and so `nsk3ap5`) now enables the DSP AccIF model
+with nothing attached; the firmware sends `1eff00d0 0003 0101e0` and
+`1e1400f4 0001 03` at 0.22 s. `verify-6130-lab-registration` and
+`verify-6130-lab-call` pass unchanged. The byte rate and FIFO are declared,
+not measured, and no accessory is connected.
+
 ### Physical Net monitor exit and storage contract
 
 Own descriptor0604 at `0x2c1778` is `0000060403a90001`: its selector
