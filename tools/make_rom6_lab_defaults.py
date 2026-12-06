@@ -28,6 +28,7 @@ DEFAULTS = {
     'noki8850': ('nsm2', 'nsm2_lab_flash.bin', 0x200000, '95a566352d1901c6f6df31a72d73b96b9cde6aff'),
     'noki8890': ('nsb6', 'nsb6_lab_flash.bin', 0x200000, 'fbf609d6498de4f6b87d8be58e817c8edbb4da7d'),
     'noki6250': ('nhm3', 'nhm3_lab_flash.bin', 0x400000, 'abbb9b893c7e0973d57589818856b729f18c2a1e'),
+    'noki8210': ('nsm3', 'nsm3_lab_flash.bin', 0x200000, 'a356ceaabe943c4a5a0631e41385b027d9ed84d3'),
 }
 # A new normal machine whose research clones keep their inputs elsewhere:
 # re-parented under it, they now search its directory.

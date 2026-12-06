@@ -1566,7 +1566,7 @@ verify-8210-verifier: normalize-8210 build
 	$(PYTHON) tools/nsm3_verifier_check.py $(MAME_DIR)/mame roms/noki8210/8210_5.31ppm_c.fls $(RUN_DIR)
 
 verify-8210-bootstrap: normalize-8210 build
-	$(MAKE) --no-print-directory run-prebuilt PHONE=noki8210 BIOS=531 RUN_DIR=$(RUN_DIR) SECONDS=2 RUN_VERBOSE=1
+	$(MAKE) --no-print-directory run-prebuilt PHONE=nsm3sdsp BIOS=531 RUN_DIR=$(RUN_DIR) SECONDS=2 RUN_VERBOSE=1
 	$(PYTHON) tools/nsm3_bootstrap_trace_check.py $(RUN_DIR)/error.log $(RUN_DIR)/boot_summary.txt
 
 verify-gsm-fr-codec: $(LIBGSM_ARCHIVE)

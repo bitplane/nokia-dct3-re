@@ -84,7 +84,8 @@ MAME_PATCHES := patches/mame-nokia-dct3-driver-name.patch \
 	patches/mame-rom4-sibling-mcu.patch \
 	patches/mame-rom4-sibling-normals.patch \
 	patches/mame-rom6-lab-normals.patch \
-	patches/mame-rom6-lab-normals-2.patch
+	patches/mame-rom6-lab-normals-2.patch \
+	patches/mame-rom6-lab-normals-3.patch
 LIB_COMPONENTS := lib/util/gsmfr.cpp lib/util/gsmfr.h
 CPU_COMPONENTS := cpu/tms320c54x/tms320c54x.cpp \
 	cpu/tms320c54x/tms320c54x.h cpu/tms320c54x/tms320c54x_decode.h cpu/tms320c54x/tms320c54x_gates.h \
@@ -1983,13 +1984,14 @@ rom6-lab-defaults: build-mame
 
 # The ordinary 8250, 3350, 5510, 8850, 8890 and 6250 out of the box: no
 # provisioned NVRAM or configuration; each registers and carries its lab traffic
-# call. The 8290 and 8855 register (their calls wait on RX calibration).
+# call. The 8290 and 8855 register (their calls wait on RX calibration), as does
+# the 8210, whose lab call has lost earpiece tone blocks since ea42dc10.
 verify-rom6-out-of-box: build rom6-lab-defaults
 	@set -e; for model in nsm3d nhm9 nmp5 nsm2 nsb6 nhm3; do \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --scenario registration --out-of-box --mame $(MAME_DIR)/mame; \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --out-of-box --mame $(MAME_DIR)/mame; \
 	done
-	@set -e; for model in nsb7 nsm4; do \
+	@set -e; for model in nsb7 nsm4 nsm3; do \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --scenario registration --out-of-box --mame $(MAME_DIR)/mame; \
 	done
 

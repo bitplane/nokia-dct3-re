@@ -1,5 +1,23 @@
 # Nokia 8210 bring-up
 
+## Normal machine (2026-12-06)
+
+`noki8210` is the `nsm3ap5` laboratory composition, on the acquired 8210 ROM6
+DSP with synthetic low records. Its default flash is the image the `nsm3ap5`
+gate provisions (`make rom6-lab-defaults`, pinned in
+`tools/make_rom6_lab_defaults.py`), and the lab cell starts at the 33 dBm
+ceiling those gates use. With no saved NVRAM it registers
+(`verify-rom6-out-of-box`). The former simulated-DSP composition is
+`nsm3sdsp`, which keeps `verify-8210-bootstrap`; references to the normal
+machine below describe that composition.
+
+Regression found on promotion: the lab call (`verify-8210-lab-call`, on
+`nsm3ap5` too) now decodes the 1 kHz earpiece tone in only 302 of 637 blocks,
+under the gate's half. Reverting the driver half of ea42dc10 (CTSI prescaler
+phase and MFI capture from the compare edge, 2026-12-01) restores 423 of 647.
+The 8850 runs at the same TCH capture target (`0x1241`) and still passes
+(497 of 647), so the 8210's loss is not the capture position alone. Open.
+
 ## Current boundary
 
 The normal NSM-3 v5.31 PPM C machine remains at the final sparse-flash
