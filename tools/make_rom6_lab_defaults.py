@@ -32,6 +32,7 @@ DEFAULTS = {
     'noki3310': ('nhm5', 'nhm5_lab_flash.bin', 0x200000, '181f1f56e1cbb6915836555a59a7d206653d50bf'),
     'noki3330': ('nhm6', 'nhm6_lab_flash.bin', 0x400000, 'c5b581eff55ef7eb09dad88e34b4fa09b8c5f684'),
     'noki5210': ('nsm5', 'nsm5_lab_flash.bin', 0x400000, '68e4bad810805014a2a294d89fb853753885330a'),
+    'noki6210': ('npe3', 'npe3_lab_flash.bin', 0x400000, '0d76652ca7e2864fca7394a2f398febee02624b2'),
 }
 # A new normal machine whose research clones keep their inputs elsewhere:
 # re-parented under it, they now search its directory.

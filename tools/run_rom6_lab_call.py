@@ -133,6 +133,10 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
     'nsb7': dict(name='8290', page=44, code=True, send='Send', softkey='Left Softkey / Menu',
         frames={}),
     'nsm4': dict(name='8855', page=44, code=True, send='Call / Send', frames={}),
+    # The 6210's early incoming call (its own runners page at 18 s).
+    'npe3': dict(name='6210', page=18, code=False, send='Send', frames={
+        'idle.png': '9b3fe27be727ece0d99040211b125ac319ee93f6c7ce6a0599b9ebe27ab84d37',
+        'ringing.png': '4d7879e02b1d65a54f8c29ba9991e6d90155300e42052325b15a5dd65da98e29'}),
     'nsb6': dict(name='8890', page=44, code=True, dismiss='Names / C', send='Call / Send',
         sms_incoming_frames={'sms_read_2.png':
                     '2e2f140c3d6784a75a5c2488c202ddbd4fcb4980f28e618ce7b3610f150b7dde'},
@@ -149,10 +153,28 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
 OUT_OF_BOX = {'nsm3d': 'noki8250', 'nhm9': 'noki3350', 'nmp5': 'noki5510', 'nsb7': 'noki8290', 'nsm4': 'noki8855',
               'nsm2': 'noki8850', 'nsb6': 'noki8890', 'nhm3': 'noki6250',
               'nsm3': 'noki8210',
-              'nhm5': 'noki3310', 'nhm6': 'noki3330', 'nsm5': 'noki5210'}
+              'nhm5': 'noki3310', 'nhm6': 'noki3330', 'nsm5': 'noki5210',
+              'npe3': 'noki6210'}
+
+
+def prepare_npe3(base, provision=True):
+    """The 6210's lab storage: own MCU and PMM with its own synthetic records."""
+    from tools.make_npe3_record_profile import make_profile as make_npe3_profile
+    flash = (ROOT / 'roms/noki6210/6210_556c.fls').read_bytes()
+    pmm = (ROOT / 'roms/noki6210/6210 virgin eeprom 005fa000.fls').read_bytes()
+    if provision:
+        pmm = make_npe3_profile(flash, pmm, (ROOT / 'roms/nsm3r6/nsm3_rom6_data.be16').read_bytes())
+    machine = 'npe3ap5'
+    (base / 'nvram' / machine).mkdir(parents=True)
+    (base / 'nvram' / machine / 'flash').write_bytes(flash.ljust(0x3fa000, b'\xff') + pmm)
+    (base / 'roms').mkdir()
+    (base / 'roms' / machine).symlink_to(ROOT / 'roms/nsm3r6', target_is_directory=True)
+    return machine
 
 
 def prepare(base, key, provision=True, mame=None):
+    if key == 'npe3':
+        return prepare_npe3(base, provision)
     product = PRODUCTS[key]
     flash = (ROOT / 'roms' / product.mcu).read_bytes()
     if product.pmm == 'generated:nsb7_rom6_storage':

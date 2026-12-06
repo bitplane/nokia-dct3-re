@@ -2435,6 +2435,11 @@ static INPUT_PORTS_START( nsm5_lab )
 	PORT_INCLUDE(dct3_lab_cell_defaults)
 INPUT_PORTS_END
 
+static INPUT_PORTS_START( npe3_lab )
+	PORT_INCLUDE(npe3_raw_bts)
+	PORT_INCLUDE(dct3_lab_cell_defaults)
+INPUT_PORTS_END
+
 void nokia_dct3_state::configure_native_dsp_attachments(nokia_dsp_c54x_device &backend)
 {
 	backend.set_transport_tag("^dspif");
@@ -3426,7 +3431,7 @@ ROM_START( nsm5sdsp )
 	ROMX_LOAD("5210 virgin eeprom 007f0000.fls", 0x3f0000, 0x010000, CRC(da4f00e7) SHA1(6c1ac58c2b7d80301beec1df4a43616cf381d5a5), ROM_BIOS(3))
 ROM_END
 
-ROM_START( noki6210 )
+ROM_START( npe3sdsp )
 	DCT3_SHARED_MAD2_INTERNAL_ROMS
 
 	ROM_REGION16_BE(0x0400000, "flash", ROMREGION_ERASEFF )
@@ -3936,6 +3941,22 @@ ROM_START( noki5210 )
 		CRC(15109794) SHA1(68e4bad810805014a2a294d89fb853753885330a))
 ROM_END
 
+ROM_START( noki6210 )
+	ROM_REGION16_BE(0x10000, "boot_rom", ROMREGION_ERASEFF)
+	ROM_LOAD("mad2_mask_rom.bin", 0, 0x10000, NO_DUMP)
+	ROM_REGION16_BE(0x40000, "dsp_program", ROMREGION_ERASEFF)
+	ROM_LOAD("nsm3_rom6_program.be16", 0, 0x20000,
+		CRC(f90ba19a) SHA1(d6b1f40eaa4b2c8a9f7adcb6cb5864d9cc1354fc))
+	ROM_LOAD("nsm3_rom6_program_page1.be16", 0x20000, 0x20000,
+		CRC(2770e68f) SHA1(51178fc69b3662a8a05291149832f04a1a2c6032))
+	ROM_REGION16_BE(0x20000, "dsp_data", ROMREGION_ERASE00)
+	ROM_LOAD("nsm3_rom6_data.be16", 0, 0x20000,
+		CRC(bdb0b876) SHA1(845133638256ed1f07e014437fdee3ececc4508f))
+	ROM_REGION16_BE(0x400000, "flash", ROMREGION_ERASEFF)
+	ROM_LOAD("npe3_lab_flash.bin", 0, 0x400000,
+		CRC(bc7093e6) SHA1(0d76652ca7e2864fca7394a2f398febee02624b2))
+ROM_END
+
 #define rom_nsm3dap5 rom_nsm3dn6
 #define rom_nhm9ap5 rom_nhm9n6
 #define rom_nhm5ap5 rom_nhm5n6
@@ -4185,7 +4206,8 @@ SYST( 2000, nhm5sdsp, noki3310, 0, noki3310, noki3310, nokia_dct3_state, empty_i
 SYST( 2000, nhm5n6, noki3310, 0, nhm5n6, noki3310, nokia_dct3_state, empty_init, "Nokia", "3310 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2000, nhm5ap5, noki3310, 0, nhm5ap5, nhm5_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Nokia", "3310 acquired ROM6 raw AGCH candidate", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2002, noki3610, 0,      0,      noki3610, noki3310, nokia_dct3_state, empty_init, "Nokia", "Nokia 3610 (NAM-1 bring-up)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
-SYST( 2000, noki6210, 0,      0,      noki6210, noki6210, nokia_dct3_state, empty_init, "Nokia", "Nokia 6210", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
+SYST( 2000, noki6210, 0,      0,      npe3ap5, npe3_lab, dct3_rf_adc_fixture_state, empty_init, "Nokia", "Nokia 6210 (NPE-3 v5.56 on 8210 ROM6 DSP at reference clock, laboratory cell)", MACHINE_NOT_WORKING )
+SYST( 2000, npe3sdsp, noki6210, 0, noki6210, noki6210, nokia_dct3_state, empty_init, "Research", "6210 simulated-DSP research fixture (former normal composition)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2000, npe3stage, noki6210, 0, npe3stage, noki6210, nokia_dct3_state, empty_init, "Nokia", "6210 product-local staged DSP (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2000, npe3r6, noki6210, 0, npe3r6, noki6210, nokia_dct3_state, empty_init, "Nokia", "6210 acquired ROM6 compatibility trial (research fixture)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2000, npe3ref, noki6210, 0, npe3ref, noki6210, nokia_dct3_state, empty_init, "Nokia", "6210 acquired ROM6 at reference DSP clock (research experiment)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )

@@ -1553,10 +1553,10 @@ verify-3310-native-verifier: build
 verify-6210-verifier: build
 	$(PYTHON) tools/nsm3_verifier_check.py $(MAME_DIR)/mame roms/noki6210/6210_556c.fls $(RUN_DIR) --product 6210
 
-verify-6210-bootstrap: PHONE=noki6210
+verify-6210-bootstrap: PHONE=npe3sdsp
 verify-6210-bootstrap: BIOS=556
 verify-6210-bootstrap: build
-	$(MAKE) --no-print-directory run-prebuilt PHONE=noki6210 BIOS=556 RUN_DIR=$(RUN_DIR) SECONDS=3 RUN_VERBOSE=1
+	$(MAKE) --no-print-directory run-prebuilt PHONE=npe3sdsp BIOS=556 RUN_DIR=$(RUN_DIR) SECONDS=3 RUN_VERBOSE=1
 	$(PYTHON) tools/npe3_bootstrap_trace_check.py $(RUN_DIR)/error.log $(RUN_DIR)/boot_summary.txt
 
 verify-8210-native-rom6: normalize-8210 audit-dsp-rom6 build

@@ -41,7 +41,7 @@ def main():
         log.unlink(missing_ok=True)
         fixture = Path(__file__).with_name("npe3_keypad_conformance.lua").resolve()
         result = subprocess.run([
-            str(binary), "noki6210", "-bios", "556", "-rompath", str(rompath),
+            str(binary), "npe3sdsp", "-bios", "556", "-rompath", str(rompath),
             "-nvram_directory", str(run / "nvram"), "-noreadconfig", "-video", "none",
             "-sound", "none", "-nothrottle", "-seconds_to_run", "1", "-skip_gameinfo",
             "-autoboot_script", str(fixture), "-autoboot_delay", "0", "-log"],

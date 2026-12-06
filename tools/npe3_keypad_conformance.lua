@@ -30,7 +30,7 @@ emu.register_frame_done(function()
     end
     if done or machine.time:as_double() < 0.5 then return end
     done = true
-    assert(machine.system.name == "noki6210")
+    assert(machine.system.name == "npe3sdsp")
     local row = space:read_u8(0x20028)
     local direction = space:read_u8(0x200a8)
     local mask = space:read_u8(0x2006b)

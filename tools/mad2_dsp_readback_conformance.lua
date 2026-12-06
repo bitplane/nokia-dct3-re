@@ -1,7 +1,7 @@
 -- MMIO conformance only: these controller writes are not a phone-boot fixture.
 local machine=manager.machine
 local native=machine.system.name=='npe3r6'
-assert(native or machine.system.name=='noki6210')
+assert(native or machine.system.name=='npe3sdsp')
 local space=assert(machine.devices[':maincpu']).spaces.program
 local address=0x20002
 local function expect(write,read)

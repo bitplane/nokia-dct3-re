@@ -1,5 +1,19 @@
 # Nokia 6210 bring-up
 
+## Normal machine (2026-12-06)
+
+`noki6210` is the `npe3ap5` laboratory composition: the acquired 8210 ROM6 DSP
+at the 45.5 MHz reference clock, with the own MCU and PMM carrying the
+synthetic records of `make_npe3_record_profile.py` as its default flash
+(`make rom6-lab-defaults`, pinned in `tools/make_rom6_lab_defaults.py`). The
+lab cell starts as the gates configure it (33 dBm ceiling, incoming and
+outgoing TCH/F calls with speech; `dct3_lab_cell_defaults`). With no saved
+NVRAM or configuration it registers and carries the early incoming lab call
+(`verify-rom6-out-of-box`, through `run_rom6_lab_call.py npe3`). The former
+simulated-DSP composition is `npe3sdsp`, which keeps `verify-6210-bootstrap`
+and `verify-6210-keypad-controller`; references to the normal machine below
+describe that composition, and the research suites run `npe3hle` as before.
+
 ## Current boundary
 
 NPE-3 v5.56 PPM C reaches the final DSP verification wait at

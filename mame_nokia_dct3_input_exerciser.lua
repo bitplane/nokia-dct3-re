@@ -29,7 +29,7 @@ local is_3410 = machine.system.name == "noki3410"
 local is_2100 = machine.system.name == "noki2100"
 local is_3610 = machine.system.name == "noki3610"
 local is_5210 = machine.system.name == "nsm5sdsp"
-local is_6210 = machine.system.name == "noki6210"
+local is_6210 = machine.system.name == "npe3sdsp"
 local is_7110 = machine.system.name == "noki7110"
 local is_5110 = machine.system.name == "noki5110" or machine.system.parent == "noki5110"
 -- The 5110i (NSE-2) and its research machines share the 5110 contact layout
@@ -228,7 +228,7 @@ if is_5110 or is_5110i or is_nsk1 then
 		star = field_by_name("COL.2", "Keypad *"),
 		power = field_by_name("PWR", "Power"),
 	}
-elseif is_5210 or is_softkey_sibling or machine.system.name == "noki6210" then
+elseif is_5210 or is_softkey_sibling or machine.system.name == "npe3sdsp" then
 	key_fields = {
 		enter = field_by_mask("COL.1", 0x02), up = field_by_mask("COL.1", 0x04),
 		down = field_by_mask("COL.1", 0x08), ["0"] = field_by_mask("COL.3", 0x10),
