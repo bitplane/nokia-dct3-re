@@ -1,5 +1,15 @@
 # Nokia 5210 NSM-5 profile
 
+## Normal machine (2026-12-06)
+
+`noki5210` is the `nsm5ap5` laboratory composition, on the acquired 8210 ROM6
+DSP with synthetic low records; its default flash is the image the `nsm5ap5`
+gate provisions (`make rom6-lab-defaults`), and the lab cell starts as those gates configure it
+(33 dBm ceiling, incoming and outgoing TCH/F calls with speech). With no saved NVRAM or configuration it registers and carries the lab TCH/F call
+(`verify-rom6-out-of-box`). The simulated-DSP composition described below is
+now `nsm5sdsp` (NVRAM `nsm5sdsp_3` for BIOS `540e`, cfg fixtures
+`nsm5sdsp.cfg`); its gates run it under that name.
+
 ## Validated result
 
 The local v5.40 PPM E Wintesla set reaches a stable, registered and interactive

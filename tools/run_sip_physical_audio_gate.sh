@@ -34,17 +34,17 @@ case "$product" in
         key_delay=12000 key_duration=220 key_gap=280
         ;;
     3310)
-        machine=noki3310 bios=639
+        machine=nhm5sdsp bios=639
         keys='5,5,5,1,2,3,4,enter'
         key_delay=18000 key_duration=70 key_gap=200
         ;;
     3330)
-        machine=noki3330 bios=450e
+        machine=nhm6sdsp bios=450e
         keys='1,2,3,4,5,enter,wait500,c,wait500,c,wait500,5,5,5,1,2,3,4,enter'
         key_delay=6000 key_duration=70 key_gap=200
         # This product needs its own physical first-boot PMM setup, not donor NV.
         : "${SIP_WAVEFORM_NVRAM_DIR:?3330 requires its separately provisioned NVRAM directory}"
-        [[ -f "$SIP_WAVEFORM_NVRAM_DIR/noki3330_1/flash" ]] || { echo 'missing 3330 provisioned storage' >&2; exit 1; }
+        [[ -f "$SIP_WAVEFORM_NVRAM_DIR/nhm6sdsp_1/flash" ]] || { echo 'missing 3330 provisioned storage' >&2; exit 1; }
         storage_args=("SIP_HANDSET_NVRAM_DIR=$(realpath "$SIP_WAVEFORM_NVRAM_DIR")" SIP_HANDSET_PRESERVE_NVRAM=1)
         ;;
     3410)
@@ -53,7 +53,7 @@ case "$product" in
         key_delay=16000 key_duration=120 key_gap=240
         ;;
     5210)
-        machine=noki5210 bios=540e
+        machine=nsm5sdsp bios=540e
         keys='5,5,5,1,2,3,4,send'
         key_delay=18000 key_duration=220 key_gap=280
         ;;

@@ -23,8 +23,8 @@ DCT3_EEPROM_GUARD_V501 = restore_default() { $(MAKE) --no-print-directory eeprom
 # Product run identities: which handset and firmware a gate runs.
 
 DCT3_RUN_3210_V501 := PHONE=noki3210 BIOS=501
-DCT3_RUN_3310      := PHONE=noki3310 BIOS=639
-DCT3_RUN_3330      := PHONE=noki3330 BIOS=450e
+DCT3_RUN_3310      := PHONE=nhm5sdsp BIOS=639
+DCT3_RUN_3330      := PHONE=nhm6sdsp BIOS=450e
 DCT3_RUN_3410      := PHONE=noki3410 BIOS=546e
 DCT3_RUN_3210      := PHONE=noki3210
 
@@ -1946,31 +1946,31 @@ verify-3410-radio-unsuitable-cells: normalize-3410
 		$(RUN_DIR)_assignment/error.log --profile assignment
 
 verify-5210-frontier: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=20
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=20
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no informative 5210 LCD frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_IDLE_SHA)
 	@echo "OK — 5210 v5.40 product profile reached its standby frame"
 
 verify-5210-radio-registration: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=20 RUN_VERBOSE=1
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=20 RUN_VERBOSE=1
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_registration_trace_check.py $(RUN_DIR)/error.log --profile nsm5
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no registered 5210 frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_IDLE_SHA)
 	@echo "OK — 5210 completed Location Updating and displayed the operator"
 
 verify-5210-menu: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=20 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=menu NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=20 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=menu NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no informative 5210 menu frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_MENU_SHA)
 	@echo "OK — 5210 physical Menu key reached the firmware-owned Messages item"
 
 verify-5210-radio-authentication: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=20 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_AUTHENTICATION_ARGS)'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=20 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_AUTHENTICATION_ARGS)'
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_authentication_boundary_trace_check.py $(RUN_DIR)/error.log --profile nsm5
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no authenticated 5210 frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_IDLE_SHA)
 	@echo "OK — 5210 completed authenticated Location Updating and displayed the operator"
 
 verify-5210-radio-a5-1-degraded-state: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=35 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_incoming_call_degraded' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=23 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=2000 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000 NOKIA_DCT3_STATE_ROUNDTRIP_END_KEY=end'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=35 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_incoming_call_degraded' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=23 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=2000 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000 NOKIA_DCT3_STATE_ROUNDTRIP_END_KEY=end'
 	$(PYTHON) tools/radio_a5_trace_check.py $(RUN_DIR)/error.log
 	$(PYTHON) tools/radio_call_state_roundtrip_trace_check.py $(RUN_DIR)/error.log --require-cipher
 	$(PYTHON) tools/radio_5210_incoming_call_trace_check.py $(RUN_DIR)/error.log --a5-1 --require-state-roundtrip
@@ -1979,29 +1979,29 @@ verify-5210-radio-a5-1-degraded-state: normalize-5210
 	$(PYTHON) tools/radio_sacch_coexistence_trace_check.py $(RUN_DIR)/error.log
 
 verify-5210-radio-a5-1-incoming-call: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=30 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_incoming_call_answered' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=send,wait3000,end NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1800'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=30 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_incoming_call_answered' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=send,wait3000,end NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1800'
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_a5_trace_check.py $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_5210_incoming_call_trace_check.py $(RUN_DIR)/error.log --a5-1
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no post-call 5210 frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_IDLE_SHA)
 
 verify-5210-radio-call-state: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=32 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_ANSWERED_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_STATE_ROUNDTRIP_AT=23 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=1000 NOKIA_DCT3_STATE_ROUNDTRIP_KEYS=end NOKIA_DCT3_STATE_ROUNDTRIP_KEY_DELAY_MS=1000 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1800'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=32 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_ANSWERED_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_STATE_ROUNDTRIP_AT=23 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=1000 NOKIA_DCT3_STATE_ROUNDTRIP_KEYS=end NOKIA_DCT3_STATE_ROUNDTRIP_KEY_DELAY_MS=1000 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1800'
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_5210_incoming_call_trace_check.py $(RUN_DIR)/error.log --require-state-roundtrip
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no post-restore 5210 frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_IDLE_SHA)
 
 verify-5210-power-lifecycle: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR)_short SECONDS=20 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=power NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=250 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR)_short SECONDS=20 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=power NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=250 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'
 	@test -f $(RUN_DIR)_short/error.log
 	@$(PYTHON) tools/power_5210_trace_check.py short $(RUN_DIR)_short/error.log
 	@frame=$$(find $(RUN_DIR)_short -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no short-power 5210 frame produced"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_POWER_MENU_SHA)
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR)_long SECONDS=25 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=power NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=2000 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR)_long SECONDS=25 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=power NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=2000 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'
 	@test -f $(RUN_DIR)_long/error.log
 	@$(PYTHON) tools/power_5210_trace_check.py long $(RUN_DIR)_long/error.log
 
 verify-5210-charger-wake: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=38 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=power NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=2000 NOKIA_DCT3_CCONT_CHARGER_PULSE_AT=25 NOKIA_DCT3_CCONT_CHARGER_PULSE_DURATION=30'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=38 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=power NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=2000 NOKIA_DCT3_CCONT_CHARGER_PULSE_AT=25 NOKIA_DCT3_CCONT_CHARGER_PULSE_DURATION=30'
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/charger_wake_check.py $(RUN_DIR)/error.log $(RUN_DIR)/boot_summary.txt --boundary-only
 
@@ -2010,10 +2010,10 @@ verify-5210-sim-phonebook: normalize-5210
 	@set -e; \
 	save_dir="$(RUN_DIR)_save"; reload_dir="$(RUN_DIR)_reload"; \
 	$(RM) -r "$$save_dir" "$$reload_dir"; \
-	$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR="$$save_dir" SECONDS=34 PRESERVE_NVRAM=0 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=c,wait700,down,wait400,enter,wait700,2,3,2,wait1200,enter,wait800,1,2,3,wait800,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=180 NOKIA_DCT3_POST_READY_KEY_GAP_MS=260 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=2500'; \
+	$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR="$$save_dir" SECONDS=34 PRESERVE_NVRAM=0 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=c,wait700,down,wait400,enter,wait700,2,3,2,wait1200,enter,wait800,1,2,3,wait800,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=180 NOKIA_DCT3_POST_READY_KEY_GAP_MS=260 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=2500'; \
 	test -f "$$save_dir/error.log"; \
 	$(PYTHON) tools/sim_phonebook_check.py "$$save_dir/error.log" "$$save_dir/nvram/$(NVRAM_SYSTEM_5210)/sim_card" --expected-name Ada; \
-	$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR="$$reload_dir" SECONDS=25 PRESERVE_NVRAM=1 RUN_NVRAM_DIR="$(abspath $(RUN_DIR)_save/nvram)" RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=c,wait700,enter,wait700,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=180 NOKIA_DCT3_POST_READY_KEY_GAP_MS=260 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=2500'; \
+	$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR="$$reload_dir" SECONDS=25 PRESERVE_NVRAM=1 RUN_NVRAM_DIR="$(abspath $(RUN_DIR)_save/nvram)" RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=c,wait700,enter,wait700,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=180 NOKIA_DCT3_POST_READY_KEY_GAP_MS=260 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=2500'; \
 	frame=$$(find "$$reload_dir" -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); \
 	test -n "$$frame" || { echo "no reloaded 5210 phonebook frame produced"; exit 1; }; \
 	$(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_PHONEBOOK_SHA)
@@ -2024,16 +2024,16 @@ verify-5210-radio-supplementary: normalize-5210
 	@set -e; \
 	ussd_dir="$(RUN_DIR)_ussd"; divert_dir="$(RUN_DIR)_divert"; \
 	$(RM) -r "$$ussd_dir" "$$divert_dir"; \
-	$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR="$$ussd_dir" SECONDS=38 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=star,1,2,3,hash,wait800,send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'; \
+	$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR="$$ussd_dir" SECONDS=38 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=star,1,2,3,hash,wait800,send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'; \
 	test -f "$$ussd_dir/error.log"; \
 	$(PYTHON) tools/radio_ussd_trace_check.py "$$ussd_dir/error.log" "$$ussd_dir" --result-frame $(ORACLE_5210_USSD_RAW_SHA); \
-	$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR="$$divert_dir" SECONDS=38 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=star,hash,2,1,hash,wait800,send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'; \
+	$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR="$$divert_dir" SECONDS=38 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=star,hash,2,1,hash,wait800,send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'; \
 	test -f "$$divert_dir/error.log"; \
 	$(PYTHON) tools/radio_call_divert_trace_check.py "$$divert_dir/error.log" "$$divert_dir"
 	@echo "OK — 5210 firmware completed physical USSD and call-divert interrogation"
 
 verify-5210-radio-paging: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=25 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_PAGING_ARGS)'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=25 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_PAGING_ARGS)'
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_paging_trace_check.py $(RUN_DIR)/error.log
 	@echo "OK — 5210 completed IMSI paging and returned to PCH"
@@ -2041,47 +2041,47 @@ verify-5210-radio-paging: normalize-5210
 # shell: NSM-5 DRX, identity and malformed-page rejection
 verify-5210-radio-paging-negatives: normalize-5210
 	@for profile in wrong_group unmatched malformed; do \
-		$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR)_$$profile SECONDS=25 RUN_VERBOSE=1 RUN_EXTRA_ARGS="-cfg_directory ../fixtures/radio_paging_$$profile" || exit; \
+		$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR)_$$profile SECONDS=25 RUN_VERBOSE=1 RUN_EXTRA_ARGS="-cfg_directory ../fixtures/radio_paging_$$profile" || exit; \
 		test -f $(RUN_DIR)_$$profile/error.log || exit; \
 		check_profile=$$(echo $$profile | tr _ -); \
 		$(PYTHON) tools/radio_paging_negative_trace_check.py $(RUN_DIR)_$$profile/error.log --profile $$check_profile || exit; \
 	done
 
 verify-5210-radio-incoming-sms: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=40 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMS_ARGS)'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=40 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMS_ARGS)'
 	@test -f $(RUN_DIR)/error.log
 	@sim=$$(find $(RUN_DIR)/nvram -type f -name sim_card -print -quit); test -n "$$sim" || { echo "no 5210 SIM NVRAM produced"; exit 1; }; $(PYTHON) tools/radio_incoming_sms_trace_check.py $(RUN_DIR)/error.log "$$sim" --profile nsm5
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no 5210 SMS notification frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_INCOMING_SMS_SHA)
 	@echo "OK — 5210 received and stored an unread SMS and displayed its notification"
 
 verify-5210-messages: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=22 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=menu,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=22 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=menu,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no informative 5210 Messages frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_MESSAGES_SHA)
 	@echo "OK — 5210 entered the firmware-owned Messages application"
 
 verify-5210-radio-incoming-call-ringing: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=25 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_ARGS)'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=25 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_ARGS)'
 	@test -f $(RUN_DIR)/error.log
 	@grep -q 'GSM service uplink sapi=0 pd=03 message=01 length=2' $(RUN_DIR)/error.log
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no 5210 ringing frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_RINGING_SHA)
 	@echo "OK — 5210 presented caller 5551234 and remained ringing"
 
 verify-5210-radio-incoming-call-answered: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=24 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_ANSWERED_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=2000'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=24 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_ANSWERED_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=2000'
 	@test -f $(RUN_DIR)/error.log
 	@grep -q 'doorbell .*wire=860b speech_control=060b' $(RUN_DIR)/error.log
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no 5210 answered-call frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_ANSWERED_SHA)
 	@echo "OK — 5210 physical Send answered the call and selected speech control"
 
 verify-5210-radio-incoming-call-lifecycle: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=30 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_ANSWERED_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=send,wait3000,end NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1800'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=30 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_ANSWERED_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=send,wait3000,end NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1800'
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_5210_incoming_call_trace_check.py $(RUN_DIR)/error.log
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no post-call 5210 frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_IDLE_SHA)
 	@echo "OK — 5210 completed incoming-call Answer/End and returned to registered standby"
 
 verify-5210-radio-media-resilience: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=30 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_DEGRADED_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1800 NOKIA_DCT3_STATE_ROUNDTRIP_AT=21.0 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=1000 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=2000 NOKIA_DCT3_STATE_ROUNDTRIP_END_KEY=end'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=30 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_DEGRADED_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1800 NOKIA_DCT3_STATE_ROUNDTRIP_AT=21.0 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=1000 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=2000 NOKIA_DCT3_STATE_ROUNDTRIP_END_KEY=end'
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_5210_incoming_call_trace_check.py $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_call_state_roundtrip_trace_check.py $(RUN_DIR)/error.log
@@ -2091,7 +2091,7 @@ verify-5210-radio-media-resilience: normalize-5210
 	@echo "OK — NSM-5 media survived FACCH, bidirectional BFIs and save-state replay"
 
 verify-5210-radio-outgoing-call-lifecycle: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=36 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_OUTGOING_CALL_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=5,5,5,1,2,3,4,send,waitalerting,wait5000,end NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1800'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=36 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_OUTGOING_CALL_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=5,5,5,1,2,3,4,send,waitalerting,wait5000,end NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1800'
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_5210_outgoing_call_trace_check.py $(RUN_DIR)/error.log
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no post-call 5210 frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_IDLE_SHA)
@@ -2100,51 +2100,51 @@ verify-5210-radio-outgoing-call-lifecycle: normalize-5210
 # shell: NSM-5 physical predictive-text composer route
 verify-5210-radio-outgoing-sms: normalize-5210
 	@set -e; \
-	$(MAKE) --no-print-directory run-captured PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=48 RUN_VERBOSE=1 \
+	$(MAKE) --no-print-directory run-captured PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=48 RUN_VERBOSE=1 \
 		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=menu,wait1000,enter,wait1000,enter,wait1000,2,wait2000,enter,wait2000,enter,wait2000,5,5,5,1,2,3,4,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=500 NOKIA_DCT3_POST_READY_KEY_GAP_MS=500 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'; \
 	$(PYTHON) tools/radio_outgoing_sms_product_trace_check.py $(RUN_DIR)/error.log $(RUN_DIR)
 	@echo "OK - physical 5210 outgoing SMS completed"
 
 verify-5210-radio-reselection-same-lac: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=40 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_reselection_same_lac'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=40 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_reselection_same_lac'
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_reselection_trace_check.py $(RUN_DIR)/error.log --profile same-lac --radio-profile nsm5 --serving-arfcn 86 --neighbour-arfcn 87
 
 verify-5210-radio-reselection-different-lac: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=65 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_reselection_different_lac'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=65 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_reselection_different_lac'
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_reselection_trace_check.py $(RUN_DIR)/error.log --profile different-lac --radio-profile nsm5 --serving-arfcn 86 --neighbour-arfcn 87
 
 verify-5210-radio-loss-recovery: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=45 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_reselection_loss_recovery'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=45 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_reselection_loss_recovery'
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_reselection_trace_check.py $(RUN_DIR)/error.log --profile loss-recovery --radio-profile nsm5
 
 verify-5210-radio-all-cell-loss: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=65 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_reselection_persistent_loss'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=65 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_reselection_persistent_loss'
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_reselection_trace_check.py $(RUN_DIR)/error.log --profile all-cell-loss --radio-profile nsm5
 
 verify-5210-radio-reselection-paging: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=42 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_reselection_paging'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=42 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_reselection_paging'
 	@test -f $(RUN_DIR)/error.log
 	@$(PYTHON) tools/radio_reselection_trace_check.py $(RUN_DIR)/error.log --profile same-lac --radio-profile nsm5 --serving-arfcn 86 --neighbour-arfcn 87 --paging-after-reselection
 	@$(PYTHON) tools/radio_paging_trace_check.py $(RUN_DIR)/error.log
 
 verify-5210-radio-incoming-sms-read: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=32 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMS_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1200,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=20000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=2500'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=32 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMS_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1200,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=20000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=2500'
 	@test -f $(RUN_DIR)/error.log
 	@sim=$$(find $(RUN_DIR)/nvram -type f -name sim_card -print -quit); test -n "$$sim" || { echo "no 5210 SIM NVRAM produced"; exit 1; }; $(PYTHON) tools/radio_incoming_sms_trace_check.py $(RUN_DIR)/error.log "$$sim" --profile nsm5 --read
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no 5210 SMS read frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_SMS_READ_SHA)
 	@echo "OK — 5210 physically opened hello and marked the SIM record read"
 
 verify-5210-navigation: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=25 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=menu,wait1000,enter,wait1000,c,wait1000,c NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=25 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=menu,wait1000,enter,wait1000,c,wait1000,c NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no informative 5210 return frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_IDLE_SHA)
 	@echo "OK — 5210 returned cleanly from Messages to standby"
 
 verify-5210-save-state: normalize-5210
-	@$(MAKE) --no-print-directory run PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=25 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_STATE_ROUNDTRIP_AT=15 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=1000 NOKIA_DCT3_STATE_ROUNDTRIP_KEYS=menu,wait1000,enter NOKIA_DCT3_STATE_ROUNDTRIP_KEY_DELAY_MS=1000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'
+	@$(MAKE) --no-print-directory run PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=25 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_STATE_ROUNDTRIP_AT=15 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=1000 NOKIA_DCT3_STATE_ROUNDTRIP_KEYS=menu,wait1000,enter NOKIA_DCT3_STATE_ROUNDTRIP_KEY_DELAY_MS=1000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'
 	@test -f $(RUN_DIR)/error.log
 	@grep -q 'state_roundtrip: result=pass' $(RUN_DIR)/error.log
 	@frame=$$(find $(RUN_DIR) -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no post-restore 5210 Messages frame produced in $(RUN_DIR)"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_5210_MESSAGES_SHA)
@@ -2174,7 +2174,7 @@ verify-3330-frontier: normalize-3330
 	@echo "OK — 3330 v4.50 completed virgin-PMM setup and reached idle"
 
 verify-3330-security-profile: normalize-3330 build
-	$(PYTHON) tools/make_3330_pmm_profile.py roms/noki3330/3330f450e.fls "roms/noki3330/3330 virgin eeprom 005f0000.fls" "$(RUN_NVRAM_DIR)/noki3330_1/flash"
+	$(PYTHON) tools/make_3330_pmm_profile.py roms/noki3330/3330f450e.fls "roms/noki3330/3330 virgin eeprom 005f0000.fls" "$(RUN_NVRAM_DIR)/nhm6sdsp_1/flash"
 	@$(MAKE) --no-print-directory run-prebuilt $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR) RUN_NVRAM_DIR=$(RUN_NVRAM_DIR) PRESERVE_NVRAM=1 SECONDS=56 RUN_VERBOSE=1 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_SECURITY_SETTINGS_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'
 	test -f $(RUN_DIR)/error.log
 	$(PYTHON) tools/nhm6_security_profile_check.py $(RUN_DIR)/error.log
@@ -3626,7 +3626,7 @@ verify-3410-radio-outgoing-call-host-media: normalize-3410
 verify-3310-radio-outgoing-call-host-termination:
 	@set -e; \
 	$(MAKE) --no-print-directory build JOBS=$(JOBS); \
-	$(call prepare_host_run,$(RUN_DIR),noki3310,639); \
+	$(call prepare_host_run,$(RUN_DIR),nhm5sdsp,639); \
 	env NOKIA_DCT3_LUA_QUIET=1 \
 		NOKIA_DCT3_POST_READY_KEYS=5,5,5,1,2,3,4,enter \
 		NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 \
@@ -3637,7 +3637,7 @@ verify-3310-radio-outgoing-call-host-termination:
 		$(VENV)/bin/python tools/run_host_call_adapter_gate.py \
 			--port $(HOST_CALL_3310_PORT) --cwd . \
 			--decision connect --terminate -- \
-			$(PYTHON) tools/run_mame_isolated.py --mame-dir $(MAME_DIR) --run-dir $(RUN_DIR) -- noki3310 -bios 639 -rompath roms -log \
+			$(PYTHON) tools/run_mame_isolated.py --mame-dir $(MAME_DIR) --run-dir $(RUN_DIR) -- nhm5sdsp -bios 639 -rompath roms -log \
 			-video none -sound none -keyboardprovider none \
 			-mouseprovider none -lightgunprovider none -joystickprovider none \
 			-midiprovider none -skip_gameinfo -nothrottle \
@@ -3671,7 +3671,7 @@ verify-3330-radio-outgoing-call-host-termination: normalize-3330
 		$(VENV)/bin/python tools/run_host_call_adapter_gate.py \
 			--port $(HOST_CALL_3330_PORT) --cwd . \
 			--decision connect --terminate -- \
-			$(PYTHON) tools/run_mame_isolated.py --mame-dir $(MAME_DIR) --run-dir $(RUN_DIR)_call -- noki3330 -bios 450e -rompath roms -log \
+			$(PYTHON) tools/run_mame_isolated.py --mame-dir $(MAME_DIR) --run-dir $(RUN_DIR)_call -- nhm6sdsp -bios 450e -rompath roms -log \
 			-video none -sound none -keyboardprovider none \
 			-mouseprovider none -lightgunprovider none -joystickprovider none \
 			-midiprovider none -skip_gameinfo -nothrottle \
@@ -3907,7 +3907,7 @@ verify-3310-radio-physical-duplex:
 	$(DCT3_RUN_3310) ROM=roms/noki3310/3310f639e.fls RUN_DIR=$(RUN_DIR) FIXTURE=fixtures/radio_incoming_call_answered RUN_SECONDS=28 POST_READY_KEYS=navi,wait5000,navi POST_READY_DELAY_MS=18000 POST_READY_DURATION_MS=200 POST_READY_GAP_MS=200 AUDIO_CONTROL_CHECKER=tools/radio_3310_speech_control_trace_check.py PCM_CHECK_ARGS='--data-clock 1000000 --frame-clock 8000 --frame-clocks 125 --sync-clocks 1 --word-clocks 16' tools/run_physical_uplink_gate.sh
 
 verify-5210-radio-physical-duplex: normalize-5210
-	PHONE=noki5210 BIOS=540e ROM=roms/noki5210/5210_5.40_ppm_e.fls RUN_DIR=$(RUN_DIR) FIXTURE=fixtures/radio_incoming_call_answered RUN_SECONDS=30 POST_READY_KEYS=send,wait5000,end POST_READY_DELAY_MS=18000 POST_READY_DURATION_MS=220 POST_READY_GAP_MS=280 AUDIO_CONTROL_CHECKER=tools/radio_5210_incoming_call_trace_check.py FACCH_CHECKER= PCM_CHECK_ARGS='--data-clock 1000000 --frame-clock 8000 --frame-clocks 125 --sync-clocks 1 --word-clocks 16' tools/run_physical_uplink_gate.sh
+	PHONE=nsm5sdsp BIOS=540e ROM=roms/noki5210/5210_5.40_ppm_e.fls RUN_DIR=$(RUN_DIR) FIXTURE=fixtures/radio_incoming_call_answered RUN_SECONDS=30 POST_READY_KEYS=send,wait5000,end POST_READY_DELAY_MS=18000 POST_READY_DURATION_MS=220 POST_READY_GAP_MS=280 AUDIO_CONTROL_CHECKER=tools/radio_5210_incoming_call_trace_check.py FACCH_CHECKER= PCM_CHECK_ARGS='--data-clock 1000000 --frame-clock 8000 --frame-clocks 125 --sync-clocks 1 --word-clocks 16' tools/run_physical_uplink_gate.sh
 
 verify-3410-radio-physical-duplex: normalize-3410
 	$(DCT3_RUN_3410) ROM=roms/noki3410/3410f546e.fls RUN_DIR=$(RUN_DIR) FIXTURE=fixtures/radio_incoming_call_answered RUN_SECONDS=40 POST_READY_KEYS=end,waitalerting,send,wait5000,end POST_READY_DELAY_MS=1000 POST_READY_DURATION_MS=200 POST_READY_GAP_MS=300 AUDIO_CONTROL_CHECKER=tools/radio_3410_incoming_call_lifecycle_check.py FACCH_CHECKER= PCM_CHECK_ARGS='--data-clock 1000000 --frame-clock 8000 --frame-clocks 125 --sync-clocks 1 --word-clocks 16' tools/run_physical_uplink_gate.sh
@@ -3934,7 +3934,7 @@ verify-3330-radio-outgoing-physical-duplex: normalize-3330
 	$(DCT3_RUN_3330) ROM=roms/noki3330/3330f450e.fls PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_DIR=$(RUN_DIR)_call FIXTURE=fixtures/radio_outgoing_call RUN_SECONDS=32 POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,wait500,5,5,5,1,2,3,4,enter,waitalerting,wait5000,enter POST_READY_DELAY_MS=6000 POST_READY_DURATION_MS=70 POST_READY_GAP_MS=200 AUDIO_CONTROL_CHECKER=tools/radio_outgoing_call_trace_check.py FACCH_CHECKER= PCM_CHECK_ARGS='--data-clock 1000000 --frame-clock 8000 --frame-clocks 125 --sync-clocks 1 --word-clocks 16' tools/run_physical_uplink_gate.sh
 
 verify-5210-radio-outgoing-physical-duplex: normalize-5210
-	PHONE=noki5210 BIOS=540e ROM=roms/noki5210/5210_5.40_ppm_e.fls RUN_DIR=$(RUN_DIR) FIXTURE=fixtures/radio_outgoing_call RUN_SECONDS=36 POST_READY_KEYS=5,5,5,1,2,3,4,send,waitalerting,wait5000,end POST_READY_DELAY_MS=18000 POST_READY_DURATION_MS=220 POST_READY_GAP_MS=280 AUDIO_CONTROL_CHECKER=tools/radio_5210_outgoing_call_trace_check.py FACCH_CHECKER= PCM_CHECK_ARGS='--data-clock 1000000 --frame-clock 8000 --frame-clocks 125 --sync-clocks 1 --word-clocks 16' tools/run_physical_uplink_gate.sh
+	PHONE=nsm5sdsp BIOS=540e ROM=roms/noki5210/5210_5.40_ppm_e.fls RUN_DIR=$(RUN_DIR) FIXTURE=fixtures/radio_outgoing_call RUN_SECONDS=36 POST_READY_KEYS=5,5,5,1,2,3,4,send,waitalerting,wait5000,end POST_READY_DELAY_MS=18000 POST_READY_DURATION_MS=220 POST_READY_GAP_MS=280 AUDIO_CONTROL_CHECKER=tools/radio_5210_outgoing_call_trace_check.py FACCH_CHECKER= PCM_CHECK_ARGS='--data-clock 1000000 --frame-clock 8000 --frame-clocks 125 --sync-clocks 1 --word-clocks 16' tools/run_physical_uplink_gate.sh
 
 verify-radio-physical-uplink-one:
 	RUN_DIR=$(RUN_DIR) BIOS=$(BIOS) ROM=$(ROM) EEPROM_BASENAME='$(EEPROM_BASENAME)' AUDIO_CONTROL_CHECKER='$(AUDIO_CONTROL_CHECKER)' tools/run_physical_uplink_gate.sh
@@ -4221,7 +4221,7 @@ verify-3310-radio-outgoing-sms:
 		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait800,down,wait800,enter,wait800,enter,wait800,4,4,wait1500,4,4,4,wait1500,enter,wait1000,enter,wait1000,5,5,5,1,2,3,4,wait800,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 $(DCT3_PRESS_180_300) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'; \
 	$(PYTHON) tools/radio_outgoing_sms_product_trace_check.py $(RUN_DIR)/error.log $(RUN_DIR) nhm5; \
 	$(PYTHON) tools/radio_outgoing_sms_delivery_report_trace_check.py \
-		$(RUN_DIR)/error.log $(RUN_DIR)/nvram/noki3310_3/sim_card
+		$(RUN_DIR)/error.log $(RUN_DIR)/nvram/nhm5sdsp_3/sim_card
 	@echo "OK - physical 3310 outgoing SMS and delivery report completed"
 
 # shell: virgin-PMM setup plus physical predictive-text composer
@@ -4373,25 +4373,25 @@ verify-3410-radio-sms-inbox: normalize-3410
 
 verify-3310-radio-sms-inbox:
 	@$(MAKE) --no-print-directory run-captured $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_receive SECONDS=45 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMS_ARGS)'
-	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3310 received $(RUN_DIR)_receive/error.log $(RUN_DIR)_receive $(RUN_DIR)_receive/nvram/noki3310_3/sim_card
+	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3310 received $(RUN_DIR)_receive/error.log $(RUN_DIR)_receive $(RUN_DIR)_receive/nvram/nhm5sdsp_3/sim_card
 	@$(MAKE) --no-print-directory run-prebuilt-captured $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_cold-read SECONDS=50 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_receive/nvram) RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,0,0,enter,wait1000,0,1,0,1,2,0,2,6,enter,wait5000,enter,wait1000,2,wait500,2,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
-	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3310 read $(RUN_DIR)_cold-read/error.log $(RUN_DIR)_cold-read $(RUN_DIR)_receive/nvram/noki3310_3/sim_card
+	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3310 read $(RUN_DIR)_cold-read/error.log $(RUN_DIR)_cold-read $(RUN_DIR)_receive/nvram/nhm5sdsp_3/sim_card
 	@$(MAKE) --no-print-directory run-prebuilt-captured $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_delete SECONDS=55 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_receive/nvram) RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,0,0,enter,wait1000,0,1,0,1,2,0,2,6,enter,wait5000,enter,wait1000,2,wait500,2,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
-	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3310 deleted $(RUN_DIR)_delete/error.log $(RUN_DIR)_delete $(RUN_DIR)_receive/nvram/noki3310_3/sim_card
+	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3310 deleted $(RUN_DIR)_delete/error.log $(RUN_DIR)_delete $(RUN_DIR)_receive/nvram/nhm5sdsp_3/sim_card
 
 verify-3330-radio-sms-transport: normalize-3330
 	@$(MAKE) --no-print-directory run-captured $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_provision SECONDS=44 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'
 	@$(MAKE) --no-print-directory run-prebuilt-captured $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_receive SECONDS=40 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMS_ARGS)'
-	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3330 transport $(RUN_DIR)_receive/error.log $(RUN_DIR)_receive $(RUN_DIR)_provision/nvram/noki3330_1/sim_card
+	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3330 transport $(RUN_DIR)_receive/error.log $(RUN_DIR)_receive $(RUN_DIR)_provision/nvram/nhm6sdsp_1/sim_card
 
 verify-3330-radio-sms-inbox: normalize-3330
 	@$(MAKE) --no-print-directory run-captured $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_provision SECONDS=44 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'
 	@$(MAKE) --no-print-directory run-prebuilt-captured $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_receive SECONDS=40 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMS_ARGS)'
-	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3330 received $(RUN_DIR)_receive/error.log $(RUN_DIR)_receive $(RUN_DIR)_provision/nvram/noki3330_1/sim_card
+	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3330 received $(RUN_DIR)_receive/error.log $(RUN_DIR)_receive $(RUN_DIR)_provision/nvram/nhm6sdsp_1/sim_card
 	@$(MAKE) --no-print-directory run-prebuilt-captured $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_read SECONDS=62 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_SMS_READ_KEYS) NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'
-	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3330 read $(RUN_DIR)_read/error.log $(RUN_DIR)_read $(RUN_DIR)_provision/nvram/noki3330_1/sim_card
+	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3330 read $(RUN_DIR)_read/error.log $(RUN_DIR)_read $(RUN_DIR)_provision/nvram/nhm6sdsp_1/sim_card
 	@$(MAKE) --no-print-directory run-prebuilt-captured $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_delete SECONDS=68 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_SMS_DELETE_KEYS) NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'
-	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3330 deleted $(RUN_DIR)_delete/error.log $(RUN_DIR)_delete $(RUN_DIR)_provision/nvram/noki3330_1/sim_card
+	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3330 deleted $(RUN_DIR)_delete/error.log $(RUN_DIR)_delete $(RUN_DIR)_provision/nvram/nhm6sdsp_1/sim_card
 
 verify-radio-incoming-smart-message:
 	@$(MAKE) --no-print-directory run RUN_DIR=$(RUN_DIR) SECONDS=40 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMART_MESSAGE_ARGS)'
@@ -4566,10 +4566,10 @@ verify-3310-radio-smart-message-persistence:
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_reference SECONDS=58 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMART_MESSAGE_ARGS)'
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_save SECONDS=58 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMART_MESSAGE_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,down,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 $(DCT3_PRESS_220_300) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
 	test -f $(RUN_DIR)_save/error.log
-	$(PYTHON) tools/radio_smart_message_persistence_trace_check.py nhm5 $(RUN_DIR)_save/error.log $(RUN_DIR)_save $(RUN_DIR)_save/nvram/noki3310_3/flash $(RUN_DIR)_reference/nvram/noki3310_3/flash $(RUN_DIR)_save/nvram/noki3310_3/eeprom $(RUN_DIR)_reference/nvram/noki3310_3/eeprom $(RUN_DIR)_save/nvram/noki3310_3/sim_card $(RUN_DIR)_reference/nvram/noki3310_3/sim_card saved
+	$(PYTHON) tools/radio_smart_message_persistence_trace_check.py nhm5 $(RUN_DIR)_save/error.log $(RUN_DIR)_save $(RUN_DIR)_save/nvram/nhm5sdsp_3/flash $(RUN_DIR)_reference/nvram/nhm5sdsp_3/flash $(RUN_DIR)_save/nvram/nhm5sdsp_3/eeprom $(RUN_DIR)_reference/nvram/nhm5sdsp_3/eeprom $(RUN_DIR)_save/nvram/nhm5sdsp_3/sim_card $(RUN_DIR)_reference/nvram/nhm5sdsp_3/sim_card saved
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_cold SECONDS=48 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_save/nvram) RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,0,0,enter,wait1000,0,1,0,1,2,0,2,6,enter,wait5000,enter,wait1000,5,wait1000,enter,wait1000,up,up,up,up,up,up,up,up NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
 	test -f $(RUN_DIR)_cold/error.log
-	$(PYTHON) tools/radio_smart_message_persistence_trace_check.py nhm5 $(RUN_DIR)_cold/error.log $(RUN_DIR)_cold $(RUN_DIR)_save/nvram/noki3310_3/flash $(RUN_DIR)_reference/nvram/noki3310_3/flash $(RUN_DIR)_save/nvram/noki3310_3/eeprom $(RUN_DIR)_reference/nvram/noki3310_3/eeprom $(RUN_DIR)_save/nvram/noki3310_3/sim_card $(RUN_DIR)_reference/nvram/noki3310_3/sim_card cold
+	$(PYTHON) tools/radio_smart_message_persistence_trace_check.py nhm5 $(RUN_DIR)_cold/error.log $(RUN_DIR)_cold $(RUN_DIR)_save/nvram/nhm5sdsp_3/flash $(RUN_DIR)_reference/nvram/nhm5sdsp_3/flash $(RUN_DIR)_save/nvram/nhm5sdsp_3/eeprom $(RUN_DIR)_reference/nvram/nhm5sdsp_3/eeprom $(RUN_DIR)_save/nvram/nhm5sdsp_3/sim_card $(RUN_DIR)_reference/nvram/nhm5sdsp_3/sim_card cold
 
 verify-3410-radio-smart-message-application: normalize-3410
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3410) RUN_DIR=$(RUN_DIR) SECONDS=40 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMART_MESSAGE_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=end,wait5000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=16000 $(DCT3_PRESS_200_280) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
@@ -4584,23 +4584,23 @@ verify-3310-radio-smart-message-application:
 verify-3310-radio-incoming-smart-message:
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR) SECONDS=45 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMART_MESSAGE_ARGS)'
 	test -f $(RUN_DIR)/error.log
-	$(PYTHON) tools/radio_incoming_smart_message_trace_check.py $(RUN_DIR)/error.log $(RUN_DIR)/nvram/noki3310_3/sim_card
+	$(PYTHON) tools/radio_incoming_smart_message_trace_check.py $(RUN_DIR)/error.log $(RUN_DIR)/nvram/nhm5sdsp_3/sim_card
 
 verify-3330-radio-incoming-smart-message: normalize-3330
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_provision SECONDS=44 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'
 	@$(PYTHON) tools/check_model_frontier_summary.py $(RUN_DIR)_provision/boot_summary.txt --require-fiq0
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_sms SECONDS=35 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMART_MESSAGE_ARGS)'
 	test -f $(RUN_DIR)_sms/error.log
-	$(PYTHON) tools/radio_incoming_smart_message_trace_check.py $(RUN_DIR)_sms/error.log $(RUN_DIR)_provision/nvram/noki3330_1/sim_card
+	$(PYTHON) tools/radio_incoming_smart_message_trace_check.py $(RUN_DIR)_sms/error.log $(RUN_DIR)_provision/nvram/nhm6sdsp_1/sim_card
 
 verify-3330-radio-smart-message-persistence: normalize-3330
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_reference_provision SECONDS=44 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_save_provision SECONDS=44 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_reference SECONDS=58 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_reference_provision/nvram) RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMART_MESSAGE_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_COLD_SETUP_KEYS) NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=3000'
 	@$(MAKE) --no-print-directory run-captured $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_save SECONDS=75 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_save_provision/nvram) RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMART_MESSAGE_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_SMART_SAVE_KEYS) NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=2000'
-	$(PYTHON) tools/radio_smart_message_persistence_trace_check.py nhm6 $(RUN_DIR)_save/error.log $(RUN_DIR)_save $(RUN_DIR)_save_provision/nvram/noki3330_1/flash $(RUN_DIR)_reference_provision/nvram/noki3330_1/flash $(RUN_DIR)_save_provision/nvram/noki3330_1/eeprom $(RUN_DIR)_reference_provision/nvram/noki3330_1/eeprom $(RUN_DIR)_save_provision/nvram/noki3330_1/sim_card $(RUN_DIR)_reference_provision/nvram/noki3330_1/sim_card saved
+	$(PYTHON) tools/radio_smart_message_persistence_trace_check.py nhm6 $(RUN_DIR)_save/error.log $(RUN_DIR)_save $(RUN_DIR)_save_provision/nvram/nhm6sdsp_1/flash $(RUN_DIR)_reference_provision/nvram/nhm6sdsp_1/flash $(RUN_DIR)_save_provision/nvram/nhm6sdsp_1/eeprom $(RUN_DIR)_reference_provision/nvram/nhm6sdsp_1/eeprom $(RUN_DIR)_save_provision/nvram/nhm6sdsp_1/sim_card $(RUN_DIR)_reference_provision/nvram/nhm6sdsp_1/sim_card saved
 	@$(MAKE) --no-print-directory run-captured $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_cold SECONDS=74 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_save_provision/nvram) RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_SMART_PLAY_KEYS) NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=3000'
-	$(PYTHON) tools/radio_smart_message_persistence_trace_check.py nhm6 $(RUN_DIR)_cold/error.log $(RUN_DIR)_cold $(RUN_DIR)_save_provision/nvram/noki3330_1/flash $(RUN_DIR)_reference_provision/nvram/noki3330_1/flash $(RUN_DIR)_save_provision/nvram/noki3330_1/eeprom $(RUN_DIR)_reference_provision/nvram/noki3330_1/eeprom $(RUN_DIR)_save_provision/nvram/noki3330_1/sim_card $(RUN_DIR)_reference_provision/nvram/noki3330_1/sim_card cold
+	$(PYTHON) tools/radio_smart_message_persistence_trace_check.py nhm6 $(RUN_DIR)_cold/error.log $(RUN_DIR)_cold $(RUN_DIR)_save_provision/nvram/nhm6sdsp_1/flash $(RUN_DIR)_reference_provision/nvram/nhm6sdsp_1/flash $(RUN_DIR)_save_provision/nvram/nhm6sdsp_1/eeprom $(RUN_DIR)_reference_provision/nvram/nhm6sdsp_1/eeprom $(RUN_DIR)_save_provision/nvram/nhm6sdsp_1/sim_card $(RUN_DIR)_reference_provision/nvram/nhm6sdsp_1/sim_card cold
 
 verify-3410-radio-incoming-smart-message: normalize-3410
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3410) RUN_DIR=$(RUN_DIR) SECONDS=45 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMART_MESSAGE_ARGS)' RUN_ENV='$(NOKI3410_RADIO_INPUT)'
@@ -4963,14 +4963,14 @@ verify-sim-toolkit-v501:
 # shell: NHM-5 Phase-2+ DISPLAY TEXT corroboration
 verify-sim-toolkit-3310:
 	@set -e; \
-	mkdir -p $(RUN_DIR)/cfg; cp fixtures/sim_toolkit/default.cfg fixtures/sim_toolkit_3310/noki3310.cfg $(RUN_DIR)/cfg/; \
+	mkdir -p $(RUN_DIR)/cfg; cp fixtures/sim_toolkit/default.cfg fixtures/sim_toolkit_3310/nhm5sdsp.cfg $(RUN_DIR)/cfg/; \
 	$(MAKE) --no-print-directory run-captured $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR) SECONDS=42 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory $(abspath $(RUN_DIR))/cfg' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=wait33000,navi NOKIA_DCT3_POST_READY_KEY_DELAY_MS=0 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=300'; \
 	$(PYTHON) tools/sim_toolkit_cross_rom_trace_check.py $(RUN_DIR)/error.log --outcome success
 
 # shell: NHM-6 Phase-2+ screen-busy corroboration
 verify-sim-toolkit-3330:
 	@set -e; \
-	mkdir -p $(RUN_DIR)/cfg; cp fixtures/sim_toolkit/default.cfg fixtures/sim_toolkit_3330/noki3330.cfg $(RUN_DIR)/cfg/; \
+	mkdir -p $(RUN_DIR)/cfg; cp fixtures/sim_toolkit/default.cfg fixtures/sim_toolkit_3330/nhm6sdsp.cfg $(RUN_DIR)/cfg/; \
 	$(MAKE) --no-print-directory run-captured $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR) SECONDS=70 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory $(abspath $(RUN_DIR))/cfg'; \
 	$(PYTHON) tools/sim_toolkit_cross_rom_trace_check.py $(RUN_DIR)/error.log --outcome screen-busy
 
@@ -5068,8 +5068,8 @@ verify-sim-toolkit-interactive-5210: normalize-5210 build
 verify-sim-toolkit-5210: normalize-5210
 	@set -e; \
 	$(RM) -r "$(RUN_DIR)"; mkdir -p "$(RUN_DIR)/cfg"; \
-	cp fixtures/sim_toolkit/default.cfg fixtures/sim_toolkit_5210/noki5210.cfg "$(RUN_DIR)/cfg/"; \
-	$(MAKE) --no-print-directory run-captured PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=45 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory $(abspath $(RUN_DIR))/cfg' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=wait19000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'; \
+	cp fixtures/sim_toolkit/default.cfg fixtures/sim_toolkit_5210/nsm5sdsp.cfg "$(RUN_DIR)/cfg/"; \
+	$(MAKE) --no-print-directory run-captured PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=45 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory $(abspath $(RUN_DIR))/cfg' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=wait19000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'; \
 	$(PYTHON) tools/sim_toolkit_cross_rom_trace_check.py $(RUN_DIR)/error.log --outcome success --terminal-profile-length 9
 
 # shell: provisioned card application and machine-state fixture
@@ -5245,21 +5245,21 @@ verify-3330-radio-outgoing-call-sip: normalize-3330
 	@set -e; \
 	$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_provision SECONDS=44 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'; \
 	$(PYTHON) tools/check_model_frontier_summary.py $(RUN_DIR)_provision/boot_summary.txt --require-fiq0; \
-	$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR)_call JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3330 SIP_HANDSET_BIOS=450e SIP_HANDSET_PRESERVE_NVRAM=1 SIP_HANDSET_NVRAM_DIR=$(abspath $(RUN_DIR)_provision)/nvram SIP_HANDSET_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,wait500,5,5,5,1,2,3,4,enter SIP_HANDSET_KEY_DELAY_MS=6000 SIP_HANDSET_KEY_DURATION_MS=70 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='$(SIP_3330_OUTGOING_RUNNER_ARGS)' SIP_HANDSET_SCRIPT=$(SIP_3330_OUTGOING_SCRIPT) SIP_HANDSET_SECONDS=40
+	$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR)_call JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm6sdsp SIP_HANDSET_BIOS=450e SIP_HANDSET_PRESERVE_NVRAM=1 SIP_HANDSET_NVRAM_DIR=$(abspath $(RUN_DIR)_provision)/nvram SIP_HANDSET_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,wait500,5,5,5,1,2,3,4,enter SIP_HANDSET_KEY_DELAY_MS=6000 SIP_HANDSET_KEY_DURATION_MS=70 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='$(SIP_3330_OUTGOING_RUNNER_ARGS)' SIP_HANDSET_SCRIPT=$(SIP_3330_OUTGOING_SCRIPT) SIP_HANDSET_SECONDS=40
 
 # shell: own-product physical PMM provisioning before isolated incoming SIP call
 verify-3330-radio-incoming-call-sip: normalize-3330
 	@set -e; \
 	$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_provision SECONDS=44 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'; \
 	$(PYTHON) tools/check_model_frontier_summary.py $(RUN_DIR)_provision/boot_summary.txt --require-fiq0; \
-	$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR)_call JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3330 SIP_HANDSET_BIOS=450e SIP_HANDSET_PRESERVE_NVRAM=1 SIP_HANDSET_NVRAM_DIR=$(abspath $(RUN_DIR)_provision)/nvram SIP_HANDSET_KEYS='$(SIP_3330_INCOMING_KEYS)' SIP_HANDSET_KEY_DELAY_MS=6000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='$(SIP_3330_INCOMING_RUNNER_ARGS)' SIP_HANDSET_SCRIPT=$(SIP_3330_INCOMING_SCRIPT) SIP_HANDSET_SECONDS=40
+	$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR)_call JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm6sdsp SIP_HANDSET_BIOS=450e SIP_HANDSET_PRESERVE_NVRAM=1 SIP_HANDSET_NVRAM_DIR=$(abspath $(RUN_DIR)_provision)/nvram SIP_HANDSET_KEYS='$(SIP_3330_INCOMING_KEYS)' SIP_HANDSET_KEY_DELAY_MS=6000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='$(SIP_3330_INCOMING_RUNNER_ARGS)' SIP_HANDSET_SCRIPT=$(SIP_3330_INCOMING_SCRIPT) SIP_HANDSET_SECONDS=40
 
 # shell: own-product physical PMM provisioning before connected SIP restoration
 verify-3330-radio-incoming-call-sip-connected-restore: normalize-3330
 	@set -e; \
 	$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_provision SECONDS=44 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'; \
 	$(PYTHON) tools/check_model_frontier_summary.py $(RUN_DIR)_provision/boot_summary.txt --require-fiq0; \
-	$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR)_call JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3330 SIP_HANDSET_BIOS=450e SIP_HANDSET_PRESERVE_NVRAM=1 SIP_HANDSET_NVRAM_DIR=$(abspath $(RUN_DIR)_provision)/nvram SIP_HANDSET_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter SIP_HANDSET_KEY_DELAY_MS=6000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-call --product 3330' SIP_HANDSET_SCRIPT=../tools/sip_3330_call_state_roundtrip.lua SIP_HANDSET_SECONDS=40
+	$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR)_call JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm6sdsp SIP_HANDSET_BIOS=450e SIP_HANDSET_PRESERVE_NVRAM=1 SIP_HANDSET_NVRAM_DIR=$(abspath $(RUN_DIR)_provision)/nvram SIP_HANDSET_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter SIP_HANDSET_KEY_DELAY_MS=6000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-call --product 3330' SIP_HANDSET_SCRIPT=../tools/sip_3330_call_state_roundtrip.lua SIP_HANDSET_SECONDS=40
 
 verify-3330-radio-incoming-call-sip-cancel:
 	@$(MAKE) --no-print-directory verify-3330-radio-incoming-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_3330_INCOMING_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c SIP_3330_INCOMING_RUNNER_ARGS='--incoming --cancel-incoming --product 3330'
@@ -5283,19 +5283,19 @@ verify-3410-radio-incoming-call-sip-cancel:
 	@$(MAKE) --no-print-directory verify-3410-radio-incoming-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_3410_INCOMING_KEYS=end SIP_3410_INCOMING_RUNNER_ARGS='--incoming --cancel-incoming --product 3410'
 
 verify-5210-radio-outgoing-call-sip: normalize-5210
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki5210 SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--product 5210' SIP_HANDSET_SECONDS=45
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nsm5sdsp SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--product 5210' SIP_HANDSET_SECONDS=45
 
 verify-5210-radio-incoming-call-sip: normalize-5210
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki5210 SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--incoming --product 5210' SIP_HANDSET_SECONDS=40
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nsm5sdsp SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--incoming --product 5210' SIP_HANDSET_SECONDS=40
 
 verify-5210-radio-incoming-call-sip-connected-restore: normalize-5210
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki5210 SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-call --product 5210' SIP_HANDSET_SCRIPT=../tools/sip_call_state_roundtrip.lua SIP_HANDSET_SECONDS=40
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nsm5sdsp SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-call --product 5210' SIP_HANDSET_SCRIPT=../tools/sip_call_state_roundtrip.lua SIP_HANDSET_SECONDS=40
 
 verify-5210-radio-incoming-call-sip-cancel: normalize-5210
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki5210 SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS= SIP_HANDSET_RUNNER_ARGS='--incoming --cancel-incoming --product 5210' SIP_HANDSET_SECONDS=40
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nsm5sdsp SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS= SIP_HANDSET_RUNNER_ARGS='--incoming --cancel-incoming --product 5210' SIP_HANDSET_SECONDS=40
 
 verify-5210-radio-incoming-call-sip-alerting-restore: normalize-5210
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki5210 SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS= SIP_HANDSET_RUNNER_ARGS='--incoming --restore-call --restore-phase alerting --product 5210' SIP_HANDSET_SCRIPT=../tools/sip_call_state_roundtrip.lua SIP_HANDSET_SECONDS=40
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nsm5sdsp SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS= SIP_HANDSET_RUNNER_ARGS='--incoming --restore-call --restore-phase alerting --product 5210' SIP_HANDSET_SCRIPT=../tools/sip_call_state_roundtrip.lua SIP_HANDSET_SECONDS=40
 
 verify-radio-incoming-call-sip:
 	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_RUNNER_ARGS=--incoming SIP_HANDSET_KEYS='$(NOKI3210_INCOMING_READY_KEYS),enter' SIP_HANDSET_CONFIG=../fixtures/radio_incoming_host_adapter SIP_HANDSET_SECONDS=48
@@ -5304,25 +5304,25 @@ verify-radio-incoming-call-sip-idle-restore:
 	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_RUNNER_ARGS='--incoming --restore-idle' SIP_HANDSET_KEYS='1,2,3,4,5,enter' SIP_HANDSET_SCRIPT=../tools/sip_idle_state_roundtrip.lua SIP_HANDSET_CONFIG=../fixtures/radio_incoming_host_adapter SIP_HANDSET_SECONDS=48
 
 verify-3310-radio-incoming-call-sip-connected-restore:
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3310 SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS=enter SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=200 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-call --product 3310' SIP_HANDSET_SCRIPT=../tools/sip_call_state_roundtrip.lua SIP_HANDSET_SECONDS=48
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm5sdsp SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS=enter SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=200 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-call --product 3310' SIP_HANDSET_SCRIPT=../tools/sip_call_state_roundtrip.lua SIP_HANDSET_SECONDS=48
 
 verify-3310-radio-incoming-call-sip-alerting-restore:
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3310 SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS= SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=200 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-call --restore-phase alerting --product 3310' SIP_HANDSET_SCRIPT=../tools/sip_call_state_roundtrip.lua SIP_HANDSET_SECONDS=48
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm5sdsp SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS= SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=200 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-call --restore-phase alerting --product 3310' SIP_HANDSET_SCRIPT=../tools/sip_call_state_roundtrip.lua SIP_HANDSET_SECONDS=48
 
 verify-3310-radio-outgoing-call-sip-busy-redial:
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3310 SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS=5,5,5,1,2,3,4,enter SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=70 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--product 3310 --sip-response 486 --calls 2'
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm5sdsp SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS=5,5,5,1,2,3,4,enter SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=70 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--product 3310 --sip-response 486 --calls 2'
 
 verify-3310-radio-outgoing-call-sip-unavailable-redial:
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3310 SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS=5,5,5,1,2,3,4,enter SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=70 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--product 3310 --sip-response 480 --calls 2'
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm5sdsp SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS=5,5,5,1,2,3,4,enter SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=70 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--product 3310 --sip-response 480 --calls 2'
 
 verify-3330-radio-incoming-call-sip-idle-restore:
 	@$(MAKE) --no-print-directory verify-3330-radio-incoming-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_3330_INCOMING_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c SIP_3330_INCOMING_RUNNER_ARGS='--incoming --restore-idle --product 3330' SIP_3330_INCOMING_SCRIPT=../tools/sip_3310_idle_state_roundtrip.lua
 
 verify-3310-radio-incoming-call-sip-idle-restore:
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3310 SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS= SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=200 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-idle --product 3310' SIP_HANDSET_SCRIPT=../tools/sip_3310_idle_state_roundtrip.lua SIP_HANDSET_SECONDS=48
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm5sdsp SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS= SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=200 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-idle --product 3310' SIP_HANDSET_SCRIPT=../tools/sip_3310_idle_state_roundtrip.lua SIP_HANDSET_SECONDS=48
 
 verify-5210-radio-incoming-call-sip-idle-restore: normalize-5210
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki5210 SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS= SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-idle --product 5210' SIP_HANDSET_SCRIPT=../tools/sip_5210_idle_state_roundtrip.lua SIP_HANDSET_SECONDS=48
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nsm5sdsp SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS= SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-idle --product 5210' SIP_HANDSET_SCRIPT=../tools/sip_5210_idle_state_roundtrip.lua SIP_HANDSET_SECONDS=48
 
 verify-3410-radio-incoming-call-sip-idle-restore: normalize-3410
 	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3410 SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end SIP_HANDSET_KEY_DELAY_MS=1000 SIP_HANDSET_KEY_DURATION_MS=200 SIP_HANDSET_KEY_GAP_MS=300 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-idle --product 3410' SIP_HANDSET_SCRIPT=../tools/sip_3410_idle_state_roundtrip.lua SIP_HANDSET_SECONDS=48
@@ -5334,10 +5334,10 @@ verify-3330-radio-outgoing-call-sip-unavailable:
 	@$(MAKE) --no-print-directory verify-3330-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_3330_OUTGOING_RUNNER_ARGS='--product 3330 --sip-response 480'
 
 verify-5210-radio-outgoing-call-sip-busy: normalize-5210
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki5210 SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--product 5210 --sip-response 486'
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nsm5sdsp SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--product 5210 --sip-response 486'
 
 verify-5210-radio-outgoing-call-sip-unavailable: normalize-5210
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki5210 SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--product 5210 --sip-response 480'
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nsm5sdsp SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--product 5210 --sip-response 480'
 
 verify-3410-radio-outgoing-call-sip-busy: normalize-3410
 	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3410 SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end,wait1000,5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=16000 SIP_HANDSET_KEY_DURATION_MS=120 SIP_HANDSET_KEY_GAP_MS=240 SIP_HANDSET_RUNNER_ARGS='--product 3410 --sip-response 486'
@@ -5352,10 +5352,10 @@ verify-3330-radio-outgoing-call-sip-pending-restore:
 	@$(MAKE) --no-print-directory verify-3330-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_3330_OUTGOING_RUNNER_ARGS='--restore-outgoing --sip-response 180 --product 3330' SIP_3330_OUTGOING_SCRIPT=../tools/sip_3330_outgoing_state_roundtrip.lua
 
 verify-5210-radio-outgoing-call-sip-connected-restore: normalize-5210
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki5210 SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --product 5210' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_connected_state_roundtrip.lua SIP_HANDSET_SECONDS=48
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nsm5sdsp SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --product 5210' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_connected_state_roundtrip.lua SIP_HANDSET_SECONDS=48
 
 verify-5210-radio-outgoing-call-sip-pending-restore: normalize-5210
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki5210 SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --sip-response 180 --product 5210' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_state_roundtrip.lua SIP_HANDSET_SECONDS=48
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nsm5sdsp SIP_HANDSET_BIOS=540e SIP_HANDSET_KEYS=5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --sip-response 180 --product 5210' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_state_roundtrip.lua SIP_HANDSET_SECONDS=48
 
 verify-3410-radio-outgoing-call-sip-connected-restore: normalize-3410
 	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3410 SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end,wait1000,5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=16000 SIP_HANDSET_KEY_DURATION_MS=120 SIP_HANDSET_KEY_GAP_MS=240 SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --product 3410' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_connected_state_roundtrip.lua SIP_HANDSET_SECONDS=48
@@ -5392,7 +5392,7 @@ verify-radio-incoming-call-sip-waveform:
 	SIP_DIRECTION=incoming RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) bash tools/run_sip_physical_audio_gate.sh
 
 verify-3310-radio-incoming-call-sip:
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3310 SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS=enter SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=200 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--incoming --product 3310' SIP_HANDSET_SECONDS=48
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm5sdsp SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS=enter SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=200 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--incoming --product 3310' SIP_HANDSET_SECONDS=48
 
 verify-3310-radio-outgoing-call-sip-waveform:
 	SIP_PRODUCT=3310 RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) bash tools/run_sip_physical_audio_gate.sh
@@ -5401,13 +5401,13 @@ verify-radio-outgoing-call-sip-waveform:
 	RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) bash tools/run_sip_physical_audio_gate.sh
 
 verify-3310-radio-outgoing-call-sip-connected-restore:
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3310 SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS=5,5,5,1,2,3,4,enter SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=70 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --product 3310' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_connected_state_roundtrip.lua SIP_HANDSET_SECONDS=48
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm5sdsp SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS=5,5,5,1,2,3,4,enter SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=70 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --product 3310' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_connected_state_roundtrip.lua SIP_HANDSET_SECONDS=48
 
 verify-radio-outgoing-call-sip-connected-restore:
 	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_RUNNER_ARGS=--restore-outgoing SIP_HANDSET_SCRIPT=../tools/sip_outgoing_connected_state_roundtrip.lua SIP_HANDSET_SECONDS=48
 
 verify-3310-radio-outgoing-call-sip-pending-restore:
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3310 SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS=5,5,5,1,2,3,4,enter SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=70 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --sip-response 180 --product 3310' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_state_roundtrip.lua SIP_HANDSET_SECONDS=48
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm5sdsp SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS=5,5,5,1,2,3,4,enter SIP_HANDSET_KEY_DELAY_MS=18000 SIP_HANDSET_KEY_DURATION_MS=70 SIP_HANDSET_KEY_GAP_MS=200 SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --sip-response 180 --product 3310' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_state_roundtrip.lua SIP_HANDSET_SECONDS=48
 
 verify-radio-outgoing-call-sip-pending-restore:
 	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --sip-response 180' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_state_roundtrip.lua SIP_HANDSET_SECONDS=48
@@ -5419,7 +5419,7 @@ verify-radio-incoming-call-sip-restore:
 	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_RUNNER_ARGS='--incoming --restore-call' SIP_HANDSET_KEYS='$(NOKI3210_INCOMING_READY_KEYS),enter' SIP_HANDSET_SCRIPT=../tools/sip_call_state_roundtrip.lua SIP_HANDSET_CONFIG=../fixtures/radio_incoming_host_adapter SIP_HANDSET_SECONDS=48
 
 verify-3310-radio-incoming-call-sip-cancel:
-	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3310 SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS= SIP_HANDSET_RUNNER_ARGS='--incoming --cancel-incoming --product 3310' SIP_HANDSET_SECONDS=48
+	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm5sdsp SIP_HANDSET_BIOS=639 SIP_HANDSET_KEYS= SIP_HANDSET_RUNNER_ARGS='--incoming --cancel-incoming --product 3310' SIP_HANDSET_SECONDS=48
 
 verify-radio-incoming-call-sip-cancel:
 	@$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_RUNNER_ARGS='--incoming --cancel-incoming' SIP_HANDSET_KEYS='1,2,3,4,5,enter' SIP_HANDSET_CONFIG=../fixtures/radio_incoming_host_adapter SIP_HANDSET_SECONDS=48

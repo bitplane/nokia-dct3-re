@@ -71,7 +71,7 @@ import sys
 from pathlib import Path
 args = sys.argv[1:]
 storage = Path(args[args.index('-nvram_directory') + 1])
-flash = storage / 'noki5210_3/flash'
+flash = storage / 'nsm5sdsp_3/flash'
 Path('invocation.json').write_text(json.dumps({
     'storage': str(storage), 'old_state_present': flash.exists()}))
 flash.parent.mkdir(parents=True, exist_ok=True)
@@ -82,16 +82,16 @@ flash.write_bytes(b'new state')
                 with self.subTest(absolute=absolute):
                     run = root / f"run-{absolute}"
                     storage = root / f"custom storage-{absolute}"
-                    selected = storage / "noki5210_3/flash"
+                    selected = storage / "nsm5sdsp_3/flash"
                     selected.parent.mkdir(parents=True)
                     selected.write_bytes(b"old custom state")
-                    decoy = run / "nvram/noki5210_3/flash"
+                    decoy = run / "nvram/nsm5sdsp_3/flash"
                     decoy.parent.mkdir(parents=True)
                     decoy.write_bytes(b"unselected state")
                     override = str(storage) if absolute else os.path.relpath(storage, ROOT)
                     subprocess.run(
                         ["make", "--no-print-directory", "-o", "build", "smoke",
-                         "PHONE=noki5210", "BIOS=540e", f"MAME_DIR={mame}",
+                         "PHONE=nsm5sdsp", "BIOS=540e", f"MAME_DIR={mame}",
                          f"RUN_DIR={run}", f"RUN_NVRAM_DIR={override}", "PRESERVE_NVRAM=0"],
                         cwd=ROOT, check=True, capture_output=True, text=True)
                     invocation = json.loads((run / "invocation.json").read_text())
@@ -106,7 +106,7 @@ flash.write_bytes(b'new state')
                 result = subprocess.run(
                     ["make", "--no-print-directory", "-n", "-o", "build",
                      "-o", "prepare-run-files", "-o", "frame", target,
-                     "PHONE=noki5210", "BIOS=540e", "RUN_NVRAM_DIR=tmp/custom storage"],
+                     "PHONE=nsm5sdsp", "BIOS=540e", "RUN_NVRAM_DIR=tmp/custom storage"],
                     cwd=ROOT, check=True, capture_output=True, text=True)
                 argv = shlex.split(result.stdout.replace("\\\n", " "))
                 self.assertEqual(argv[argv.index("-nvram_directory") + 1],

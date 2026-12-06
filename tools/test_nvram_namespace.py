@@ -58,8 +58,8 @@ ROM_END
         for machine, bios, directory in (
             ("noki2100", "521sharp", "noki2100_1"),
             ("nam2c3", "1", "nam2c3_1"),
-            ("noki3310", "579", "noki3310_1"),
-            ("noki5210", "520", "noki5210_2"),
+            ("nhm5sdsp", "579", "nhm5sdsp_1"),
+            ("nsm5sdsp", "520", "nsm5sdsp_2"),
             ("noki5190", "671b", "noki5190_1"),
             ("noki6110", "548r4", "noki6110_2"),
             ("noki5110", "", "noki5110"),

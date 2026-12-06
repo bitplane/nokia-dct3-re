@@ -85,7 +85,8 @@ MAME_PATCHES := patches/mame-nokia-dct3-driver-name.patch \
 	patches/mame-rom4-sibling-normals.patch \
 	patches/mame-rom6-lab-normals.patch \
 	patches/mame-rom6-lab-normals-2.patch \
-	patches/mame-rom6-lab-normals-3.patch
+	patches/mame-rom6-lab-normals-3.patch \
+	patches/mame-rom6-lab-normals-4.patch
 LIB_COMPONENTS := lib/util/gsmfr.cpp lib/util/gsmfr.h
 CPU_COMPONENTS := cpu/tms320c54x/tms320c54x.cpp \
 	cpu/tms320c54x/tms320c54x.h cpu/tms320c54x/tms320c54x_decode.h cpu/tms320c54x/tms320c54x_gates.h \
@@ -177,7 +178,7 @@ RUN_NVRAM_ABSPATH = $(shell realpath -m -- "$(RUN_NVRAM_DIR)")
 # Resolve lazily so target-specific PHONE/BIOS values are honored. Never clean
 # a guessed namespace when a selection is invalid or its declaration unknown.
 NVRAM_SYSTEM = $(or $(shell $(PYTHON) tools/dct3_products.py --nvram-system '$(PHONE)' --bios '$(BIOS)'),$(error Cannot resolve NVRAM namespace for $(PHONE) BIOS=$(BIOS)))
-NVRAM_SYSTEM_5210 := noki5210_3
+NVRAM_SYSTEM_5210 := nsm5sdsp_3
 PRESERVE_NVRAM ?= 0
 PROVISIONED_IMEI_PREFIX ?=
 ERASED_IDENTITY_SECURITY_CODE ?=
@@ -664,9 +665,9 @@ help:
 	@echo "PRESERVE_NVRAM=1    retain EEPROM writes between runs (default reseeds the fixture)"
 	@echo "JOBS=4              bound MAME build parallelism (override for larger machines)"
 	@echo "make verify-structure  compare semantic boot predicates with $(ORACLE_STRUCT)"
-	@echo "make smoke PHONE=noki3330  bounded non-oracle boot for another local ROM set"
+	@echo "make smoke PHONE=nhm6sdsp  bounded non-oracle boot for another local ROM set"
 	@echo "make smoke-3330e     normalize and boot the local v4.50 PPM E service files"
-	@echo "make audit-roms PHONE=noki3330  report missing/mismatched files for a local set"
+	@echo "make audit-roms PHONE=nhm6sdsp  report missing/mismatched files for a local set"
 	@echo "make audit-dsp-roms classify local DSP regions and expose placeholder fill files"
 	@echo "make watch          live chafa preview of $(FRAME_PNG) (updated each run)"
 	@echo "make gates          regenerate gates.mk from the gate matrix"
@@ -1114,9 +1115,9 @@ ccont-runtime-census:
 	test -f $(RUN_DIR)_3210v6/error.log
 	@$(MAKE) --no-print-directory run PHONE=noki3210 BIOS=501 ROM=roms/nokia_3210_nse-8_v05_01_full_hu.fls RUN_DIR=$(RUN_DIR)_3210v5 SECONDS=2 RUN_VERBOSE=1
 	test -f $(RUN_DIR)_3210v5/error.log
-	@$(MAKE) --no-print-directory run PHONE=noki3310 BIOS=639 RUN_DIR=$(RUN_DIR)_3310 SECONDS=2 RUN_VERBOSE=1
+	@$(MAKE) --no-print-directory run PHONE=nhm5sdsp BIOS=639 RUN_DIR=$(RUN_DIR)_3310 SECONDS=2 RUN_VERBOSE=1
 	test -f $(RUN_DIR)_3310/error.log
-	@$(MAKE) --no-print-directory run PHONE=noki3330 BIOS=450e RUN_DIR=$(RUN_DIR)_3330 SECONDS=2 RUN_VERBOSE=1
+	@$(MAKE) --no-print-directory run PHONE=nhm6sdsp BIOS=450e RUN_DIR=$(RUN_DIR)_3330 SECONDS=2 RUN_VERBOSE=1
 	test -f $(RUN_DIR)_3330/error.log
 	@$(MAKE) --no-print-directory run PHONE=noki3410 BIOS=546e RUN_DIR=$(RUN_DIR)_3410 SECONDS=2 RUN_VERBOSE=1
 	test -f $(RUN_DIR)_3410/error.log
@@ -1193,7 +1194,7 @@ smoke: build prepare-run-files
 		$(MAME_ARGS) -nvram_directory "$(RUN_NVRAM_ABSPATH)" -seconds_to_run $(SECONDS)
 
 smoke-3310-639:
-	@$(MAKE) --no-print-directory run PHONE=noki3310 BIOS=639 RUN_DIR=$(RUN_DIR) SECONDS=$(SECONDS)
+	@$(MAKE) --no-print-directory run PHONE=nhm5sdsp BIOS=639 RUN_DIR=$(RUN_DIR) SECONDS=$(SECONDS)
 
 smoke-2100: normalize-2100
 	@$(MAKE) --no-print-directory smoke PHONE=noki2100 BIOS=584e RUN_DIR=$(RUN_DIR) SECONDS=$(SECONDS)
@@ -1250,10 +1251,10 @@ verify-2100-interactive: normalize-2100 build
 	@echo 'NAM-2 v5.84 plus v5.21 PMM security rejection boundary: PASS'
 
 smoke-3330e: normalize-3330
-	@$(MAKE) --no-print-directory smoke PHONE=noki3330 BIOS=450e RUN_DIR=$(RUN_DIR) SECONDS=$(SECONDS)
+	@$(MAKE) --no-print-directory smoke PHONE=nhm6sdsp BIOS=450e RUN_DIR=$(RUN_DIR) SECONDS=$(SECONDS)
 
 smoke-5210e: normalize-5210
-	@$(MAKE) --no-print-directory smoke PHONE=noki5210 BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=$(SECONDS)
+	@$(MAKE) --no-print-directory smoke PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=$(SECONDS)
 
 smoke-3210-v501:
 	@$(MAKE) --no-print-directory run PHONE=noki3210 BIOS=501 \
@@ -1967,8 +1968,9 @@ rom4-lab-defaults: build-mame
 	$(PYTHON) tools/make_rom4_lab_defaults.py --mame-roms $(MAME_DIR)/roms
 
 # The ordinary 6130, 6190, 5190, 5110i and 5130 out of the box: no
-# provisioned NVRAM or configuration; each registers and carries its lab
-# traffic call. The 6150 registers on its untuned cell (calls are a boundary).
+# provisioned NVRAM; each registers with no configuration and carries its lab
+# traffic call once the run adds the lab call options (a LAB_BTS cfg). The 6150
+# registers on its untuned cell (calls are a boundary).
 verify-rom4-out-of-box: build rom4-lab-defaults
 	@set -e; for machine in noki6130 noki6190 noki5190 noki5110i noki5130; do \
 		$(PYTHON) tools/run_rom4_lab_registration.py $$machine; \
@@ -1982,12 +1984,12 @@ verify-rom4-out-of-box: build rom4-lab-defaults
 rom6-lab-defaults: build-mame
 	$(PYTHON) tools/make_rom6_lab_defaults.py --mame-roms $(MAME_DIR)/roms
 
-# The ordinary 8250, 3350, 5510, 8850, 8890 and 6250 out of the box: no
-# provisioned NVRAM or configuration; each registers and carries its lab traffic
-# call. The 8290 and 8855 register (their calls wait on RX calibration), as does
+# The ordinary 8250, 3350, 5510, 8850, 8890, 6250, 3310, 3330 and 5210 out of
+# the box: no provisioned NVRAM or configuration (dct3_lab_cell_defaults is the
+# gates' cell); each registers and carries its lab traffic call. The 8290 and 8855 register (their calls wait on RX calibration), as does
 # the 8210, whose lab call has lost earpiece tone blocks since ea42dc10.
 verify-rom6-out-of-box: build rom6-lab-defaults
-	@set -e; for model in nsm3d nhm9 nmp5 nsm2 nsb6 nhm3; do \
+	@set -e; for model in nsm3d nhm9 nmp5 nsm2 nsb6 nhm3 nhm5 nhm6 nsm5; do \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --scenario registration --out-of-box --mame $(MAME_DIR)/mame; \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --out-of-box --mame $(MAME_DIR)/mame; \
 	done
@@ -2403,9 +2405,9 @@ mad2-runtime-census:
 	test -f $(RUN_DIR)_3210v6/error.log
 	@$(MAKE) --no-print-directory run PHONE=noki3210 BIOS=501 ROM=roms/nokia_3210_nse-8_v05_01_full_hu.fls RUN_DIR=$(RUN_DIR)_3210v5 SECONDS=2 RUN_VERBOSE=1
 	test -f $(RUN_DIR)_3210v5/error.log
-	@$(MAKE) --no-print-directory run PHONE=noki3310 BIOS=639 RUN_DIR=$(RUN_DIR)_3310 SECONDS=2 RUN_VERBOSE=1
+	@$(MAKE) --no-print-directory run PHONE=nhm5sdsp BIOS=639 RUN_DIR=$(RUN_DIR)_3310 SECONDS=2 RUN_VERBOSE=1
 	test -f $(RUN_DIR)_3310/error.log
-	@$(MAKE) --no-print-directory run PHONE=noki3330 BIOS=450e RUN_DIR=$(RUN_DIR)_3330 SECONDS=2 RUN_VERBOSE=1
+	@$(MAKE) --no-print-directory run PHONE=nhm6sdsp BIOS=450e RUN_DIR=$(RUN_DIR)_3330 SECONDS=2 RUN_VERBOSE=1
 	test -f $(RUN_DIR)_3330/error.log
 	@$(MAKE) --no-print-directory run PHONE=noki3410 BIOS=546e RUN_DIR=$(RUN_DIR)_3410 SECONDS=2 RUN_VERBOSE=1
 	test -f $(RUN_DIR)_3410/error.log
@@ -2432,8 +2434,8 @@ storage-static-census:
 storage-runtime-census:
 	@$(MAKE) --no-print-directory run PHONE=noki3210 RUN_DIR=$(RUN_DIR)_3210v6 SECONDS=2
 	@$(MAKE) --no-print-directory run PHONE=noki3210 BIOS=501 ROM=roms/nokia_3210_nse-8_v05_01_full_hu.fls RUN_DIR=$(RUN_DIR)_3210v5 SECONDS=2
-	@$(MAKE) --no-print-directory run PHONE=noki3310 BIOS=639 RUN_DIR=$(RUN_DIR)_3310 SECONDS=2
-	@$(MAKE) --no-print-directory run PHONE=noki3330 BIOS=450e RUN_DIR=$(RUN_DIR)_3330 SECONDS=2
+	@$(MAKE) --no-print-directory run PHONE=nhm5sdsp BIOS=639 RUN_DIR=$(RUN_DIR)_3310 SECONDS=2
+	@$(MAKE) --no-print-directory run PHONE=nhm6sdsp BIOS=450e RUN_DIR=$(RUN_DIR)_3330 SECONDS=2
 	@$(MAKE) --no-print-directory run PHONE=noki3410 BIOS=546e RUN_DIR=$(RUN_DIR)_3410 SECONDS=2
 	$(VENV)/bin/python tools/storage_runtime_census.py --check \
 		--json docs/data/storage_runtime_census.json \

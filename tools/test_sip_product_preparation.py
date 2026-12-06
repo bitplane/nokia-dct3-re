@@ -14,11 +14,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class SipProductPreparationTest(unittest.TestCase):
     def test_media_products_explicitly_enable_their_own_host_adapter(self):
-        for product in ('3210', '3310', '3330', '3410', '5210'):
+        # The 3310, 3330 and 5210 HLE suites run their *sdsp research clones.
+        for product, machine in (('3210', 'noki3210'), ('3310', 'nhm5sdsp'), ('3330', 'nhm6sdsp'),
+                                 ('3410', 'noki3410'), ('5210', 'nsm5sdsp')):
             with self.subTest(product=product):
                 root = ET.parse(ROOT / 'fixtures' / 'radio_outgoing_host_adapter'
-                                / f'noki{product}.cfg').getroot()
-                system = root.find(f"system[@name='noki{product}']")
+                                / f'{machine}.cfg').getroot()
+                system = root.find(f"system[@name='{machine}']")
                 self.assertIsNotNone(system)
                 port = system.find("input/port[@tag=':CALLHOST']")
                 self.assertIsNotNone(port)

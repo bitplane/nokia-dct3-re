@@ -28,7 +28,7 @@ class PinUssdTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.run = Path(self.temporary.name)
         (self.run / 'snap').mkdir()
-        card = self.run / 'nvram/noki5210_3/sim_card'
+        card = self.run / 'nvram/nsm5sdsp_3/sim_card'
         card.parent.mkdir(parents=True)
         card.write_bytes(b'fixture card; authentication is independently mocked')
         self.frames = {}

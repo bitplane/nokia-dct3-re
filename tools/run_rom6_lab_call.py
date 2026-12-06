@@ -148,7 +148,8 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
 # gate's provisioned flash as the default (make_rom6_lab_defaults.py).
 OUT_OF_BOX = {'nsm3d': 'noki8250', 'nhm9': 'noki3350', 'nmp5': 'noki5510', 'nsb7': 'noki8290', 'nsm4': 'noki8855',
               'nsm2': 'noki8850', 'nsb6': 'noki8890', 'nhm3': 'noki6250',
-              'nsm3': 'noki8210'}
+              'nsm3': 'noki8210',
+              'nhm5': 'noki3310', 'nhm6': 'noki3330', 'nsm5': 'noki5210'}
 
 
 def prepare(base, key, provision=True, mame=None):
@@ -295,7 +296,8 @@ def main():
     parser.add_argument('--mame', type=Path, default=ROOT / 'mame/mame')
     parser.add_argument('--acquired-records', action='store_true', help='negative control: keep the donor records')
     parser.add_argument('--out-of-box', action='store_true',
-                        help="run the promoted normal machine with no provisioned NVRAM (its default flash)")
+                        help="run the promoted normal machine with no provisioned NVRAM or configuration "
+                             "(its default flash and lab cell; SMS still selects the SMS cell)")
     parser.add_argument('--http-port', type=int, default=18112)
     parser.add_argument('--sip-port', type=int, default=25190)
     parser.add_argument('--pjsua', default=os.environ.get('SIP_PJSUA_BIN', ''))
@@ -326,6 +328,8 @@ def main():
         outgoing = args.scenario == 'sip-outgoing'
         if sms:
             configure_cell_power(run, machine, 'handset33', sacch=True, sms=True)
+        elif args.out_of_box:  # the normal machine's own defaults: no configuration file
+            (run / 'cfg').mkdir()
         else:
             configure_cell_power(run, machine, 'handset33', incoming_call=not outgoing, traffic_assignment=True,
                                  call_ack=not outgoing, clear_call=True, sacch=True, speech=True,

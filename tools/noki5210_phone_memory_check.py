@@ -138,9 +138,9 @@ def main():
     args = parser.parse_args()
     try:
         verify((args.run / 'error.log').read_text(),
-               (args.run / 'nvram/noki5210_3/sim_card').read_bytes(), mode=args.mode)
+               (args.run / 'nvram/nsm5sdsp_3/sim_card').read_bytes(), mode=args.mode)
         check_frames(args.run / 'snap', mode=args.mode)
-        if (args.run / 'nvram/noki5210_3/flash').stat().st_size != 0x400000:
+        if (args.run / 'nvram/nsm5sdsp_3/flash').stat().st_size != 0x400000:
             raise ValueError('missing complete own-product flash NVRAM')
     except (OSError, ValueError) as error:
         parser.exit(1, f'5210 phone-memory FAIL: {error}\n')

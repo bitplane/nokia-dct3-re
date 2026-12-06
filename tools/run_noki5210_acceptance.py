@@ -162,7 +162,7 @@ def main():
             (run / name).mkdir()
         if scenario.coherent_cell:
             config = ET.Element('mameconfig', version='10')
-            system = ET.SubElement(config, 'system', name='noki5210')
+            system = ET.SubElement(config, 'system', name='nsm5sdsp')
             ports = ET.SubElement(system, 'input')
             ET.SubElement(ports, 'port', tag=':NEIGHBORCFG', type='CONFIG',
                           mask='32', defvalue='0', value='32')
@@ -175,10 +175,10 @@ def main():
             if scenario.sms_mask:
                 ET.SubElement(ports, 'port', tag=':SMSCFG', type='CONFIG',
                               mask='24', defvalue='0', value=scenario.sms_mask)
-            ET.ElementTree(config).write(run / 'cfg/noki5210.cfg',
+            ET.ElementTree(config).write(run / 'cfg/nsm5sdsp.cfg',
                                         encoding='utf-8', xml_declaration=True)
         if scenario.pin:
-            card = run / 'nvram/noki5210_3/sim_card'
+            card = run / 'nvram/nsm5sdsp_3/sim_card'
             if args.preserved_nvram:
                 shutil.copytree(args.preserved_nvram.resolve(), run / 'nvram', dirs_exist_ok=True)
                 if not card.is_file():
@@ -187,8 +187,8 @@ def main():
                 card.parent.mkdir()
                 card.write_bytes(make_profile(pin_enabled=True))
         else:
-            shutil.copyfile(root / 'fixtures/sim_toolkit_5210_interactive/noki5210.cfg',
-                            run / 'cfg/noki5210.cfg')
+            shutil.copyfile(root / 'fixtures/sim_toolkit_5210_interactive/nsm5sdsp.cfg',
+                            run / 'cfg/nsm5sdsp.cfg')
         script = scenario.script
         if args.observe_readiness:
             script = 'noki5210_pin_early_observe.lua'
@@ -200,7 +200,7 @@ def main():
             checker = 'noki5210_pin_ussd_check.py'
         elif args.scenario.startswith('pin-phone-memory'):
             checker = 'noki5210_phone_memory_check.py'
-        command = [str((args.mame or root / 'mame/mame').resolve()), 'noki5210',
+        command = [str((args.mame or root / 'mame/mame').resolve()), 'nsm5sdsp',
                    '-bios', '540e', '-rompath', str(root / 'roms'), '-cfg_directory', 'cfg',
                    '-nvram_directory', 'nvram', '-snapshot_directory', 'snap', '-noreadconfig',
                    '-debug', '-debugger', 'none', '-verbose', '-log', '-video', 'none',
@@ -270,7 +270,7 @@ def main():
         if args.pjsua:
             inputs.extend((args.pjsua, root / 'tools/run_sip_handset_gate.py'))
         (run / 'invocation.json').write_text(json.dumps({
-            'schema': 1, 'scenario': args.scenario, 'machine': 'noki5210',
+            'schema': 1, 'scenario': args.scenario, 'machine': 'nsm5sdsp',
             'bios': '540e', 'cwd': str(run), 'command': launch,
             'inputs': [file_identity(path) for path in inputs],
             'scope': 'research HLE; not native DSP speech',

@@ -16,7 +16,7 @@ USSD_FRAME = 'db9fb15970ea4c4a833c19c133030955305ade650c48f25c37ec0d2114773723'
 def verify(run):
     from PIL import Image
     text = (run / 'error.log').read_text(errors='replace')
-    verify_coherent_late(text, (run / 'nvram/noki5210_3/sim_card').read_bytes())
+    verify_coherent_late(text, (run / 'nvram/nsm5sdsp_3/sim_card').read_bytes())
     require_in_order(text, (
         'SIM status ins=20 sw=9000',
         'LAPDm Location Updating Accept acknowledged nr=1',

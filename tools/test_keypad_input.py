@@ -123,8 +123,8 @@ class KeypadInputTest(unittest.TestCase):
         self.assertIn("~m_regs[m_wiring.row_signal]", self.kbgpio)
 
     def test_3310_fixture_uses_boot_relative_timing(self):
-        self.assertIn('machine.system.name == "noki3310"', self.harness)
-        self.assertIn('machine.system.name == "noki3330"', self.harness)
+        self.assertIn('machine.system.name == "nhm5sdsp"', self.harness)
+        self.assertIn('machine.system.name == "nhm6sdsp"', self.harness)
         self.assertIn("or is_3410", self.harness)
         self.assertIn("if is_five_row_product then", self.harness)
         self.assertIn("startup_ready_time = emulation_seconds()", self.harness)
@@ -165,11 +165,11 @@ class KeypadInputTest(unittest.TestCase):
         ):
             self.assertIn(f'PORT_NAME("{name}")', ports)
         self.assertIn(
-            "SYST( 2002, noki5210, 0,      0,      noki5210, noki5210,",
+            "SYST( 2002, nsm5sdsp, noki5210, 0, noki5210, noki5210,",
             self.driver,
         )
         self.assertIn(
-            'local is_5210 = machine.system.name == "noki5210"',
+            'local is_5210 = machine.system.name == "nsm5sdsp"',
             self.harness,
         )
         self.assertIn(

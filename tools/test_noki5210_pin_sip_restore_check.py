@@ -26,8 +26,8 @@ class SipRecoveryCheckTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / 'snap').mkdir()
-            (root / 'nvram/noki5210_3').mkdir(parents=True)
-            (root / 'nvram/noki5210_3/sim_card').write_bytes(b'own card')
+            (root / 'nvram/nsm5sdsp_3').mkdir(parents=True)
+            (root / 'nvram/nsm5sdsp_3/sim_card').write_bytes(b'own card')
             observed = trace() if text is None else text
             if incoming:
                 observed = observed.replace('gsm_call_adapter: state', 'gsm_call_adapter: incoming state')

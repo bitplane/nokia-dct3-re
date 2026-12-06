@@ -385,8 +385,8 @@ class MachineProfileTest(unittest.TestCase):
         )
 
     def test_multi_model_frontiers_reset_the_correct_bios_nvram_namespace(self):
-        self.assertIn("noki3310_3", self.makefile)
-        self.assertIn("noki3330_1", self.makefile)
+        self.assertIn("nhm5sdsp_3", self.makefile)
+        self.assertIn("nhm6sdsp_1", self.makefile)
         prepare = self.makefile.split("prepare-run-files:", 1)[1].split(
             "\nprepare-run-nvram:", 1
         )[0]

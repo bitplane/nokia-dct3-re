@@ -215,7 +215,7 @@ def main():
     try:
         run = args.run_directory
         text = (run / 'error.log').read_text(errors='replace')
-        card = (run / 'nvram/noki5210_3/sim_card').read_bytes()
+        card = (run / 'nvram/nsm5sdsp_3/sim_card').read_bytes()
         if args.phonebook_read:
             verify_coherent_late(text, card, preserved=True)
         else:

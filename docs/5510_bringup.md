@@ -5,8 +5,8 @@
 `noki5510` is the `nmp5ap5` laboratory composition, on the acquired 8210 ROM6
 DSP with synthetic low records. Its default flash is the image the `nmp5ap5`
 gate provisions (`make rom6-lab-defaults`, pinned in
-`tools/make_rom6_lab_defaults.py`), and the lab cell starts at the 33 dBm
-ceiling those gates use. With no saved NVRAM it registers and carries the lab TCH/F call
+`tools/make_rom6_lab_defaults.py`), and the lab cell starts as those gates configure it (33 dBm ceiling,
+incoming and outgoing TCH/F calls with speech; `dct3_lab_cell_defaults`). With no saved NVRAM or configuration it registers and carries the lab TCH/F call
 (`verify-rom6-out-of-box`). `noki5510` is new; `nmp5stage`, `nmp5hle`, `nmp5n6` and `nmp5ap5` are
 now its clones, and the generator stages their flash and donor sector into
 `roms/noki5510`.

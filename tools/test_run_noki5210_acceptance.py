@@ -16,12 +16,12 @@ class RunnerTests(unittest.TestCase):
     def test_preserved_read_source_is_guarded_independently(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / 'source'
-            card = source / 'noki5210_3/sim_card'
+            card = source / 'nsm5sdsp_3/sim_card'
             card.parent.mkdir(parents=True)
             card.write_bytes(make_profile(True))
             run = Path(temporary) / 'read'
             def execute(command, **kwargs):
-                if command[1] == 'noki5210':
+                if command[1] == 'nsm5sdsp':
                     card.write_bytes(b'changed source')
             with patch('sys.argv', ['runner', str(run), '--scenario', 'pin-phone-memory-edit-read',
                                    '--preserved-nvram', str(source)]), \
@@ -48,7 +48,7 @@ class RunnerTests(unittest.TestCase):
             run = Path(temporary) / 'phone-memory'
             def execute(command, **kwargs):
                 if '--scenario' in command and command[command.index('--scenario') + 1] == 'pin-phone-memory-read':
-                    card = run / 'nvram/noki5210_3/sim_card'
+                    card = run / 'nvram/nsm5sdsp_3/sim_card'
                     card.write_bytes(b'changed source')
             with patch('sys.argv', ['runner', str(run), '--scenario', 'pin-phone-memory']), \
                     patch.object(runner.subprocess, 'run', side_effect=execute), \
@@ -74,7 +74,7 @@ class RunnerTests(unittest.TestCase):
                 runner.main()
             launch = execute.call_args_list[0].args[0]
             self.assertTrue(any(value.endswith('noki5210_pin_ussd.lua') for value in launch))
-            self.assertEqual((run / 'nvram/noki5210_3/sim_card').read_bytes(),
+            self.assertEqual((run / 'nvram/nsm5sdsp_3/sim_card').read_bytes(),
                              make_profile(pin_enabled=True))
             self.assertEqual(Path(execute.call_args_list[1].args[0][1]).name,
                              'noki5210_pin_ussd_check.py')
@@ -152,7 +152,7 @@ class RunnerTests(unittest.TestCase):
                 command = launch[launch.index('--') + 1:]
                 self.assertNotIn('-nothrottle', command)
                 self.assertEqual('--incoming' in launch, direction == 'incoming')
-                self.assertEqual((run / 'nvram/noki5210_3/sim_card').read_bytes(),
+                self.assertEqual((run / 'nvram/nsm5sdsp_3/sim_card').read_bytes(),
                                  make_profile(pin_enabled=True))
                 manifest = json.loads((run / 'invocation.json').read_text())
                 self.assertEqual(manifest['command'], launch)
@@ -233,7 +233,7 @@ class RunnerTests(unittest.TestCase):
                     self.assertEqual(runner.SCENARIOS[name].cold_scenario, cold_followups.get(name))
                     if name in preserved_scenarios:
                         preserved = Path(temporary) / ('preserved-' + name)
-                        card = preserved / 'noki5210_3/sim_card'
+                        card = preserved / 'nsm5sdsp_3/sim_card'
                         card.parent.mkdir(parents=True)
                         expected_card = b'Ada' + expected_card[3:]
                         card.write_bytes(expected_card)
@@ -304,7 +304,7 @@ class RunnerTests(unittest.TestCase):
                             self.assertEqual(command[command.index('--decision') + 1],
                                              'rp_silence' if silent else 'rp_error' if rejected else 'accept')
                         command = command[command.index('--') + 1:]
-                    self.assertEqual(command[1:4], ['noki5210', '-bios', '540e'])
+                    self.assertEqual(command[1:4], ['nsm5sdsp', '-bios', '540e'])
                     self.assertEqual(command[command.index('-seconds_to_run') + 1], str(seconds))
                     self.assertEqual(execute.call_args_list[0].kwargs['cwd'], run)
                     self.assertTrue(execute.call_args_list[0].kwargs['check'])
@@ -327,16 +327,16 @@ class RunnerTests(unittest.TestCase):
                                          else ['--octets', '1', '--outcome',
                                                'rp_silence' if silent else 'rp_error' if rejected else 'rp_ack']) +
                                          [str(run / 'error.log')])
-                    config = run / 'cfg/noki5210.cfg'
+                    config = run / 'cfg/nsm5sdsp.cfg'
                     if name == 'toolkit-interactive':
                         source = Path(runner.__file__).resolve().parents[1] / \
-                            'fixtures/sim_toolkit_5210_interactive/noki5210.cfg'
+                            'fixtures/sim_toolkit_5210_interactive/nsm5sdsp.cfg'
                         self.assertEqual(config.read_bytes(), source.read_bytes())
-                        self.assertFalse((run / 'nvram/noki5210_3').exists())
+                        self.assertFalse((run / 'nvram/nsm5sdsp_3').exists())
                     else:
-                        self.assertEqual((run / 'nvram/noki5210_3/sim_card').read_bytes(),
+                        self.assertEqual((run / 'nvram/nsm5sdsp_3/sim_card').read_bytes(),
                                          expected_card)
-                        self.assertFalse((run / 'nvram/noki5210').exists())
+                        self.assertFalse((run / 'nvram/nsm5sdsp').exists())
                         if masks is None:
                             self.assertFalse(config.exists())
                         else:

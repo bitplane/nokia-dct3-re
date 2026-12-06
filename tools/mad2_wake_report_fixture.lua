@@ -1,6 +1,6 @@
 -- Dedicated MMIO conformance fixture; not firmware boot or idle acceptance.
 local machine=manager.machine
-local reports={noki3310=true,noki3330=true,noki3210=false}
+local reports={nhm5sdsp=true,nhm6sdsp=true,noki3210=false}
 local expected=reports[machine.system.name]
 assert(expected~=nil,'wake-report fixture requires an explicit product profile')
 local memory=machine.devices[':maincpu'].spaces.program

@@ -15,7 +15,7 @@ from tools.noki5210_pin_registration_check import (
 
 def verify(run, *, incoming=False):
     text = (run / 'error.log').read_text(errors='replace')
-    card = (run / 'nvram/noki5210_3/sim_card').read_bytes()
+    card = (run / 'nvram/nsm5sdsp_3/sim_card').read_bytes()
     verify_coherent_late(text, card)
     verify_pin_idle_state(text, call=True)
     digits = (() if incoming else tuple('5210_pin_physical: key=Keypad ' + digit

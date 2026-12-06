@@ -28,7 +28,7 @@ local v501 = bios == "501"
 local is_3410 = machine.system.name == "noki3410"
 local is_2100 = machine.system.name == "noki2100"
 local is_3610 = machine.system.name == "noki3610"
-local is_5210 = machine.system.name == "noki5210"
+local is_5210 = machine.system.name == "nsm5sdsp"
 local is_6210 = machine.system.name == "noki6210"
 local is_7110 = machine.system.name == "noki7110"
 local is_5110 = machine.system.name == "noki5110" or machine.system.parent == "noki5110"
@@ -205,7 +205,7 @@ local function field_by_name(tag, name)
 end
 
 local is_five_row_product = machine.system.name == "noki2100" or
-		machine.system.name == "noki3310" or machine.system.name == "noki3330" or is_3410
+		machine.system.name == "nhm5sdsp" or machine.system.name == "nhm6sdsp" or is_3410
 local key_fields
 if is_5110 or is_5110i or is_nsk1 then
 	key_fields = {

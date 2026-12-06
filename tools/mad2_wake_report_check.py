@@ -7,7 +7,7 @@ import re
 PATTERN = re.compile(
     r"mad2_wake_report_fixture: phase=(\w+) machine=(\w+) configured=([01]) "
     r"irq=([0-9a-f]{2}) ctrl=([0-9a-f]{2}) t=([0-9.]+) mmio_conformance=1")
-PRODUCTS = {"noki3310": 1, "noki3330": 1, "noki3210": 0}
+PRODUCTS = {"nhm5sdsp": 1, "nhm6sdsp": 1, "noki3210": 0}
 
 
 def check(text, product):
