@@ -146,7 +146,8 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
 
 # Promoted normal machines: each boots its lab composition with the lab
 # gate's provisioned flash as the default (make_rom6_lab_defaults.py).
-OUT_OF_BOX = {'nsm3d': 'noki8250', 'nhm9': 'noki3350', 'nmp5': 'noki5510', 'nsb7': 'noki8290', 'nsm4': 'noki8855'}
+OUT_OF_BOX = {'nsm3d': 'noki8250', 'nhm9': 'noki3350', 'nmp5': 'noki5510', 'nsb7': 'noki8290', 'nsm4': 'noki8855',
+              'nsm2': 'noki8850', 'nsb6': 'noki8890', 'nhm3': 'noki6250'}
 
 
 def prepare(base, key, provision=True, mame=None):

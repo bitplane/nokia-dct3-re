@@ -1,5 +1,15 @@
 # Nokia 6250 v5.03 bring-up
 
+## Normal machine (2026-12-06)
+
+`noki6250` is the `nhm3ap5` laboratory composition, on the acquired 8210 ROM6
+DSP with synthetic low records. Its default flash is the image the `nhm3ap5`
+gate provisions (`make rom6-lab-defaults`, pinned in
+`tools/make_rom6_lab_defaults.py`), and the lab cell starts at the 33 dBm
+ceiling those gates use. With no saved NVRAM it registers and carries the lab
+TCH/F call (`verify-rom6-out-of-box`). The former simulated-DSP composition is
+`nhm3sdsp`; the research gates below run `nhm3hle`, which is unchanged.
+
 ## Current boundary
 
 The acquired v5.03 PPM C and product-local PMM reach a correctly dimensioned

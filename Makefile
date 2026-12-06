@@ -83,7 +83,8 @@ MAME_PATCHES := patches/mame-nokia-dct3-driver-name.patch \
 	patches/mame-nse1-no-cell.patch \
 	patches/mame-rom4-sibling-mcu.patch \
 	patches/mame-rom4-sibling-normals.patch \
-	patches/mame-rom6-lab-normals.patch
+	patches/mame-rom6-lab-normals.patch \
+	patches/mame-rom6-lab-normals-2.patch
 LIB_COMPONENTS := lib/util/gsmfr.cpp lib/util/gsmfr.h
 CPU_COMPONENTS := cpu/tms320c54x/tms320c54x.cpp \
 	cpu/tms320c54x/tms320c54x.h cpu/tms320c54x/tms320c54x_decode.h cpu/tms320c54x/tms320c54x_gates.h \
@@ -1980,11 +1981,11 @@ verify-rom4-out-of-box: build rom4-lab-defaults
 rom6-lab-defaults: build-mame
 	$(PYTHON) tools/make_rom6_lab_defaults.py --mame-roms $(MAME_DIR)/roms
 
-# The ordinary 8250, 3350 and 5510 out of the box: no provisioned NVRAM or
-# configuration; each registers and carries its lab traffic call. The 8290 and
-# 8855 register (their calls wait on RX calibration).
+# The ordinary 8250, 3350, 5510, 8850, 8890 and 6250 out of the box: no
+# provisioned NVRAM or configuration; each registers and carries its lab traffic
+# call. The 8290 and 8855 register (their calls wait on RX calibration).
 verify-rom6-out-of-box: build rom6-lab-defaults
-	@set -e; for model in nsm3d nhm9 nmp5; do \
+	@set -e; for model in nsm3d nhm9 nmp5 nsm2 nsb6 nhm3; do \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --scenario registration --out-of-box --mame $(MAME_DIR)/mame; \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --out-of-box --mame $(MAME_DIR)/mame; \
 	done

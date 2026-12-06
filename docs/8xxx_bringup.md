@@ -10,6 +10,14 @@ ceiling those gates use. With no saved NVRAM it registers and carries the lab TC
 (`verify-rom6-out-of-box`). The former composition is `nsm3dmcu`; references to `noki8250` below
 this section describe that composition.
 
+The same promotion applies to the 8850 and 8890 (2026-12-06): `noki8850` is
+the `nsm2ap5` composition and `noki8890` the `nsb6ap5` composition, each with
+that gate's provisioned flash as default and the 33 dBm cell ceiling. With no
+saved NVRAM each registers and carries the lab TCH/F call
+(`verify-rom6-out-of-box`). Their former simulated-DSP compositions are
+`nsm2sdsp` and `nsb6sdsp`; their software and SIP suites already ran on
+`nsm2hle` and `nsb6hle`, which are unchanged.
+
 ## Current boundary
 
 The stock 8250 v5.02 PPM K, 8850 v5.31 PPM C and 8890 v12.20 PPM C

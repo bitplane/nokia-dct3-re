@@ -25,6 +25,9 @@ DEFAULTS = {
     'noki5510': ('nmp5', 'nmp5_lab_flash.bin', 0x400000, 'b97c0e58f633f831b083bdb443a55eb811b48987'),
     'noki8290': ('nsb7', 'nsb7_lab_flash.bin', 0x200000, '6d57fc216e6189193343241b3de0c7aa3319db89'),
     'noki8855': ('nsm4', 'nsm4_lab_flash.bin', 0x400000, '1994c89944bf534b423b06880c3c48ec02fe42e8'),
+    'noki8850': ('nsm2', 'nsm2_lab_flash.bin', 0x200000, '95a566352d1901c6f6df31a72d73b96b9cde6aff'),
+    'noki8890': ('nsb6', 'nsb6_lab_flash.bin', 0x200000, 'fbf609d6498de4f6b87d8be58e817c8edbb4da7d'),
+    'noki6250': ('nhm3', 'nhm3_lab_flash.bin', 0x400000, 'abbb9b893c7e0973d57589818856b729f18c2a1e'),
 }
 # A new normal machine whose research clones keep their inputs elsewhere:
 # re-parented under it, they now search its directory.
