@@ -1902,6 +1902,48 @@ static INPUT_PORTS_START( dct3_lab_bts )
 	PORT_CONFSETTING(0x4000, DEF_STR( On ))
 INPUT_PORTS_END
 
+// The promoted machines start with the calls their lab gates configure:
+// incoming calls after a page and outgoing calls, each on TCH/F with SACCH
+// system information and the lab's 1 kHz speech tone, and clearing of
+// rejected calls (as the 6210's two-way SIP soak runs it).
+static INPUT_PORTS_START( dct3_lab_call_defaults )
+	PORT_MODIFY("LAB_BTS")
+	PORT_CONFNAME(0x04, 0x04, "Laboratory BTS incoming call after paging")
+	PORT_CONFSETTING(0x00, DEF_STR( Off ))
+	PORT_CONFSETTING(0x04, DEF_STR( On ))
+	PORT_CONFNAME(0x08, 0x08, "Laboratory BTS traffic assignment")
+	PORT_CONFSETTING(0x00, DEF_STR( Off ))
+	PORT_CONFSETTING(0x08, DEF_STR( On ))
+	PORT_CONFNAME(0x10, 0x10, "Laboratory BTS acknowledge CC I-frames without assignment")
+	PORT_CONFSETTING(0x00, DEF_STR( Off ))
+	PORT_CONFSETTING(0x10, DEF_STR( On ))
+	PORT_CONFNAME(0x20, 0x20, "Laboratory BTS clear rejected call")
+	PORT_CONFSETTING(0x00, DEF_STR( Off ))
+	PORT_CONFSETTING(0x20, DEF_STR( On ))
+	PORT_CONFNAME(0x40, 0x40, "Laboratory BTS SACCH/4 system information")
+	PORT_CONFSETTING(0x00, DEF_STR( Off ))
+	PORT_CONFSETTING(0x40, DEF_STR( On ))
+	PORT_CONFNAME(0x100, 0x100, "Laboratory BTS accept outgoing call service")
+	PORT_CONFSETTING(0x00, DEF_STR( Off ))
+	PORT_CONFSETTING(0x100, DEF_STR( On ))
+	PORT_CONFNAME(0x200, 0x200, "Laboratory BTS proceed with outgoing call")
+	PORT_CONFSETTING(0x00, DEF_STR( Off ))
+	PORT_CONFSETTING(0x200, DEF_STR( On ))
+	PORT_CONFNAME(0x800, 0x800, "Laboratory BTS traffic-channel speech (1 kHz tone)")
+	PORT_CONFSETTING(0x000, DEF_STR( Off ))
+	PORT_CONFSETTING(0x800, DEF_STR( On ))
+INPUT_PORTS_END
+
+// The ROM6 lab gates also hold the handset to the 33 dBm ceiling; the ROM4
+// gates leave it at 39 dBm.
+static INPUT_PORTS_START( dct3_lab_cell_defaults )
+	PORT_INCLUDE(dct3_lab_call_defaults)
+	PORT_MODIFY("LAB_BTS")
+	PORT_CONFNAME(0x02, 0x02, "Laboratory GSM900 initial MS power ceiling")
+	PORT_CONFSETTING(0x00, "39 dBm (power-control level 0)")
+	PORT_CONFSETTING(0x02, "33 dBm (power-control level 5)")
+INPUT_PORTS_END
+
 static INPUT_PORTS_START( npe3_raw_bts )
 	PORT_INCLUDE(noki6210)
 	PORT_INCLUDE(dct3_lab_bts)
@@ -2127,6 +2169,11 @@ static INPUT_PORTS_START( nse1_raw_bts )
 	PORT_INCLUDE(dct3_lab_bts)
 INPUT_PORTS_END
 
+static INPUT_PORTS_START( nse1_lab )
+	PORT_INCLUDE(nse1_raw_bts)
+	PORT_INCLUDE(dct3_lab_call_defaults)
+INPUT_PORTS_END
+
 static INPUT_PORTS_START( nse2_raw_bts )
 	PORT_INCLUDE(nse2r4v)
 	PORT_INCLUDE(dct3_lab_bts)
@@ -2174,34 +2221,40 @@ INPUT_PORTS_END
 
 static INPUT_PORTS_START( nsk3_lab )
 	PORT_INCLUDE(nsk3_raw_bts)
+	PORT_INCLUDE(dct3_lab_call_defaults)
 	PORT_INCLUDE(dct3_lab_sim_inserted)
 	PORT_INCLUDE(dct3_lab_adc2_nominal)
 INPUT_PORTS_END
 
 static INPUT_PORTS_START( nsb3_lab )
 	PORT_INCLUDE(nsb3_raw_bts)
+	PORT_INCLUDE(dct3_lab_call_defaults)
 	PORT_INCLUDE(dct3_lab_sim_inserted)
 	PORT_INCLUDE(dct3_lab_adc2_nominal)
 INPUT_PORTS_END
 
 static INPUT_PORTS_START( nsb1_lab )
 	PORT_INCLUDE(nsb1_raw_bts)
+	PORT_INCLUDE(dct3_lab_call_defaults)
 	PORT_INCLUDE(dct3_lab_sim_inserted)
 INPUT_PORTS_END
 
 static INPUT_PORTS_START( nse2_lab )
 	PORT_INCLUDE(nse2_raw_bts)
+	PORT_INCLUDE(dct3_lab_call_defaults)
 	PORT_INCLUDE(dct3_lab_sim_inserted)
 INPUT_PORTS_END
 
 static INPUT_PORTS_START( nsk1_lab )
 	PORT_INCLUDE(nsk1_raw_bts)
+	PORT_INCLUDE(dct3_lab_call_defaults)
 	PORT_INCLUDE(dct3_lab_sim_inserted)
 	PORT_INCLUDE(dct3_lab_adc2_nominal)
 INPUT_PORTS_END
 
 static INPUT_PORTS_START( nsm1_lab )
 	PORT_INCLUDE(nsm1_raw_bts)
+	PORT_INCLUDE(dct3_lab_call_defaults)
 	PORT_INCLUDE(dct3_lab_adc2_nominal)
 INPUT_PORTS_END
 
@@ -2338,41 +2391,6 @@ INPUT_PORTS_END
 static INPUT_PORTS_START( nhm9_raw_bts )
 	PORT_INCLUDE(noki3350)
 	PORT_INCLUDE(dct3_lab_bts)
-INPUT_PORTS_END
-
-// The promoted ROM6 machines start with the cell their lab gates configure:
-// the 33 dBm ceiling, incoming calls after a page and outgoing calls, each on
-// TCH/F with SACCH system information and the lab's 1 kHz speech tone, and
-// clearing of rejected calls (as the 6210's two-way SIP soak runs it).
-static INPUT_PORTS_START( dct3_lab_cell_defaults )
-	PORT_MODIFY("LAB_BTS")
-	PORT_CONFNAME(0x02, 0x02, "Laboratory GSM900 initial MS power ceiling")
-	PORT_CONFSETTING(0x00, "39 dBm (power-control level 0)")
-	PORT_CONFSETTING(0x02, "33 dBm (power-control level 5)")
-	PORT_CONFNAME(0x04, 0x04, "Laboratory BTS incoming call after paging")
-	PORT_CONFSETTING(0x00, DEF_STR( Off ))
-	PORT_CONFSETTING(0x04, DEF_STR( On ))
-	PORT_CONFNAME(0x08, 0x08, "Laboratory BTS traffic assignment")
-	PORT_CONFSETTING(0x00, DEF_STR( Off ))
-	PORT_CONFSETTING(0x08, DEF_STR( On ))
-	PORT_CONFNAME(0x10, 0x10, "Laboratory BTS acknowledge CC I-frames without assignment")
-	PORT_CONFSETTING(0x00, DEF_STR( Off ))
-	PORT_CONFSETTING(0x10, DEF_STR( On ))
-	PORT_CONFNAME(0x20, 0x20, "Laboratory BTS clear rejected call")
-	PORT_CONFSETTING(0x00, DEF_STR( Off ))
-	PORT_CONFSETTING(0x20, DEF_STR( On ))
-	PORT_CONFNAME(0x40, 0x40, "Laboratory BTS SACCH/4 system information")
-	PORT_CONFSETTING(0x00, DEF_STR( Off ))
-	PORT_CONFSETTING(0x40, DEF_STR( On ))
-	PORT_CONFNAME(0x100, 0x100, "Laboratory BTS accept outgoing call service")
-	PORT_CONFSETTING(0x00, DEF_STR( Off ))
-	PORT_CONFSETTING(0x100, DEF_STR( On ))
-	PORT_CONFNAME(0x200, 0x200, "Laboratory BTS proceed with outgoing call")
-	PORT_CONFSETTING(0x00, DEF_STR( Off ))
-	PORT_CONFSETTING(0x200, DEF_STR( On ))
-	PORT_CONFNAME(0x800, 0x800, "Laboratory BTS traffic-channel speech (1 kHz tone)")
-	PORT_CONFSETTING(0x000, DEF_STR( Off ))
-	PORT_CONFSETTING(0x800, DEF_STR( On ))
 INPUT_PORTS_END
 
 static INPUT_PORTS_START( nsm3d_lab )
@@ -4130,7 +4148,7 @@ using namespace nokia_dct3;
 SYST( 1999, noki3210, 0,      0,      noki3210, noki3210, nokia_dct3_state, empty_init, "Nokia", "Nokia 3210", 0 )
 SYST( 2003, noki2100, 0,      0,      noki2100, noki2100, nokia_dct3_state, empty_init, "Nokia", "Nokia 2100 (NAM-2 candidate)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2026, nam2c3, noki2100, 0, nam2c3, noki2100, nokia_dct3_state, empty_init, "Research", "NAM-2 Intel C3 flash configuration (fitted part unproved)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
-SYST( 1998, noki5110, 0,      0,      nse1ap5, nse1_raw_bts, dct3_rf_adc_fixture_state, empty_init, "Nokia", "Nokia 5110 (NSE-1, ROM4 DSP, laboratory cell)", MACHINE_NOT_WORKING )
+SYST( 1998, noki5110, 0,      0,      nse1ap5, nse1_lab, dct3_rf_adc_fixture_state, empty_init, "Nokia", "Nokia 5110 (NSE-1, ROM4 DSP, laboratory cell)", MACHINE_NOT_WORKING )
 SYST( 1998, nse1nc, noki5110, 0, noki5110, noki5110, nokia_dct3_state, empty_init, "Research", "NSE-1 ROM4 without a cell or laboratory records", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )
 SYST( 2001, noki5110i, 0, 0, nse2ap5, nse2_lab, dct3_rf_adc_fixture_state, empty_init, "Nokia", "Nokia 5110i (NSE-2 v5.53 on NSE-1 ROM4 DSP, laboratory cell)", MACHINE_NOT_WORKING )
 SYST( 2001, nse2mcu, noki5110i, 0, noki5110i, noki5110, nokia_dct3_state, empty_init, "Research", "Nokia 5110i (NSE-2 v5.53 research)", MACHINE_NO_SOUND | MACHINE_NOT_WORKING )

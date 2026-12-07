@@ -1956,8 +1956,9 @@ verify-5110-late-input: build
 verify-5110-lab-registration: build
 	$(PYTHON) tools/run_rom4_lab_registration.py nse1ap5
 
-# The ordinary noki5110 out of the box: no provisioned NVRAM; it registers on
-# its laboratory cell and carries the traffic-channel call like nse1ap5.
+# The ordinary noki5110 out of the box: no provisioned NVRAM or configuration;
+# it registers on its laboratory cell and carries the traffic-channel call like
+# nse1ap5 on its default call options (dct3_lab_call_defaults).
 verify-5110-out-of-box: build
 	$(PYTHON) tools/run_rom4_lab_registration.py noki5110
 	$(PYTHON) tools/run_rom4_lab_registration.py noki5110 --traffic-channel
@@ -1969,8 +1970,8 @@ rom4-lab-defaults: build-mame
 	$(PYTHON) tools/make_rom4_lab_defaults.py --mame-roms $(MAME_DIR)/roms
 
 # The ordinary 6130, 6190, 5190, 5110i and 5130 out of the box: no
-# provisioned NVRAM; each registers with no configuration and carries its lab
-# traffic call once the run adds the lab call options (a LAB_BTS cfg). The 6150
+# provisioned NVRAM or configuration; each registers and carries its lab
+# traffic call on its default call options (dct3_lab_call_defaults). The 6150
 # registers on its untuned cell (calls are a boundary).
 verify-rom4-out-of-box: build rom4-lab-defaults
 	@set -e; for machine in noki6130 noki6190 noki5190 noki5110i noki5130; do \

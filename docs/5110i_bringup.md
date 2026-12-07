@@ -6,7 +6,10 @@
 ROM4 DSP mask. Its default EEPROM is the one the `nse2ap5` gate provisions
 (`make rom4-lab-defaults`, pinned in `tools/make_rom4_lab_defaults.py`). The
 lab card is inserted by default.
-With no saved NVRAM it registers and carries the lab TCH/F call
+The lab cell's call options default on as its gates set them (incoming and
+outgoing TCH/F calls with speech; `dct3_lab_call_defaults`), so no
+configuration is needed either.
+With no saved NVRAM or configuration it registers and carries the lab TCH/F call
 (`verify-rom4-out-of-box`). The former own-MCU composition is `nse2mcu`;
 references to `noki5110i` below this section describe that composition.
 

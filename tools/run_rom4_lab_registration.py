@@ -93,9 +93,31 @@ def lab_name(machine):
 ROUNDTRIP_REPLAY_MS = 200
 
 
+# The promoted normals' own LAB_BTS defaults (dct3_lab_call_defaults): the
+# traffic-channel call below, plus outgoing service acceptance and proceeding.
+NORMAL_BTS_DEFAULTS = (4, 8, 16, 32, 64, 256, 512, 2048)
+
+
+def bts_ports(machine, bits):
+    """Port entries selecting exactly these lab options on this machine.
+
+    MAME applies an entry only when its defvalue matches the field's default,
+    so a normal's entries carry its defaults and clear the ones not wanted."""
+    defaults = NORMAL_BTS_DEFAULTS if machine in OUT_OF_BOX or machine == 'noki5110' else ()
+    return ''.join(f'<port tag=":LAB_BTS" type="CONFIG" mask="{bit}" defvalue="{bit if bit in defaults else 0}" '
+                   f'value="{bit if bit in bits else 0}" />' for bit in sorted(set(bits) | set(defaults)))
+
+
+def normal_default_call(machine, bits):
+    """Whether a normal machine's own defaults already make this call."""
+    return (machine in OUT_OF_BOX or machine == 'noki5110') and set(bits) | {256, 512} == set(NORMAL_BTS_DEFAULTS)
+
+
 def write_bts_config(run, machine, bits):
-    ports = ''.join(f'<port tag=":LAB_BTS" type="CONFIG" mask="{bit}" defvalue="0" value="{bit}" />' for bit in bits)
     (run / 'cfg').mkdir()
+    if normal_default_call(machine, bits) or (not bits and (machine in OUT_OF_BOX or machine == 'noki5110')):
+        return  # registration and the traffic call need no configuration on a normal
+    ports = bts_ports(machine, bits)
     (run / 'cfg' / f'{machine}.cfg').write_text(
         f'<?xml version="1.0"?>\n<mameconfig version="10"><system name="{machine}"><input>{ports}'
         '</input></system></mameconfig>\n')
@@ -278,13 +300,19 @@ def add_lab_call(run, machine, traffic):
     """Add the lab call options beside the prepared configuration's own inputs."""
     (run / 'snap').mkdir(exist_ok=True)
     config = run / 'cfg' / f'{machine}.cfg'
-    ports = ''.join(f'<port tag=":LAB_BTS" type="CONFIG" mask="{bit}" defvalue="0" value="{bit}" />'
-                    for bit in (TRAFFIC_BTS_BITS if traffic else CALL_BTS_BITS))
+    bits = TRAFFIC_BTS_BITS if traffic else CALL_BTS_BITS
+    os.environ.update(sibling_call_inputs(machine) if lab_name(machine) in PHONE_CODE_ANSWER_END else CALL_INPUTS)
+    if machine in OUT_OF_BOX and normal_default_call(machine, bits):
+        return  # the normal's own defaults
+    ports = bts_ports(machine, bits)
+    if not config.exists():  # a normal registered from its defaults alone
+        config.write_text(f'<?xml version="1.0"?>\n<mameconfig version="10"><system name="{machine}"><input>'
+                          f'{ports}</input></system></mameconfig>\n')
+        return
     text = config.read_text()
     if '</input>' not in text:
         raise ValueError(f'{config} has no input section')
     config.write_text(text.replace('</input>', ports + '</input>', 1))
-    os.environ.update(sibling_call_inputs(machine) if lab_name(machine) in PHONE_CODE_ANSWER_END else CALL_INPUTS)
 
 
 def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None, http_port=None, outgoing=False,

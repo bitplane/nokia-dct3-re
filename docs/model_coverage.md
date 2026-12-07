@@ -243,10 +243,13 @@ each one unblocks.
    ordering error (a foreground `POPM ST1` clearing INTM inside the ISR) let
    the 8210's per-sample earpiece filter overwrite its gains; ea42dc10 only
    moved the timing ([8210_bringup.md](8210_bringup.md#earpiece-filter-and-interrupt-entry-2026-12-07)).
-9. **ROM4 normals' call defaults.** The promoted ROM4 normals register with no
-   configuration, but their calls still add the lab call options through a
-   LAB_BTS cfg; the ROM6 normals default to the gates' cell
-   (`dct3_lab_cell_defaults`) and call with none.
+9. **ROM4 normals' call defaults.** Done 2026-12-07: the 5110, 5110i, 6130,
+   6190, 5190, 5130 and 6150 start with the lab call options their gates set
+   (`dct3_lab_call_defaults`: incoming and outgoing TCH/F calls with speech;
+   the ROM4 gates keep the 39 dBm ceiling, which `dct3_lab_cell_defaults` adds
+   to 33 dBm for ROM6), so their out-of-box calls need no configuration.
+   Other scenarios on a normal write entries carrying its defaults, since MAME
+   ignores a cfg port whose defvalue differs.
 10. **Pre-existing HLE gate failures** (found 2026-12-06, identical before the
    rename to `*sdsp`): `verify-5210-radio-a5-1-incoming-call` (missing Cipher
    Mode Complete checkpoint) and `verify-3310-radio-sms-inbox` (cold read

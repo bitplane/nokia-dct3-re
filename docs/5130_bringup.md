@@ -6,7 +6,7 @@
 ROM4 DSP mask. Its default EEPROM is the one the `nsk1ap5` gate provisions
 (`make rom4-lab-defaults`, pinned in `tools/make_rom4_lab_defaults.py`), and
 ADC2 takes the nominal 554, with the lab card inserted. It registers and carries the lab TCH/F call
-with no saved NVRAM (`verify-rom4-out-of-box`). `nsk1r4t` and `nsk1ap5` are now its clones.
+with no saved NVRAM or configuration; its call options default on (`dct3_lab_call_defaults`; `verify-rom4-out-of-box`). `nsk1r4t` and `nsk1ap5` are now its clones.
 
 ## Current boundary
 
