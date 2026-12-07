@@ -1985,16 +1985,16 @@ verify-rom4-out-of-box: build rom4-lab-defaults
 rom6-lab-defaults: build-mame
 	$(PYTHON) tools/make_rom6_lab_defaults.py --mame-roms $(MAME_DIR)/roms
 
-# The ordinary 8250, 3350, 5510, 8850, 8890, 6250, 3310, 3330, 5210 and 6210
-# out of the box: no provisioned NVRAM or configuration (dct3_lab_cell_defaults is the
-# gates' cell); each registers and carries its lab traffic call. The 8290 and 8855 register (their calls wait on RX calibration), as does
-# the 8210, whose lab call has lost earpiece tone blocks since ea42dc10.
+# The ordinary 8250, 3350, 5510, 8850, 8890, 6250, 8210, 3310, 3330, 5210 and
+# 6210 out of the box: no provisioned NVRAM or configuration (dct3_lab_cell_defaults
+# is the gates' cell); each registers and carries its lab traffic call. The 8290
+# and 8855 register; their calls wait on RX calibration.
 verify-rom6-out-of-box: build rom6-lab-defaults
-	@set -e; for model in nsm3d nhm9 nmp5 nsm2 nsb6 nhm3 nhm5 nhm6 nsm5 npe3; do \
+	@set -e; for model in nsm3d nhm9 nmp5 nsm2 nsb6 nhm3 nsm3 nhm5 nhm6 nsm5 npe3; do \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --scenario registration --out-of-box --mame $(MAME_DIR)/mame; \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --out-of-box --mame $(MAME_DIR)/mame; \
 	done
-	@set -e; for model in nsb7 nsm4 nsm3; do \
+	@set -e; for model in nsb7 nsm4; do \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --scenario registration --out-of-box --mame $(MAME_DIR)/mame; \
 	done
 

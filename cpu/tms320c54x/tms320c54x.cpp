@@ -236,6 +236,7 @@ void tms320c54x_device::device_start()
 	save_item(NAME(m_pipeline_io_wait_remaining));
 	save_item(NAME(m_pipeline_io_ready_required));
 	save_item(STRUCT_MEMBER(m_slot, intm_protected));
+	save_item(STRUCT_MEMBER(m_slot, before_intr));
 	save_item(STRUCT_MEMBER(m_slot, direct_status));
 	save_item(STRUCT_MEMBER(m_slot, alu_mode));
 	save_item(STRUCT_MEMBER(m_slot, t));
@@ -906,7 +907,13 @@ void tms320c54x_device::register_write(u16 address, u16 value)
 		// SPRU131G table 4-2 forbids setting INTM through memory writes.
 		// Zero-write clearing retains the legacy model; that passage does
 		// not independently establish its semantics.
-		m_st1 = (value & ~(ST1_INTM | ST1_RESERVED)) | (m_st1 & value & ST1_INTM);
+		// An instruction decoded before an accepted maskable interrupt executes
+		// ahead of INTR, whose INTM setting therefore stands: a foreground
+		// POPM ST1 retiring during entry must not open the ISR to nesting.
+		bool intr_set_intm = false;
+		for (unsigned stage = 2; stage < 6; ++stage)
+			intr_set_intm |= m_slot[stage].valid && m_slot[stage].before_intr;
+		m_st1 = (value & ~(ST1_INTM | ST1_RESERVED)) | (m_st1 & (value | (intr_set_intm ? ST1_INTM : 0)) & ST1_INTM);
 		update_xf();
 	}
 	else if (address == 0x08)
@@ -1382,6 +1389,7 @@ void tms320c54x_device::reset_pipeline()
 	m_pipeline_io_wait_remaining = 0;
 	m_pipeline_io_ready_required = false;
 	for (auto &slot : m_slot) slot.intm_protected = false;
+	for (auto &slot : m_slot) slot.before_intr = false;
 	for (auto &slot : m_slot) slot.direct_status = 0;
 	for (auto &slot : m_slot) slot.alu_mode = 0;
 	for (auto &slot : m_slot) slot.t = 0;
@@ -1770,6 +1778,7 @@ void tms320c54x_device::pipeline_step()
 	m_slot[0].peripheral_wait_paid = false;
 	m_slot[0].io_wait_paid = false;
 	m_slot[0].intm_protected = false;
+	m_slot[0].before_intr = false;
 	if (m_pipeline_flush_front) m_slot[2].valid = false;
 	if (m_pipeline_decode_flush)
 	{
@@ -4662,6 +4671,7 @@ bool tms320c54x_device::pipeline_execute()
 	if (m_pipeline_vector_pending && u16(address) == m_interrupt_vector_pc)
 		m_pipeline_vector_pending = false;
 	m_slot[5].intm_protected = false;
+	m_slot[5].before_intr = false;
 	update_xf();
 	return true;
 }
@@ -4961,6 +4971,11 @@ void tms320c54x_device::pipeline_accept_interrupt()
 	{
 		m_pipeline_return_pc = u16(m_slot[1].valid ? m_slot[1].address :
 			m_slot[0].valid ? m_slot[0].address : m_pipeline_fetch_address);
+		// INTR follows the decoded instructions it retains (SPRU131G 7.2), so
+		// their later ST1 writes cannot undo its INTM (see register_write).
+		if (m_interrupt_ack_source != INPUT_LINE_NMI)
+			for (unsigned stage = 2; stage < 6; ++stage)
+				m_slot[stage].before_intr = m_slot[stage].valid;
 		// Undecoded prefetch predictions are discarded at INTR acceptance.
 		// Decode already owns the architectural loop count at the return PC.
 		if (m_pipeline_block_active && m_pipeline_block_fetch_enabled)
@@ -5536,7 +5551,7 @@ bool tms320c54x_device::acs_quiet(unsigned words, unsigned fetched) const
 		return false;
 	for (stage_slot const &slot : m_slot)
 		if (!slot.block_body || slot.block_end || slot.block_first_final || slot.annulled || slot.early_write_deferred ||
-			slot.peripheral_wait_paid || slot.io_wait_paid || slot.intm_protected || slot.cmpt)
+			slot.peripheral_wait_paid || slot.io_wait_paid || slot.intm_protected || slot.before_intr || slot.cmpt)
 			return false;
 	return true;
 }

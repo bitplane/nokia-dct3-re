@@ -58,7 +58,7 @@ reached but the complete product boot acceptance gate does not currently pass.
 | Nokia 6110 NSE-3 v4.06 PPM B (ROM3 candidate) | No | No | No | No | No | No | No | ROM3/ROM4 verifier families are independently mapped. Matching internal ROM, storage and final DSP publication remain missing; no executable promotion. [Contract](6110_bringup.md). |
 | Nokia 6110 NSE-3 v5.48 PPM B (ROM3) | No | No | No | No | No | No | No | ROM3/ROM4 verifier families are independently mapped. Matching internal ROM, storage and final DSP publication remain missing; no executable promotion. [Contract](6110_bringup.md). |
 | Nokia 6110 NSE-3 v05.48 PPM B (ROM4) | No | No | No | No | No | No | No | ROM3/ROM4 verifier families are independently mapped. Matching internal ROM, storage and final DSP publication remain missing; no executable promotion. [Contract](6110_bringup.md). |
-| Nokia 8210 NSM-3 v5.31 PPM C (ROM6) | Yes (lab, 8210 ROM6) | Yes | Yes | Yes | Yes (HLE) | Yes (HLE) | No | Since 2026-12-06 the ordinary `noki8210` is the `nsm3ap5` lab composition with that gate's provisioned flash as its default: it registers out of the box (`verify-rom6-out-of-box`); the former simulated-DSP composition is `nsm3sdsp`. The lab call lost earpiece tone blocks after ea42dc10 (302 of 637; [8210_bringup.md](8210_bringup.md#normal-machine-2026-12-06)). Explicit HLE and acquired base-record comparison, not normal native support. Own GSM900/DCS, cold software services, SIP and physical media gates; factory data remain unproved. Separate nsm3ap5 completes native TCH/F calls in the lab cell on the same-model ROM6 with synthetic records, including SIP both ways and mid-call restoration (`verify-8210-lab-call`, `-state`, `-sip-call`, `-sip-outgoing-call`). [Contract](8210_bringup.md). |
+| Nokia 8210 NSM-3 v5.31 PPM C (ROM6) | Yes (lab, 8210 ROM6) | Yes | Yes | Yes | Yes (HLE) | Yes (HLE) | No | Since 2026-12-06 the ordinary `noki8210` is the `nsm3ap5` lab composition with that gate's provisioned flash as its default: it registers and carries the lab call out of the box (`verify-rom6-out-of-box`); the former simulated-DSP composition is `nsm3sdsp`. Its earpiece is clean since the 2026-12-07 interrupt-entry fix ([8210_bringup.md](8210_bringup.md#earpiece-filter-and-interrupt-entry-2026-12-07)). Explicit HLE and acquired base-record comparison, not normal native support. Own GSM900/DCS, cold software services, SIP and physical media gates; factory data remain unproved. Separate nsm3ap5 completes native TCH/F calls in the lab cell on the same-model ROM6 with synthetic records, including SIP both ways and mid-call restoration (`verify-8210-lab-call`, `-state`, `-sip-call`, `-sip-outgoing-call`). [Contract](8210_bringup.md). |
 | Nokia 6210 NPE-3 v5.56 PPM C | Yes (lab, 8210 ROM6) | Yes (research HLE; bounded native candidate) | Yes (laboratory HLE) | Yes (HLE signaling) | No | No | No | Since 2026-12-06 the ordinary `noki6210` is the `npe3ap5` lab composition (45.5 MHz reference clock, acquired 8210 ROM6, its own synthetic records as default flash): it registers and carries the lab TCH/F call out of the box (`verify-rom6-out-of-box`); the former simulated-DSP composition is `npe3sdsp`. npe3hle qualifies coherent signaling, storage/security and restoration. Separate npe3r6 proves own native uploads, Menu and SIM-contact cold readback before a reason-68 software reset near 32s; fitted mask, sustained native service and speech remain unproved. Normal machine stays fail-closed. [Contract](6210_bringup.md). |
 | Nokia 6210 NPE-3 v5.56 PPM C native ROM6 lab (`npe3ap5`) | Partial (45.5 MHz reference clock, synthetic records) | Physical Send/End/dialling | Yes (lab LU Accept; camping not stable) | Yes (lab, native) | Yes (lab, native: FR both ways, FACCH, SACCH, degraded frames, state round trips) | Partial (host MIC2 in and EAR out through the native codecs, neutral gain; live playback is not continuous below real-time speed) | No | Captured program pages 0 and 1 on the native C54x: incoming (early/late assignment) and dialled TCH/F calls with lab tones, host media and PJSUA SIP remotes both ways, End and network clearing (`verify-6210-lab-sip-call`, `verify-6210-lab-sip-outgoing-call`), native SMS both ways (`verify-6210-lab-sms`), and host audio through the board's MIC2/EAR routes (`verify-6210-lab-physical-duplex`). Higher program pages are not captured. [Contract](rom6_rf_interface.md#native-traffic-program-page-boundary). |
 | Nokia 7110 NSE-5 v5.01 PPM C | Partial | No | No | No | No | No | No | Own full backups, separate PMM and one-byte consistency fixture have distinct checksum/native serial-poll boundaries; no usable handset or fitted-mask acceptance. [Contract](7110_bringup.md). |
@@ -188,8 +188,7 @@ each one unblocks.
    compositions are `nsm3dmcu`, `nhm9mcu`, `nsb7mcu` and `nsm4mcu`; the 5510
    has the new `noki5510`. The 8850, 8890 and 6250 followed (2026-12-06;
    former compositions `nsm2sdsp`, `nsb6sdsp`, `nhm3sdsp`), each registering
-   and calling out of the box, and the 8210 (`nsm3sdsp`; registration only,
-   item 8), and the 3310, 3330 and 5210 (2026-12-06): their HLE acceptance
+   and calling out of the box, and the 8210 (`nsm3sdsp`), and the 3310, 3330 and 5210 (2026-12-06): their HLE acceptance
    gates, cfg fixtures and NVRAM namespaces moved to `nhm5sdsp`, `nhm6sdsp`
    and `nsm5sdsp`. The 6210 completes it (2026-12-06): `noki6210` is the
    `npe3ap5` composition at the 45.5 MHz reference clock with its own
@@ -240,10 +239,10 @@ each one unblocks.
 7. **Speed.** ROM6 calls run near or below real time (6210 lean path about
    1.0x, `rom6_rf_interface.md:1558`); 8850 SIP drops 69-117 outgoing frames
    (`8xxx_bringup.md:2101`).
-8. **8210 lab call regression.** Since ea42dc10 (2026-12-01) the 8210 lab
-   call decodes the earpiece tone in only 302 of 637 blocks (gate needs half);
-   reverting that commit's driver change restores 423 of 647. The 8850 at the
-   same capture target passes. `verify-8210-lab-call` fails on master.
+8. **8210 lab call regression.** Resolved 2026-12-07: a C54x interrupt-entry
+   ordering error (a foreground `POPM ST1` clearing INTM inside the ISR) let
+   the 8210's per-sample earpiece filter overwrite its gains; ea42dc10 only
+   moved the timing ([8210_bringup.md](8210_bringup.md#earpiece-filter-and-interrupt-entry-2026-12-07)).
 9. **ROM4 normals' call defaults.** The promoted ROM4 normals register with no
    configuration, but their calls still add the lab call options through a
    LAB_BTS cfg; the ROM6 normals default to the gates' cell

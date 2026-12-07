@@ -322,6 +322,7 @@
   "xc_interrupt": 8,
   "unsigned_imr_load": 64,
   "status_write_interrupt": 192,
+  "popm_status_interrupt": 12,
   "unsigned_peripheral_load": 1536,
   "t_peripheral_store": 144,
   "mvkd_peripheral_store": 108,

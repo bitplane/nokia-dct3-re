@@ -2700,6 +2700,21 @@ are checked through IDLE/replay. These are model timing/ownership contracts,
 not silicon measurements. The two legacy profiles and phase-specific IRQ hook
 are removed.
 
+`popm_status_interrupt` (twelve cases) sweeps a maskable request across a
+foreground `PSHM ST1; NOP; NOP; POPM ST1` and samples ST1 inside the ISR with
+`LDM ST1,B` before RETE. INTR follows the decoded instructions it retains
+(SPRU131G 7.2), so the ISR sees INTM set at every arrival: slots decoded
+before an accepted maskable INTR are tagged, and an ST1 write from one of them
+cannot clear INTM. Untagged MMR writes keep the existing clear-only policy.
+Before this, the POPM's Execute landed after entry's INTM setting at arrival
+clock 5 and the ISR ran with INTM clear; in the 8210 lab call that sent the
+ROM6 earpiece filter into its foreground 160-sample form
+([8210_bringup.md](8210_bringup.md#earpiece-filter-and-interrupt-entry-2026-12-07)).
+This is the pipeline order the manual gives, not a silicon timing measurement.
+The 5110 lab traffic trace (`check-c54x-state-trace`) hit the same race once
+at 25.91 s; its reference is re-banked with the fix (the previous one also
+predated ea42dc10).
+
 ### Sampled IFR acknowledgement
 
 `ifr_ack_pair` owns 32 A/B/pattern/scenario cases: pending-only acknowledgement,

@@ -464,6 +464,7 @@ private:
 		bool peripheral_wait_paid = {};
 		bool io_wait_paid = {};
 		bool intm_protected = {};
+		bool before_intr = {}; // decoded before an accepted maskable INTR
 		bool cmpt = {};
 	};
 	std::array<stage_slot, 6> m_slot = {};

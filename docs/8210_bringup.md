@@ -7,16 +7,34 @@ DSP with synthetic low records. Its default flash is the image the `nsm3ap5`
 gate provisions (`make rom6-lab-defaults`, pinned in
 `tools/make_rom6_lab_defaults.py`), and the lab cell starts as those gates configure it (33 dBm ceiling,
 incoming and outgoing TCH/F calls with speech; `dct3_lab_cell_defaults`). With no saved NVRAM or configuration it registers
-(`verify-rom6-out-of-box`). The former simulated-DSP composition is
+and carries the lab call (`verify-rom6-out-of-box`). The former simulated-DSP composition is
 `nsm3sdsp`, which keeps `verify-8210-bootstrap`; references to the normal
 machine below describe that composition.
 
-Regression found on promotion: the lab call (`verify-8210-lab-call`, on
-`nsm3ap5` too) now decodes the 1 kHz earpiece tone in only 302 of 637 blocks,
-under the gate's half. Reverting the driver half of ea42dc10 (CTSI prescaler
-phase and MFI capture from the compare edge, 2026-12-01) restores 423 of 647.
-The 8850 runs at the same TCH capture target (`0x1241`) and still passes
-(497 of 647), so the 8210's loss is not the capture position alone. Open.
+### Earpiece filter and interrupt entry (2026-12-07)
+
+The lab call's earpiece was never clean: the 1 kHz tone came out spectrally
+inverted to 3 kHz and clipped at 13 bits, and the gate's 750/1250 Hz meter
+passed it on a margin (446 blocks on its first run, 302 of 637 after
+ea42dc10 shifted the timing). The transmit ISR (`0x2703..0x27cc`) runs each
+sample through the two-section double-precision filter at `0xc576`, which
+multiplies by gain words `0x1268..0x126d` (initialised to `11e9 0800 0800
+0800 0800 0800` by `0xc71e..0xc735`). At 47.126 s one sample's call of
+`0xc6b2` through `0x069e` (from `0xc67f`, under the ISR's `CC 0x069c`) found
+ST1.INTM clear. `0xc6e3` reads INTM to choose one sample (inside an ISR) or
+a 160-sample frame (foreground), so it ran 160 iterations from the one-word
+output `0x1265` and wrote over the gains (`7fff e0bd b8f9 6127 c09a 29a5`).
+The filter saturated from then on.
+
+INTM was clear because the core let an older foreground `POPM ST1`
+(`0x8a07` at `0xbfa8`, restoring the frame code's pushed ST1) execute after
+interrupt entry had set INTM, and an MMR write may clear INTM. INTR is
+inserted behind the decoded instructions it retains, so their writes precede
+its INTM setting. The core now tags those slots at acceptance and an ST1 write
+from one keeps INTM set (section `popm_status_interrupt`, which master fails at
+arrival clock 5). With it the 8210 earpiece is a clean 1 kHz tone (mean
+amplitude 562 at 1 kHz against 40 at 3 kHz, no clipping) and the lab call
+passes again (496 of 637 blocks); the 8850 never hit the race in its call.
 
 ## Current boundary
 
