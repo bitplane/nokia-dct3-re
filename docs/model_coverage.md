@@ -273,6 +273,10 @@ each one unblocks.
    - After MM Information the NHM-5 sends nothing for about 4 s before the
      SETUP. The 5210 takes 15 ms. The cause is not established. The
      boundary gate now runs 20 s.
+   - Still failing, not caused by this work: `verify-3410-radio-a5-1-outgoing-degraded`
+     (uplink impairments produce no bad speech frame, twice) and
+     `verify-8850-pin-host-incoming-call` (signalling passes; the ringing
+     frame shows the caller, but the pinned crop includes the signal bars).
 
 ### Per product
 
