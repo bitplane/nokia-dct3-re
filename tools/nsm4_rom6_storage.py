@@ -12,9 +12,11 @@ independent replay. Three research fixtures then append one record each:
 - retry: the erased phone-code retry byte 0684 is cleared, as the 8290's
   09d8. Erased, the physical 12345 gives Code error; cleared, it is accepted.
 
-No identity, calibration, code or donor bytes are written. The code at 0110
-stays erased, so the firmware falls back to 12345. make_rom6_record_profile
-then supplies the synthetic DSP records.
+Before them, rom6_donor_calibration writes the 5210's RF band tables and
+audio items: without them the phone answers pages late and the call fails on
+the traffic channel. No identity, code or other donor bytes are written. The
+code at 0110 stays erased, so the firmware falls back to 12345.
+make_rom6_record_profile then supplies the synthetic DSP records.
 """
 import argparse
 import hashlib
@@ -26,16 +28,18 @@ from pathlib import Path
 try:
     from tools.nse5_pmm_journal import replay
     from tools.nsb7_storage_check import record_checksum
+    from tools.rom6_donor_calibration import chunks, plan
 except ModuleNotFoundError:
     from nse5_pmm_journal import replay
     from nsb7_storage_check import record_checksum
+    from rom6_donor_calibration import chunks, plan
 
 ROOT = Path(__file__).resolve().parent.parent
 MACHINE = 'nsm4n6'
 BASE, SECTOR, CACHE, VERSION = 0x3e0000, 0x10000, 0x8000, 0xc9
 PREFIX, CALIBRATION, EXCLUDED, GUARD, RETRY = 0x11c, 0x274, 0x174, 0x190, 0x684
 # The fixtured flash is deterministic; pin it so a drift fails loudly.
-STORAGE_SHA1 = 'c7ef3e27a507d05e2c287bbc73dc574ead7b420b'
+STORAGE_SHA1 = '7dc885fa8b298f9e21435e9938f4f3dfcdf8e5a5'
 
 
 def journal(flash):
@@ -108,6 +112,8 @@ def build(mame, work):
     flash, shadow = boot(mame, work / 'cold')
     if journal(flash)[0] != shadow:
         raise ValueError('runtime shadow differs from independent journal replay')
+    for destination, payload in chunks(plan('nsm4')):
+        flash = append(flash, destination, payload)
     flash = fixtures(flash)
     digest = hashlib.sha1(flash).hexdigest()
     if STORAGE_SHA1 is not None and digest != STORAGE_SHA1:

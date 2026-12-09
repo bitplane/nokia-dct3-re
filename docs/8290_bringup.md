@@ -7,8 +7,9 @@ DSP with synthetic low records. Its default flash is the image the `nsb7ap5`
 gate provisions (`make rom6-lab-defaults`, pinned in
 `tools/make_rom6_lab_defaults.py`), and the lab cell starts as those gates configure it (33 dBm ceiling,
 incoming and outgoing TCH/F calls with speech; `dct3_lab_cell_defaults`). With no saved NVRAM or configuration it registers on the PCS1900 lab cell
-(`verify-rom6-out-of-box`). Its storage is the
-`nsb7_rom6_storage` build. Calls still wait on RX calibration. The former
+and carries its lab calls (`verify-rom6-out-of-box`). Its storage is the
+`nsb7_rom6_storage` build, with the 8890's RF band table and audio items
+([donor tuning](#donor-rf-and-audio-tuning-2026-12-09)). The former
 fail-closed composition is `nsb7mcu`; references to `noki8290` below this
 section describe that composition.
 
@@ -197,15 +198,50 @@ loop `350a`), camps, takes one immediate assignment and never transmits on
 SDCCH. With them (`04fa=0007`), `make verify-8290-lab-registration` passes
 on the native DSP: RACH, immediate assignment, Location Update, accept, release.
 
-Calls do not yet work. The lab page reaches MCU RAM (`10211a`, tagged with
-carrier `0232`), but the phone never sends a RACH. The ROM6 air is untuned
+Calls needed RF and audio tuning ([donor tuning](#donor-rf-and-audio-tuning-2026-12-09)).
+Before it, the lab page reached MCU RAM (`10211a`, tagged with
+carrier `0232`), but the phone never sent a RACH. The ROM6 air is untuned
 (its synthesizer words are not the NSE-1 plan's), so the scan settles on
-562. Moving the cell to 562 changes nothing, and neither does removing the
-`MS_TXPWR_MAX_CCH` cap. Net monitor `01` reads `562 128` and `-17 -17`
-where the HLE reads `600 0` and `0 0`. The likely cause is the receive
-level computed from the erased calibration span `120..1e0`, which leaves
-the cell unsuitable for access. Authentic or measured RX calibration is
-needed; none is invented.
+562. Moving the cell to 562 changed nothing, and neither did removing the
+`MS_TXPWR_MAX_CCH` cap. Net monitor `01` read `562 128` and `-17 -17`
+where the HLE reads `600 0` and `0 0`. The likely cause was the receive
+level computed from the erased calibration span `120..1e0`, which left
+the cell unsuitable for access. The donor band table confirmed this.
+
+## Donor RF and audio tuning (2026-12-09)
+
+The generated storage carries no factory tuning, and the lab gates show what
+that costs. With the RF band table erased (`120..1e0` apart from the
+checksum), idle Net monitor reads C1/C2 `-17` and pages go unanswered. With
+the band table but erased audio items, calls connect but the uplink speech is
+weak and noisy: the lab's 500 Hz tone stands only 3.9 times above its
+neighbours, against about 7 on the 8250.
+
+`tools/rom6_donor_calibration.py` writes both from the 8890's acquired virgin
+PMM (NSB-6, the nearest sibling with an acquired PMM; the 8290 has none):
+
+- the RF band block `016c..01df`. The 8290 keeps one band block where the
+  dual-band 8xxx layout keeps two (its sum sits at `01e0`, theirs at `0254`),
+  so it takes the 8890's first block at the same offsets. With the 8890's
+  second block instead, incoming calls work but the phone never receives its
+  outgoing traffic channel (SACCH RXLEV 0, FACCH UA unheard).
+- item groups 02 (audio) and 03, by item ID. The offsets come from each
+  firmware's own NV item table (u32 ID, u16 offset, u16 length; the 8290's
+  at `1393f4`), which matches the 8890's item for item apart from item 1's
+  length. Group 05 (network and band settings) is not taken: the 8890's stops
+  the 8290 on the traffic channel.
+
+`nsb7_rom6_storage` appends these records after the cold boot and before the
+calibration checksum, so the checksum covers them, and the next boot's shadow
+confirms the firmware reads them as replayed. Identity, production data,
+codes and user records stay the phone's own. With them, idle reads C1/C2 `47`
+and the 8290 passes `verify-8290-lab-call`, `-lab-state`, `-lab-sip-call`,
+`-lab-sip-outgoing-call` and `-lab-sms`. These are another phone's
+measurements, not this phone's calibration.
+
+The 8290 registers before its security code, so its SIP host waits 30 s
+(`sip_delay`). Otherwise the code's key presses land on the ringing call and
+clear it. Its Messages menu starts with Inbox; Write messages is item 3.
 
 ## Runtime transport and compact self-test
 

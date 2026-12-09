@@ -127,12 +127,33 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         frames={  # ringing matches the 5210 HLE oracle (ORACLE_5210_RINGING_SHA)
         'idle.png': '0fb8783d8ddbf57f2c90071aa21d60b3e258b2f62e46203f82616d33f9228be3',
         'ringing.png': 'e718b473da96dd768aab2cc5f27277618810b2853273706314851d13100b950b'}),
-    # PCS1900 cell (carrier 600); the storage is built by nsb7_rom6_storage.
-    # Registers natively; pages are delivered but not answered (see
-    # docs/8290_bringup.md), so no call gate uses this model yet.
-    'nsb7': dict(name='8290', page=44, code=True, send='Send', softkey='Left Softkey / Menu',
-        frames={}),
-    'nsm4': dict(name='8855', page=44, code=True, send='Call / Send', frames={}),
+    # PCS1900 cell (carrier 600); the storage is built by nsb7_rom6_storage
+    # with the 8890's band table and audio items (rom6_donor_calibration).
+    # It registers before the security code, so the SIP host calls after it.
+    'nsb7': dict(name='8290', page=44, code=True, send='Send', softkey='Left Softkey / Menu', sip_delay=30,
+        sms_incoming_frames={'sms_read_2.png':
+                    '6a101291e5215012ec718748cca30958cf55e688c0075678c34bcd30c2c9eea3'},
+        sms_outgoing_frames={'sms_sent.png':
+                    '1eda22f78cde69cd4f9add1c90732b07254f3742ade7aede18cb818219712a78'},
+        # Messages 1-3 is Write messages; Options 1 is Send.
+        write=['Left Softkey / Menu'] * 2 + ['Scroll Down'] * 2 + ['Left Softkey / Menu', 'Keypad 2'] +
+              ['Left Softkey / Menu'] * 2,
+        frames={
+        'idle.png': '7fe64db714520c13a717ee3bd18856266e0561955fd23fc999ee12926a216e2a',
+        'ringing.png': '690e0d5e015755d4a7c2484dc265a4690711e9b002a5e1f4b2e0af78908c3603'}),
+    # The storage is built by nsm4_rom6_storage with the 5210's band tables
+    # and audio items (rom6_donor_calibration).
+    'nsm4': dict(name='8855', page=44, code=True, send='Call / Send',
+        sms_incoming_frames={'sms_read_2.png':
+                    '6a101291e5215012ec718748cca30958cf55e688c0075678c34bcd30c2c9eea3'},
+        sms_outgoing_frames={'sms_sent.png':
+                    '1eda22f78cde69cd4f9add1c90732b07254f3742ade7aede18cb818219712a78'},
+        # Messages 1-1 is Write messages; the editor starts lower case, so #
+        # first. Options 1 is Send.
+        write=['Menu', 'Menu', 'Menu', 'Keypad #', 'Keypad 2', 'Menu', 'Menu'],
+        frames={
+        'idle.png': '3a47185b190f024f69fa35276c0c60c99910b5d031b1209f190206aa96c754ce',
+        'ringing.png': '28d0cec18b7308cf9340f27e1b686203202c4c79f728e7ed7df97a4e1947402e'}),
     # The 6210's early incoming call (its own runners page at 18 s).
     'npe3': dict(name='6210', page=18, code=False, send='Send', frames={
         'idle.png': '9b3fe27be727ece0d99040211b125ac319ee93f6c7ce6a0599b9ebe27ab84d37',

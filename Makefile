@@ -1986,17 +1986,14 @@ verify-rom4-out-of-box: build rom4-lab-defaults
 rom6-lab-defaults: build-mame
 	$(PYTHON) tools/make_rom6_lab_defaults.py --mame-roms $(MAME_DIR)/roms
 
-# The ordinary 8250, 3350, 5510, 8850, 8890, 6250, 8210, 3310, 3330, 5210 and
-# 6210 out of the box: no provisioned NVRAM or configuration (dct3_lab_cell_defaults
-# is the gates' cell); each registers and carries its lab traffic call. The 8290
-# and 8855 register; their calls wait on RX calibration.
+# The ordinary 8250, 3350, 5510, 8850, 8890, 6250, 8210, 3310, 3330, 5210,
+# 6210, 8290 and 8855 out of the box: no provisioned NVRAM or configuration
+# (dct3_lab_cell_defaults is the gates' cell); each registers and carries its
+# lab traffic call.
 verify-rom6-out-of-box: build rom6-lab-defaults
-	@set -e; for model in nsm3d nhm9 nmp5 nsm2 nsb6 nhm3 nsm3 nhm5 nhm6 nsm5 npe3; do \
+	@set -e; for model in nsm3d nhm9 nmp5 nsm2 nsb6 nhm3 nsm3 nhm5 nhm6 nsm5 npe3 nsb7 nsm4; do \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --scenario registration --out-of-box --mame $(MAME_DIR)/mame; \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --out-of-box --mame $(MAME_DIR)/mame; \
-	done
-	@set -e; for model in nsb7 nsm4; do \
-		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --scenario registration --out-of-box --mame $(MAME_DIR)/mame; \
 	done
 
 verify-5110i-lab-registration: build
@@ -2140,17 +2137,16 @@ verify-$(1)-lab-sms: build
 	$$(VENV)/bin/python tools/run_rom6_lab_call.py $(2) --scenario sms-outgoing --mame $$(MAME_DIR)/mame
 endef
 .PHONY: verify-8290-lab-registration
-# The 8290 registers natively on ROM6; its calls wait on RX calibration.
+# The 8290 registers natively on ROM6 (its calls are the rom6_lab_call_targets).
 verify-8290-lab-registration: build
 	$(VENV)/bin/python tools/run_rom6_lab_call.py nsb7 --scenario registration --mame $(MAME_DIR)/mame
 
 .PHONY: verify-8855-lab-registration
-# The 8855 on its own fixtured storage registers natively on ROM6; it answers
-# pages late, with the 8290's -17 C1 (docs/8855_bringup.md).
+# The 8855 on its own fixtured storage registers natively on ROM6.
 verify-8855-lab-registration: build
 	$(VENV)/bin/python tools/run_rom6_lab_call.py nsm4 --scenario registration --mame $(MAME_DIR)/mame
 
-$(foreach product,8850:nsm2 6250:nhm3 8210:nsm3 8890:nsb6 8250:nsm3d 3350:nhm9 5510:nmp5 3310:nhm5 3330:nhm6 5210:nsm5,$(eval $(call rom6_lab_call_targets,$(word 1,$(subst :, ,$(product))),$(word 2,$(subst :, ,$(product))))))
+$(foreach product,8850:nsm2 6250:nhm3 8210:nsm3 8890:nsb6 8250:nsm3d 3350:nhm9 5510:nmp5 3310:nhm5 3330:nhm6 5210:nsm5 8290:nsb7 8855:nsm4,$(eval $(call rom6_lab_call_targets,$(word 1,$(subst :, ,$(product))),$(word 2,$(subst :, ,$(product))))))
 
 verify-8850-native-menu: build
 	$(VENV)/bin/python tools/run_nsm2_native.py

@@ -3,8 +3,10 @@
 Three cold nsb7n6 boots each capture the logical EEPROM shadow; between
 them the existing research fixtures from nsb7_storage_check append the
 calibration checksum, the prefix checksum and the erased-retry clear to the
-firmware's own journal. No identity, calibration or code is invented here;
-make_rom6_record_profile then supplies the synthetic DSP records.
+firmware's own journal. Before the calibration checksum, rom6_donor_calibration
+writes the 8890's band table and audio items: without them pages go
+unanswered. No identity or code is invented here; make_rom6_record_profile
+then supplies the synthetic DSP records.
 """
 import argparse
 import hashlib
@@ -13,14 +15,16 @@ import subprocess
 from pathlib import Path
 
 try:
-    from tools.nsb7_storage_check import checksum_fixture, security_retry_fixture
+    from tools.nsb7_storage_check import checksum_fixture, inspect, record_checksum, security_retry_fixture
+    from tools.rom6_donor_calibration import chunks, plan
 except ModuleNotFoundError:
-    from nsb7_storage_check import checksum_fixture, security_retry_fixture
+    from nsb7_storage_check import checksum_fixture, inspect, record_checksum, security_retry_fixture
+    from rom6_donor_calibration import chunks, plan
 
 ROOT = Path(__file__).resolve().parent.parent
 MACHINE = 'nsb7n6'
 # The fixtured flash is deterministic; pin it so a drift fails loudly.
-STORAGE_SHA1 = '8851d20efab969daae1fb8f3a99b5e96075abaa2'
+STORAGE_SHA1 = '29e10f50cd1a34b767dab083724a519846fe2080'
 
 
 def boot(mame, work, flash=None):
@@ -41,9 +45,31 @@ def boot(mame, work, flash=None):
     return (nvram / 'flash').read_bytes(), (work / 'nsb7_nv_shadow.bin').read_bytes()
 
 
+def append(flash, destination, payload):
+    """Append one record over an erased logical field; nothing else may change."""
+    cache, stop, report = inspect(flash)
+    base = int(report['sector_base'], 16)
+    if cache[destination:destination+len(payload)] != b'\xff' * len(payload):
+        raise ValueError(f'requires erased logical field at {destination:04x}')
+    record = bytes([len(payload) << 2, record_checksum(destination, payload)]) + destination.to_bytes(2, 'big') + payload
+    if flash[base+stop:base+stop+len(record)+2] != b'\xff' * (len(record)+2):
+        raise ValueError('no erased journal append space')
+    result = bytearray(flash)
+    result[base+stop:base+stop+len(record)] = record
+    expected = bytearray(cache)
+    expected[destination:destination+len(payload)] = payload
+    if inspect(bytes(result))[0] != expected:
+        raise ValueError('donor write changed logical bytes beyond its field')
+    return bytes(result)
+
+
 def build(mame, work):
     flash, shadow = boot(mame, work / 'cold')
-    flash, _ = checksum_fixture(flash, shadow)
+    for destination, payload in chunks(plan('nsb7')):
+        flash = append(flash, destination, payload)
+    # The calibration checksum covers the donor table; the next boot's
+    # shadow then confirms the firmware reads the result as replayed.
+    flash, _ = checksum_fixture(flash, inspect(flash)[0])
     flash, shadow = boot(mame, work / 'calibration', flash)
     flash, _ = checksum_fixture(flash, shadow, prefix=True)
     flash, shadow = boot(mame, work / 'prefix', flash)

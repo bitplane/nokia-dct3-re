@@ -7,8 +7,9 @@ DSP with synthetic low records. Its default flash is the image the `nsm4ap5`
 gate provisions (`make rom6-lab-defaults`, pinned in
 `tools/make_rom6_lab_defaults.py`), and the lab cell starts as those gates configure it (33 dBm ceiling,
 incoming and outgoing TCH/F calls with speech; `dct3_lab_cell_defaults`). With no saved NVRAM or configuration it registers
-(`verify-rom6-out-of-box`). Its storage is the `nsm4_rom6_storage` build. Calls still wait
-on RX calibration. The former MCU composition is `nsm4mcu`; references to
+and carries its lab calls (`verify-rom6-out-of-box`). Its storage is the
+`nsm4_rom6_storage` build, with the 5210's RF band tables and audio items
+([donor tuning](#donor-rf-and-audio-tuning-2026-12-09)). The former MCU composition is `nsm4mcu`; references to
 `noki8855` below this section describe that composition.
 
 ## Current boundary
@@ -20,7 +21,7 @@ wait. Graphical boot, firmware input delivery, SIM, radio and phonebook
 acceptance are not established. No DSP acknowledgement or donor PMM is supplied.
 The separate `nsm4n6` trial completes the own uploads on the acquired 8210
 ROM6. On own-derived storage it reaches idle, and `nsm4ap5` registers on the
-lab cell; calls wait on RX calibration (see
+lab cell, and with donor tuning it carries the lab calls (see
 [Native ROM6 compatibility trial](#native-rom6-compatibility-trial)).
 The next question is the exact upload/release contract at the shared `0fe`
 wait's missing resident-code dependency, not a guessed completion value.
@@ -194,8 +195,8 @@ the code is accepted, the phone reaches idle, and Menu opens Messages.
 
 `tools/nsm4_rom6_storage.py` reproduces this from one cold boot. It checks
 the shadow against the replay, appends exactly these three records and
-nothing else, and pins the result (SHA-1 `c7ef3e27`, identical across
-builds). No identity, calibration, code or donor bytes are written.
+nothing else, and pins the result (SHA-1 `c7ef3e27` then, identical
+across builds; the donor tuning below now precedes the sums). No identity, calibration, code or donor bytes are written.
 
 ### Laboratory registration (`nsm4ap5`)
 
@@ -205,12 +206,37 @@ at offset `50000`) and supplies the synthetic DSP records with the 8855's
 own seed. The DSP accepts them. `make verify-8855-lab-registration`
 completes native Location Updating (SABM, UA, Accept, release).
 
-Calls are not claimed. The idle net monitor shows carrier 35 with C1/C2
+Calls needed RF and audio tuning ([donor tuning](#donor-rf-and-audio-tuning-2026-12-09)).
+Before it, the idle net monitor showed carrier 35 with C1/C2
 `-17 -17`, the 8290's signature (`8290_bringup.md`), where the HLE shows
-`0 0`. The 8855 answers the lab page only after 27 repetitions (57.3 s
-instead of 44 s), after the call fixture's Send, so the call fails on the
-traffic channel. Like the 8290 this points at erased RX calibration, which
-is not invented here.
+`0 0`. The 8855 answered the lab page only after 27 repetitions (57.3 s
+instead of 44 s), after the call fixture's Send, so the call failed on the
+traffic channel. Like the 8290 this pointed at the erased RF calibration.
+
+## Donor RF and audio tuning (2026-12-09)
+
+The own-derived storage carries no factory tuning. With the RF band tables
+erased, idle Net monitor reads C1/C2 `-17`, the phone answers the lab page
+only after 27 repetitions and the call fails on the traffic channel. With the
+band tables but erased audio items, the uplink tone only just passes (4.5
+times its neighbours, against about 7 on the 8250).
+
+`tools/rom6_donor_calibration.py` writes both from the 5210's acquired
+virgin PMM (NSM-5, GSM900/1800 like the 8855; no NSM-4 PMM is acquired). The
+two firmwares' NV item tables (u32 ID, u16 offset, u16 length; the 8855's at
+`2425b0`) match item for item apart from the 07xx user records, and both keep
+the calibration sum at `0274`:
+
+- both RF band blocks, `018c..0273`, at the same offsets;
+- item groups 02 (audio) and 03, by item ID.
+
+`nsm4_rom6_storage` appends these before its prefix and calibration sums, so
+the sum covers them. Identity, production data, codes and user records stay
+the phone's own. With them, idle reads C1/C2 `25`, and the 8855 passes
+`verify-8855-lab-call`, `-lab-state`, `-lab-sip-call`,
+`-lab-sip-outgoing-call` and `-lab-sms`. These are another phone's
+measurements, not this phone's calibration. Messages 1-1 is Write messages,
+and its editor starts lower case.
 
 ## Admission constraints
 
