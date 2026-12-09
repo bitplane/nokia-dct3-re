@@ -18,11 +18,11 @@ COMMON_CHECKPOINTS = (
     ("no-cipher Cipher Mode Command", re.compile(
         r"RX enqueue type=80 payload=34 .*data=80[0-9a-f]{18}"
         r"03000d063500")),
+    ("Cipher Mode Complete", re.compile(
+        r"GSM service uplink sapi=0 pd=06 message=32 length=2")),
     ("MM Information", re.compile(
         r"RX enqueue type=80 payload=34 .*data=80[0-9a-f]{18}"
         r"03[0-9a-f]{2}2905324762704221000000")),
-    ("Cipher Mode Complete", re.compile(
-        r"GSM service uplink sapi=0 pd=06 message=32 length=2")),
     ("SAPI 3 SABM", re.compile(
         r"RX enqueue type=80 payload=34 .*data=80[0-9a-f]{18}"
         r"0f3f01")),

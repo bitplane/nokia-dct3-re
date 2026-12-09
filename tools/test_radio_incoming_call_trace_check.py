@@ -10,8 +10,8 @@ dsp_hle: TX packet type=1b payload=25 words=14 radio_phase=contention_resolution
 dspif_transport: RX enqueue type=80 payload=34 producer=0a8 data=8012000012c40001000001734106270703331881080910101032547698
 dspif_transport: RX enqueue type=80 payload=34 producer=0ba data=8012000012c50001000003000d0635002b2b2b2b
 dsp_hle: TX packet type=14 payload=12 words=7 radio_phase=service_uplink_request data=00f4ffffffffffffffff0000
-dspif_transport: RX enqueue type=80 payload=34 producer=0c0 data=8012000012d500010000030229053247627042210000002b2b2b2b
 dsp_hle: GSM service uplink sapi=0 pd=06 message=32 length=2
+dspif_transport: RX enqueue type=80 payload=34 producer=0c0 data=8012000012d500010000030229053247627042210000002b2b2b2b
 dspif_transport: RX enqueue type=80 payload=34 producer=0d1 data=8012000012f800010000032445030504046002008134015c0581551532f42b2b
 dsp_hle: GSM service uplink sapi=0 pd=03 message=08 length=5
 dspif_transport: RX enqueue type=80 payload=34 producer=0da data=80120000196000010000036621062e0940010063012b2b

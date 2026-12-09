@@ -21,11 +21,11 @@ CHECKPOINTS = (
     ("DSP cipher-control publication", re.compile(
         r"TX packet type=14 payload=12 .*"
         r"data=00f4ffffffffffffffff0000")),
+    ("Cipher Mode Complete", re.compile(
+        r"GSM service uplink sapi=0 pd=06 message=32 length=2")),
     ("MM Information", re.compile(
         r"RX enqueue type=80 payload=34 .*data=80[0-9a-f]{18}"
         r"03[0-9a-f]{2}2905324762704221000000")),
-    ("Cipher Mode Complete", re.compile(
-        r"GSM service uplink sapi=0 pd=06 message=32 length=2")),
     ("incoming SETUP", re.compile(
         r"RX enqueue type=80 payload=34 .*data=80[0-9a-f]{18}"
         r"03[0-9a-f]{2}45030504046002008134015c0581551532f4")),

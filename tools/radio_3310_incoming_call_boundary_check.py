@@ -42,8 +42,8 @@ CHECKPOINTS = (
     ("Cipher Mode Command", CIPHER_MODE_COMMAND),
     ("NHM-5 cipher-control publication", re.compile(
         r"TX packet type=14 payload=12")),
-    ("MM Information", MM_INFORMATION),
     ("Cipher Mode Complete", CIPHER_MODE_COMPLETE),
+    ("MM Information", MM_INFORMATION),
     ("incoming SETUP", INCOMING_SETUP),
     ("Call Confirmed", re.compile(
         r"GSM service uplink sapi=0 pd=03 message=08 length=11")),

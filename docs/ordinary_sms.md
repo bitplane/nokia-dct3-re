@@ -181,7 +181,7 @@ reference and record.
 | Product | Proven ordinary-text boundary |
 | --- | --- |
 | Nokia 3210 NSE-8 v6.00 | Complete receipt, notification, preserved cold-boot listing, physical read, read status, erase/cancel, capacity, duplicate/malformed and two-message isolation. |
-| Nokia 3310 NHM-5 v6.39 | Independent localized notification, exact `hello`, SIM read status, erase confirmation and durable deletion. Preserved-NVRAM boot reaches the message through its firmware time/date setup and Menu 2-2 path. |
+| Nokia 3310 NHM-5 v6.39 | Independent localized notification, exact `hello`, SIM read status, erase confirmation and durable deletion. Preserved-NVRAM boot keeps the network-supplied time and date (MM Information) and reaches the message through Menu 2-2. |
 | Nokia 3410 NHM-2 v5.46E | Independent preserved-PMM receipt, notification, ordinary Messages → Inbox listing, exact `hello`, read status, erase confirmation and durable deletion. Virgin-PMM setup is completed in a separate physical preparation run. |
 | Nokia 3330 NHM-6 v4.50E | Paging, exact SIM storage, CP/RP closure and RR release pass after physical fresh-PMM provisioning. A preserved cold boot retains the physically entered RTC and date. The inbox fixture enters the phone code, acknowledges Code accepted, then opens Menu -> Messages -> Inbox, renders the exact text, marks EF_SMS read and erases it through physical Options/confirmation. It does not re-enter time/date digits into the settled UI or bypass phone security. |
 

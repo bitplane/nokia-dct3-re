@@ -46,8 +46,8 @@ BASE_CHECKPOINTS = (
     ("Cipher Mode Command", CIPHER_MODE_COMMAND),
     ("NSM-5 cipher-control publication", re.compile(
         r"TX packet type=14 payload=12 .*data=00ebffffffffffffffff0000")),
-    ("MM Information", MM_INFORMATION),
     ("Cipher Mode Complete", CIPHER_MODE_COMPLETE),
+    ("MM Information", MM_INFORMATION),
     ("incoming SETUP", INCOMING_SETUP),
     ("NSM-5 Call Confirmed", re.compile(
         r"GSM service uplink sapi=0 pd=03 message=08 length=5")),
@@ -59,8 +59,6 @@ BASE_CHECKPOINTS = (
     ("traffic-main-link UA", TRAFFIC_UA),
     ("Assignment Complete", ASSIGNMENT_COMPLETE),
     ("physical Send Connect", CONNECT),
-    ("NSM-5 speech request", re.compile(
-        r"doorbell .*wire=860b speech_control=060b")),
     ("Connect Acknowledge", CONNECT_ACKNOWLEDGE),
     ("physical End Disconnect", DISCONNECT),
     ("network Release", NETWORK_RELEASE),
@@ -78,6 +76,15 @@ BASE_CHECKPOINTS = (
 
 
 STATE_ROUNDTRIP = re.compile(r"state_roundtrip: result=pass")
+
+# The handset's speech request and the network's Connect Acknowledge both
+# follow Connect and cross within a few milliseconds; neither owns the other.
+SPEECH_REQUEST_CHECKPOINTS = (
+    ("physical Send Connect", CONNECT),
+    ("NSM-5 speech request", re.compile(
+        r"doorbell .*wire=860b speech_control=060b")),
+    ("physical End Disconnect", DISCONNECT),
+)
 
 
 def verify(
@@ -104,6 +111,7 @@ def verify(
         checkpoints.insert(
             disconnect, ("active-call save-state roundtrip", STATE_ROUNDTRIP))
     require_ordered(text, checkpoints, "NSM-5")
+    require_ordered(text, SPEECH_REQUEST_CHECKPOINTS, "NSM-5")
     require_count(
         text, CONNECT, 1,
         "NSM-5 must emit exactly one Connect before acknowledgement")

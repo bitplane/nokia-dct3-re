@@ -30,6 +30,10 @@ HANDSET_RE = re.compile(
     r"dsp_hle: speech tick uplink=\d+ downlink=(\d+) .*?"
     r"ear_peak=(\d+) .*?concealed=(\d+) .*?t=([0-9.]+)"
 )
+DISCONNECT_RE = re.compile(
+    r"GSM service (?:uplink|downlink kind=\d+) sapi=0 pd=03 message=25 "
+    r".*?t=([0-9.]+)"
+)
 PEER_RE = re.compile(
     r"gsm_voice_peer: exchange=(\d+) uplink_peak=(\d+) .*?"
     r"uplink_good=(\d) concealed=(\d+) .*?t=([0-9.]+)"
@@ -59,6 +63,14 @@ def check(path: Path) -> str:
     if not stops:
         raise ValueError("missing organic speech teardown")
     stop_time = stops[-1]
+    # Call clearing travels on FACCH before speech teardown. It ends the
+    # conversation rather than interrupting it, so recovery is not expected.
+    disconnects = [
+        float(time) for time in DISCONNECT_RE.findall(text)
+        if route_time < float(time) < stop_time
+    ]
+    if disconnects:
+        stop_time = disconnects[0]
 
     facch = [
         (direction, int(good), int(count), int(frame), float(time))

@@ -47,6 +47,17 @@ class RadioFacchInterruptionTraceCheckTests(unittest.TestCase):
                 "exchange=150 uplink_peak=0",
             ))
 
+    def test_ignores_clearing_facch_after_disconnect(self):
+        clearing = (
+            "dsp_hle: GSM service uplink sapi=0 pd=03 message=25 length=5 "
+            "data=836502e090 t=13.500000\n"
+            "radio_l1: direction=uplink kind=facch good=1 count=2 fn=300 "
+            "t=13.510000\n")
+        text = GOOD.replace("dsp_hle: speech stop", clearing + "dsp_hle: speech stop")
+        self.assertIn("recovered", self.run_check(text))
+        with self.assertRaisesRegex(ValueError, "network speech"):
+            self.run_check(text.replace("message=25", "message=24"))
+
 
 if __name__ == "__main__":
     unittest.main()

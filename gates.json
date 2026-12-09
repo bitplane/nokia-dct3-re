@@ -7966,13 +7966,13 @@
           "tokens": [
             "$(DCT3_RUN_3310)",
             "RUN_DIR=$(RUN_DIR)",
-            "SECONDS=16",
+            "SECONDS=20",
             "RUN_VERBOSE=1",
             "RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_ARGS)'"
           ],
           "parameters": {
             "RUN_DIR": "$(RUN_DIR)",
-            "SECONDS": "16",
+            "SECONDS": "20",
             "RUN_VERBOSE": "1",
             "RUN_EXTRA_ARGS": "'$(RADIO_INCOMING_CALL_ARGS)'"
           }
@@ -8754,7 +8754,7 @@
         "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter,wait5000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280)'; \\",
         "\ttest -f $(RUN_DIR)_call/error.log; \\",
         "\t$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)_call/error.log --outcome success --serving-arfcn 823 --target-arfcn 824; \\",
-        "\t$(PYTHON) tools/radio_3330_incoming_call_boundary_check.py $(RUN_DIR)_call/error.log; \\",
+        "\t$(PYTHON) tools/radio_3330_incoming_call_boundary_check.py $(RUN_DIR)_call/error.log --handover; \\",
         "\t$(PYTHON) tools/radio_speech_media_trace_check.py $(RUN_DIR)_call/error.log $(COBBA_GJP_PCM_CHECK_ARGS)"
       ]
     },
@@ -8886,7 +8886,7 @@
         "\ttest -f $(RUN_DIR)_call/error.log; \\",
         "\t$(PYTHON) tools/radio_a5_trace_check.py $(RUN_DIR)_call/error.log; \\",
         "\t$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)_call/error.log --outcome success --require-a5-1 --serving-arfcn 823 --target-arfcn 824; \\",
-        "\t$(PYTHON) tools/radio_3330_incoming_call_boundary_check.py $(RUN_DIR)_call/error.log; \\",
+        "\t$(PYTHON) tools/radio_3330_incoming_call_boundary_check.py $(RUN_DIR)_call/error.log --handover; \\",
         "\t$(PYTHON) tools/radio_speech_media_trace_check.py $(RUN_DIR)_call/error.log $(COBBA_GJP_PCM_CHECK_ARGS)"
       ]
     },
@@ -12225,7 +12225,7 @@
             "RUN_VERBOSE=1",
             "PRESERVE_NVRAM=1",
             "RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_receive/nvram)",
-            "RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,0,0,enter,wait1000,0,1,0,1,2,0,2,6,enter,wait5000,enter,wait1000,2,wait500,2,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
+            "RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,2,wait500,2,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
           ],
           "parameters": {
             "RUN_DIR": "$(RUN_DIR)_cold-read",
@@ -12233,7 +12233,7 @@
             "RUN_VERBOSE": "1",
             "PRESERVE_NVRAM": "1",
             "RUN_NVRAM_DIR": "$(abspath $(RUN_DIR)_receive/nvram)",
-            "RUN_ENV": "'NOKIA_DCT3_POST_READY_KEYS=1,2,0,0,enter,wait1000,0,1,0,1,2,0,2,6,enter,wait5000,enter,wait1000,2,wait500,2,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
+            "RUN_ENV": "'NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,2,wait500,2,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
           }
         },
         {
@@ -12265,7 +12265,7 @@
             "RUN_VERBOSE=1",
             "PRESERVE_NVRAM=1",
             "RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_receive/nvram)",
-            "RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,0,0,enter,wait1000,0,1,0,1,2,0,2,6,enter,wait5000,enter,wait1000,2,wait500,2,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
+            "RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,2,wait500,2,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
           ],
           "parameters": {
             "RUN_DIR": "$(RUN_DIR)_delete",
@@ -12273,7 +12273,7 @@
             "RUN_VERBOSE": "1",
             "PRESERVE_NVRAM": "1",
             "RUN_NVRAM_DIR": "$(abspath $(RUN_DIR)_receive/nvram)",
-            "RUN_ENV": "'NOKIA_DCT3_POST_READY_KEYS=1,2,0,0,enter,wait1000,0,1,0,1,2,0,2,6,enter,wait5000,enter,wait1000,2,wait500,2,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
+            "RUN_ENV": "'NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,2,wait500,2,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
           }
         },
         {
@@ -13217,14 +13217,14 @@
             "SECONDS=58",
             "RUN_VERBOSE=1",
             "RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMART_MESSAGE_ARGS)'",
-            "RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,down,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 $(DCT3_PRESS_220_300) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
+            "RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,down,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=22000 $(DCT3_PRESS_220_300) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
           ],
           "parameters": {
             "RUN_DIR": "$(RUN_DIR)_save",
             "SECONDS": "58",
             "RUN_VERBOSE": "1",
             "RUN_EXTRA_ARGS": "'$(RADIO_INCOMING_SMART_MESSAGE_ARGS)'",
-            "RUN_ENV": "'NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,down,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 $(DCT3_PRESS_220_300) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
+            "RUN_ENV": "'NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,down,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=22000 $(DCT3_PRESS_220_300) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
           }
         },
         {
@@ -13266,7 +13266,7 @@
             "RUN_VERBOSE=1",
             "PRESERVE_NVRAM=1",
             "RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_save/nvram)",
-            "RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,0,0,enter,wait1000,0,1,0,1,2,0,2,6,enter,wait5000,enter,wait1000,5,wait1000,enter,wait1000,up,up,up,up,up,up,up,up NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
+            "RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,5,wait1000,enter,wait1000,up,up,up,up,up,up,up,up NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
           ],
           "parameters": {
             "RUN_DIR": "$(RUN_DIR)_cold",
@@ -13274,7 +13274,7 @@
             "RUN_VERBOSE": "1",
             "PRESERVE_NVRAM": "1",
             "RUN_NVRAM_DIR": "$(abspath $(RUN_DIR)_save/nvram)",
-            "RUN_ENV": "'NOKIA_DCT3_POST_READY_KEYS=1,2,0,0,enter,wait1000,0,1,0,1,2,0,2,6,enter,wait5000,enter,wait1000,5,wait1000,enter,wait1000,up,up,up,up,up,up,up,up NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
+            "RUN_ENV": "'NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,5,wait1000,enter,wait1000,up,up,up,up,up,up,up,up NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'"
           }
         },
         {

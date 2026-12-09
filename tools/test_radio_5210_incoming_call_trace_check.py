@@ -10,8 +10,8 @@ TX packet type=1b data=0080013f410627
 RX enqueue type=80 payload=34 data=800000000cc7000100000173410627
 RX enqueue type=80 payload=34 data=800000000cc90001000003000d063500
 TX packet type=14 payload=12 data=00ebffffffffffffffff0000
-RX enqueue type=80 payload=34 data=800000000ccb0001000003022905324762704221000000
 GSM service uplink sapi=0 pd=06 message=32 length=2
+RX enqueue type=80 payload=34 data=800000000ccb0001000003022905324762704221000000
 RX enqueue type=80 payload=34 data=800000000ccd00010000032445030504046002008134015c0581551532f4
 GSM service uplink sapi=0 pd=03 message=08 length=5
 GSM service uplink sapi=0 pd=03 message=01 length=2
@@ -71,6 +71,17 @@ class Radio5210IncomingCallTraceCheckTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "speech release"):
             verify(GOOD.replace(
                 "dsp_hle: doorbell pending=0000 wire=840a speech_control=040a\n",
+                ""))
+
+    def test_speech_request_may_follow_connect_acknowledge(self):
+        speech = "dsp_hle: doorbell pending=0000 wire=860b speech_control=060b\n"
+        ack = "RX enqueue type=80 payload=34 data=b00000000f4300010000036009030f\n"
+        verify(GOOD.replace(speech + ack, ack + speech))
+
+    def test_rejects_missing_speech_request(self):
+        with self.assertRaisesRegex(ValueError, "speech request"):
+            verify(GOOD.replace(
+                "dsp_hle: doorbell pending=0000 wire=860b speech_control=060b\n",
                 ""))
 
     def test_rejects_duplicate_connect(self):

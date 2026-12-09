@@ -253,10 +253,26 @@ each one unblocks.
    to 33 dBm for ROM6), so their out-of-box calls need no configuration.
    Other scenarios on a normal write entries carrying its defaults, since MAME
    ignores a cfg port whose defvalue differs.
-10. **Pre-existing HLE gate failures** (found 2026-12-06, identical before the
-   rename to `*sdsp`): `verify-5210-radio-a5-1-incoming-call` (missing Cipher
-   Mode Complete checkpoint) and `verify-3310-radio-sms-inbox` (cold read
-   never reaches the read state).
+10. **HLE gate repairs (2026-12-09).** The two failures found on 2026-12-06
+   were the visible part of four stale expectations, and 26 HLE gates were
+   rechecked:
+   - The session has waited for Cipher Mode Complete before sending MM
+     Information since 677ee4f7. Seven call and SMS checkers still required
+     the reverse order.
+   - A handset's speech request and the network's Connect Acknowledge can
+     arrive in either order, a few milliseconds apart. The 5210 and 3330
+     checkers now order each against Connect only. The FACCH interruption
+     check stops at the call-clearing Disconnect.
+   - The plain NHM-5 call fixtures now carry the ARFCN-88 `NEIGHBORCFG`
+     alignment that the A5/1 fixtures already had (`network_scouting.md`).
+     The 3330 handover gates expect the target cell's `0422` release header
+     (`--handover`).
+   - The network now sets the 3310's clock, so cold boots no longer prompt
+     for time and date. Those keys were removed, and the smart-message save
+     keys now start at 22 s, after the "date and time updated" notice.
+   - After MM Information the NHM-5 sends nothing for about 4 s before the
+     SETUP. The 5210 takes 15 ms. The cause is not established. The
+     boundary gate now runs 20 s.
 
 ### Per product
 

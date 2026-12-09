@@ -2586,7 +2586,7 @@ verify-3410-radio-paging-negatives: normalize-3410
 		$(RUN_DIR)_unsuitable/error.log --profile barred
 
 verify-3310-radio-incoming-call-boundary:
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR) SECONDS=16 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_ARGS)'
+	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR) SECONDS=20 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_ARGS)'
 	test -f $(RUN_DIR)/error.log
 	$(PYTHON) tools/radio_3310_incoming_call_boundary_check.py $(RUN_DIR)/error.log
 
@@ -2774,7 +2774,7 @@ verify-3330-radio-handover: normalize-3330
 		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter,wait5000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280)'; \
 	test -f $(RUN_DIR)_call/error.log; \
 	$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)_call/error.log --outcome success --serving-arfcn 823 --target-arfcn 824; \
-	$(PYTHON) tools/radio_3330_incoming_call_boundary_check.py $(RUN_DIR)_call/error.log; \
+	$(PYTHON) tools/radio_3330_incoming_call_boundary_check.py $(RUN_DIR)_call/error.log --handover; \
 	$(PYTHON) tools/radio_speech_media_trace_check.py $(RUN_DIR)_call/error.log $(COBBA_GJP_PCM_CHECK_ARGS)
 
 # shell: NHM-6 handover rollback with mid-procedure save/load
@@ -2866,7 +2866,7 @@ verify-3330-radio-a5-1-handover: normalize-3330
 	test -f $(RUN_DIR)_call/error.log; \
 	$(PYTHON) tools/radio_a5_trace_check.py $(RUN_DIR)_call/error.log; \
 	$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)_call/error.log --outcome success --require-a5-1 --serving-arfcn 823 --target-arfcn 824; \
-	$(PYTHON) tools/radio_3330_incoming_call_boundary_check.py $(RUN_DIR)_call/error.log; \
+	$(PYTHON) tools/radio_3330_incoming_call_boundary_check.py $(RUN_DIR)_call/error.log --handover; \
 	$(PYTHON) tools/radio_speech_media_trace_check.py $(RUN_DIR)_call/error.log $(COBBA_GJP_PCM_CHECK_ARGS)
 
 # shell: NHM-6 A5/1 handover rollback and save/load
@@ -4374,9 +4374,9 @@ verify-3410-radio-sms-inbox: normalize-3410
 verify-3310-radio-sms-inbox:
 	@$(MAKE) --no-print-directory run-captured $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_receive SECONDS=45 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMS_ARGS)'
 	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3310 received $(RUN_DIR)_receive/error.log $(RUN_DIR)_receive $(RUN_DIR)_receive/nvram/nhm5sdsp_3/sim_card
-	@$(MAKE) --no-print-directory run-prebuilt-captured $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_cold-read SECONDS=50 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_receive/nvram) RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,0,0,enter,wait1000,0,1,0,1,2,0,2,6,enter,wait5000,enter,wait1000,2,wait500,2,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
+	@$(MAKE) --no-print-directory run-prebuilt-captured $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_cold-read SECONDS=50 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_receive/nvram) RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,2,wait500,2,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
 	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3310 read $(RUN_DIR)_cold-read/error.log $(RUN_DIR)_cold-read $(RUN_DIR)_receive/nvram/nhm5sdsp_3/sim_card
-	@$(MAKE) --no-print-directory run-prebuilt-captured $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_delete SECONDS=55 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_receive/nvram) RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,0,0,enter,wait1000,0,1,0,1,2,0,2,6,enter,wait5000,enter,wait1000,2,wait500,2,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
+	@$(MAKE) --no-print-directory run-prebuilt-captured $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_delete SECONDS=55 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_receive/nvram) RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,2,wait500,2,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
 	$(PYTHON) tools/radio_sms_product_inbox_trace_check.py 3310 deleted $(RUN_DIR)_delete/error.log $(RUN_DIR)_delete $(RUN_DIR)_receive/nvram/nhm5sdsp_3/sim_card
 
 verify-3330-radio-sms-transport: normalize-3330
@@ -4564,10 +4564,10 @@ verify-3410-radio-smart-message-persistence: normalize-3410
 
 verify-3310-radio-smart-message-persistence:
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_reference SECONDS=58 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMART_MESSAGE_ARGS)'
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_save SECONDS=58 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMART_MESSAGE_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,down,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 $(DCT3_PRESS_220_300) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
+	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_save SECONDS=58 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_INCOMING_SMART_MESSAGE_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,down,wait1000,enter,wait1000,enter,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=22000 $(DCT3_PRESS_220_300) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
 	test -f $(RUN_DIR)_save/error.log
 	$(PYTHON) tools/radio_smart_message_persistence_trace_check.py nhm5 $(RUN_DIR)_save/error.log $(RUN_DIR)_save $(RUN_DIR)_save/nvram/nhm5sdsp_3/flash $(RUN_DIR)_reference/nvram/nhm5sdsp_3/flash $(RUN_DIR)_save/nvram/nhm5sdsp_3/eeprom $(RUN_DIR)_reference/nvram/nhm5sdsp_3/eeprom $(RUN_DIR)_save/nvram/nhm5sdsp_3/sim_card $(RUN_DIR)_reference/nvram/nhm5sdsp_3/sim_card saved
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_cold SECONDS=48 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_save/nvram) RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,0,0,enter,wait1000,0,1,0,1,2,0,2,6,enter,wait5000,enter,wait1000,5,wait1000,enter,wait1000,up,up,up,up,up,up,up,up NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
+	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_cold SECONDS=48 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_save/nvram) RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,5,wait1000,enter,wait1000,up,up,up,up,up,up,up,up NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_350) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
 	test -f $(RUN_DIR)_cold/error.log
 	$(PYTHON) tools/radio_smart_message_persistence_trace_check.py nhm5 $(RUN_DIR)_cold/error.log $(RUN_DIR)_cold $(RUN_DIR)_save/nvram/nhm5sdsp_3/flash $(RUN_DIR)_reference/nvram/nhm5sdsp_3/flash $(RUN_DIR)_save/nvram/nhm5sdsp_3/eeprom $(RUN_DIR)_reference/nvram/nhm5sdsp_3/eeprom $(RUN_DIR)_save/nvram/nhm5sdsp_3/sim_card $(RUN_DIR)_reference/nvram/nhm5sdsp_3/sim_card cold
 

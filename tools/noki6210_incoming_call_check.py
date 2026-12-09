@@ -12,8 +12,8 @@ from tools.radio_call_lifecycle_common import (
 CHECKPOINTS = (
     ('registration release', REGISTRATION_RELEASE), ('IMSI page', IMSI_PAGE),
     ('Paging Response', PAGING_RESPONSE), ('contention UA', PAGING_CONTENTION_UA),
-    ('Cipher Mode Command', CIPHER_MODE_COMMAND), ('MM Information', MM_INFORMATION),
-    ('Cipher Mode Complete', CIPHER_MODE_COMPLETE), ('incoming SETUP', INCOMING_SETUP),
+    ('Cipher Mode Command', CIPHER_MODE_COMMAND), ('Cipher Mode Complete', CIPHER_MODE_COMPLETE),
+    ('MM Information', MM_INFORMATION), ('incoming SETUP', INCOMING_SETUP),
     ('own Call Confirmed', re.compile(r'GSM service uplink sapi=0 pd=03 message=08 length=11 data=8308040460020081150101')),
     ('Alerting', ALERTING),
     ('own traffic configuration', re.compile(r'TX packet type=02 payload=24 .*data=040002000271012fc1000001000000040000000000000000')),
