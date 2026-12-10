@@ -44,7 +44,7 @@ BASE_CHECKPOINTS = (
     ("contention-resolution UA", PAGING_CONTENTION_UA),
     ("Cipher Mode Command", CIPHER_MODE_COMMAND),
     ("NSM-5 cipher-control publication", re.compile(
-        r"TX packet type=14 payload=12 .*data=00ebffffffffffffffff0000")),
+        r"TX packet type=14 payload=12 .*data=00ebffffffffffffffff[0-9a-f]{4}")),
     ("Cipher Mode Complete", CIPHER_MODE_COMPLETE),
     ("incoming SETUP", INCOMING_SETUP),
     ("NSM-5 Call Confirmed", re.compile(

@@ -18,9 +18,12 @@ CHECKPOINTS = (
     ("no-cipher Cipher Mode Command", re.compile(
         r"RX enqueue type=80 payload=34 .*data=80[0-9a-f]{18}"
         r"03000d063500")),
+    # Byte 0 (00 = no ciphering) and the eight Kc bytes (no key) are the
+    # recovered fields. Byte 1 differs by product and the last two bytes
+    # vary between runs (0000, 0144), so neither is pinned.
     ("DSP cipher-control publication", re.compile(
         r"TX packet type=14 payload=12 .*"
-        r"data=00f4ffffffffffffffff0000")),
+        r"data=00[0-9a-f]{2}ffffffffffffffff[0-9a-f]{4}\b")),
     ("Cipher Mode Complete", re.compile(
         r"GSM service uplink sapi=0 pd=06 message=32 length=2")),
     ("incoming SETUP", re.compile(
@@ -35,7 +38,9 @@ CHECKPOINTS = (
         r"GSM service uplink sapi=0 pd=03 message=01")),
     ("organic TCH/F channel configuration", re.compile(
         r"TX packet type=02 payload=20 .*"
-        r"data=041202860271012fc12b0001002b00042b000000")),
+        # Byte 3 shifts with the call's timing (86, then 64 once
+        # registration carried MM Information); the rest is the TCH/F contract.
+        r"data=041202[0-9a-f]{2}0271012fc12b0001002b00042b000000")),
     ("TCH/F channel-change confirmation", re.compile(
         r"RX enqueue type=89 payload=8 .*data=0000000000000000")),
     ("new-link SABM", re.compile(

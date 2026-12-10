@@ -19,7 +19,7 @@ def verify(text, storage):
         raise ValueError('fixture error')
     checkpoints = COMMON_CHECKPOINTS[:5] + ((
         'own DSP cipher control', re.compile(
-            r'TX packet type=14 payload=12 .*data=0080ffffffffffffffff0000'),
+            r'TX packet type=14 payload=12 .*data=0080ffffffffffffffff[0-9a-f]{4}'),
     ),) + COMMON_CHECKPOINTS[6:] + (
         ('CP ACK', re.compile(r'GSM service uplink sapi=3 pd=09 message=04 length=2')),
         ('RP ACK', re.compile(r'GSM service uplink sapi=3 pd=09 message=01 length=5 data=8901020240')),

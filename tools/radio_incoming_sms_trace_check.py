@@ -41,13 +41,13 @@ COMMON_CHECKPOINTS = (
 
 CIPHER_CONTROL = {
     "nse8": re.compile(
-        r"TX packet type=14 payload=12 .*data=00f4ffffffffffffffff0000"),
+        r"TX packet type=14 payload=12 .*data=00f4ffffffffffffffff[0-9a-f]{4}"),
     "nsm5": re.compile(
-        r"TX packet type=14 payload=12 .*data=00ebffffffffffffffff0000"),
+        r"TX packet type=14 payload=12 .*data=00ebffffffffffffffff[0-9a-f]{4}"),
     "nhm3": re.compile(
-        r"TX packet type=14 payload=12 .*data=002effffffffffffffff0000"),
+        r"TX packet type=14 payload=12 .*data=002effffffffffffffff[0-9a-f]{4}"),
     "nsm2": re.compile(
-        r"TX packet type=14 payload=12 .*data=0080ffffffffffffffff0000"),
+        r"TX packet type=14 payload=12 .*data=0080ffffffffffffffff[0-9a-f]{4}"),
 }
 
 SMS_NVRAM_OFFSET = 50 * 32 + 11 + 9 + 16
