@@ -191,7 +191,7 @@ each one unblocks.
    former compositions `nsm2sdsp`, `nsb6sdsp`, `nhm3sdsp`), each registering
    and calling out of the box, and the 8210 (`nsm3sdsp`), and the 3310, 3330 and 5210 (2026-12-06): their HLE acceptance
    gates, cfg fixtures and NVRAM namespaces moved to `nhm5sdsp`, `nhm6sdsp`
-   and `nsm5sdsp`. The 6210 completes it (2026-12-06): `noki6210` is the
+   and `nsm5sdsp`. The 3410 followed (2026-12-10): `noki3410` is the `nhm2ap5` composition with its lab flash as default, and its HLE suites, cfg fixtures and NVRAM namespace moved to `nhm2sdsp`. Sampled moved gates pass (menu, navigation, frontier, registration, paging, incoming and outgoing lifecycles, SMS inbox, smart-message persistence, flash PMM, SIP outgoing call, physical duplex, A5/1 degraded, model frontier state); `verify-3410-radio-reselection-same-lac` fails at the serving-cell commit, and `verify-3310-radio-reselection-same-lac` fails at its registration checkpoint on an untouched machine, so the same-LAC reselection gates are recorded as failing before this move. The 6210 completes it (2026-12-06): `noki6210` is the
    `npe3ap5` composition at the 45.5 MHz reference clock with its own
    synthetic records, and calls out of the box; the former composition is
    `npe3sdsp` (its research suites already ran on `npe3hle`). Every ROM6
@@ -298,7 +298,7 @@ each one unblocks.
 | 6110 NSE-3 | Bootstrap capture or internal ROM; 24C64; pre-upload pair | Everything after boot (`6110_bringup.md:1636`) |
 | 8855 NSM-4 | Mask; PMM; flash tail, flash part and SRAM; DSP cadence; own RF and audio calibration | Lab gates pass on the 5210's tuning (2026-12-09); own tuning replaces the donor's |
 | 3210 NSE-8 | Mask; configured EEPROM (display descriptor `0x0749`); LCD, GENSIO and keypad timing | Native composition (ROM4 or ROM6 unknown); Toolkit tone completion; GENSIO SELECT peripherals |
-| 3310 NHM-5, 3330 NHM-6, 3410 NHM-2 | Masks; 3330 authentic PMM | Normal-machine promotion of `nhm2ap5` (all three pass their lab gates); replace the 3310 58-exchange bootstrap count with a real completion |
+| 3310 NHM-5, 3330 NHM-6, 3410 NHM-2 | Masks; 3330 authentic PMM | Replace the 3310 58-exchange bootstrap count with a real completion |
 | 5210 NSM-5 | Mask, internal-ROM identity; PCMDCLK 512 kHz vs 1 MHz | Promoted to `noki5210` (lab, 2026-12-06; HLE suites on `nsm5sdsp`); mode-4 DSP semantics; channel `0x62`; phone-memory capacity |
 | 2100 NAM-2 | v5.84 PMM and identity; flash part and OTP; BSI | Set-time prompt to usable idle; PMM erase span; SIM and radio |
 | 3610 NAM-1 | PMM `0x5f0000..0x5fffff` | Channel-`0x5f` lifecycle; SIM, keypad and radio after the readiness gate |

@@ -90,7 +90,8 @@ MAME_PATCHES := patches/mame-nokia-dct3-driver-name.patch \
 	patches/mame-rom6-lab-normals-2.patch \
 	patches/mame-rom6-lab-normals-3.patch \
 	patches/mame-rom6-lab-normals-4.patch \
-	patches/mame-rom6-lab-normals-5.patch
+	patches/mame-rom6-lab-normals-5.patch \
+	patches/mame-rom6-lab-normals-6.patch
 LIB_COMPONENTS := lib/util/gsmfr.cpp lib/util/gsmfr.h
 CPU_COMPONENTS := cpu/tms320c54x/tms320c54x.cpp \
 	cpu/tms320c54x/tms320c54x.h cpu/tms320c54x/tms320c54x_decode.h cpu/tms320c54x/tms320c54x_gates.h \
@@ -1123,7 +1124,7 @@ ccont-runtime-census:
 	test -f $(RUN_DIR)_3310/error.log
 	@$(MAKE) --no-print-directory run PHONE=nhm6sdsp BIOS=450e RUN_DIR=$(RUN_DIR)_3330 SECONDS=2 RUN_VERBOSE=1
 	test -f $(RUN_DIR)_3330/error.log
-	@$(MAKE) --no-print-directory run PHONE=noki3410 BIOS=546e RUN_DIR=$(RUN_DIR)_3410 SECONDS=2 RUN_VERBOSE=1
+	@$(MAKE) --no-print-directory run PHONE=nhm2sdsp BIOS=546e RUN_DIR=$(RUN_DIR)_3410 SECONDS=2 RUN_VERBOSE=1
 	test -f $(RUN_DIR)_3410/error.log
 	$(VENV)/bin/python tools/ccont_runtime_census.py --check --json docs/data/ccont_runtime_census.json \
 		--log 3210-v6.00 $(RUN_DIR)_3210v6/error.log --log 3210-v5.01 $(RUN_DIR)_3210v5/error.log \
@@ -1990,11 +1991,11 @@ rom6-lab-defaults: build-mame
 	$(PYTHON) tools/make_rom6_lab_defaults.py --mame-roms $(MAME_DIR)/roms
 
 # The ordinary 8250, 3350, 5510, 8850, 8890, 6250, 8210, 3310, 3330, 5210,
-# 6210, 8290 and 8855 out of the box: no provisioned NVRAM or configuration
+# 3410, 6210, 8290 and 8855 out of the box: no provisioned NVRAM or configuration
 # (dct3_lab_cell_defaults is the gates' cell); each registers and carries its
 # lab traffic call.
 verify-rom6-out-of-box: build rom6-lab-defaults
-	@set -e; for model in nsm3d nhm9 nmp5 nsm2 nsb6 nhm3 nsm3 nhm5 nhm6 nsm5 npe3 nsb7 nsm4; do \
+	@set -e; for model in nsm3d nhm9 nmp5 nsm2 nsb6 nhm3 nsm3 nhm2 nhm5 nhm6 nsm5 npe3 nsb7 nsm4; do \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --scenario registration --out-of-box --mame $(MAME_DIR)/mame; \
 		$(VENV)/bin/python tools/run_rom6_lab_call.py $$model --out-of-box --mame $(MAME_DIR)/mame; \
 	done
@@ -2410,7 +2411,7 @@ mad2-runtime-census:
 	test -f $(RUN_DIR)_3310/error.log
 	@$(MAKE) --no-print-directory run PHONE=nhm6sdsp BIOS=450e RUN_DIR=$(RUN_DIR)_3330 SECONDS=2 RUN_VERBOSE=1
 	test -f $(RUN_DIR)_3330/error.log
-	@$(MAKE) --no-print-directory run PHONE=noki3410 BIOS=546e RUN_DIR=$(RUN_DIR)_3410 SECONDS=2 RUN_VERBOSE=1
+	@$(MAKE) --no-print-directory run PHONE=nhm2sdsp BIOS=546e RUN_DIR=$(RUN_DIR)_3410 SECONDS=2 RUN_VERBOSE=1
 	test -f $(RUN_DIR)_3410/error.log
 	$(VENV)/bin/python tools/mad2_runtime_census.py --check --json docs/data/mad2_runtime_census.json \
 		--log 3210-v6.00 $(RUN_DIR)_3210v6/error.log --log 3210-v5.01 $(RUN_DIR)_3210v5/error.log \
@@ -2437,7 +2438,7 @@ storage-runtime-census:
 	@$(MAKE) --no-print-directory run PHONE=noki3210 BIOS=501 ROM=roms/nokia_3210_nse-8_v05_01_full_hu.fls RUN_DIR=$(RUN_DIR)_3210v5 SECONDS=2
 	@$(MAKE) --no-print-directory run PHONE=nhm5sdsp BIOS=639 RUN_DIR=$(RUN_DIR)_3310 SECONDS=2
 	@$(MAKE) --no-print-directory run PHONE=nhm6sdsp BIOS=450e RUN_DIR=$(RUN_DIR)_3330 SECONDS=2
-	@$(MAKE) --no-print-directory run PHONE=noki3410 BIOS=546e RUN_DIR=$(RUN_DIR)_3410 SECONDS=2
+	@$(MAKE) --no-print-directory run PHONE=nhm2sdsp BIOS=546e RUN_DIR=$(RUN_DIR)_3410 SECONDS=2
 	$(VENV)/bin/python tools/storage_runtime_census.py --check \
 		--json docs/data/storage_runtime_census.json \
 		--summary 3210-v6.00 $(RUN_DIR)_3210v6/boot_summary.txt \

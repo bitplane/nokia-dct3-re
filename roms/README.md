@@ -573,9 +573,11 @@ are retained under `reference-docs/nhm9/` with hashes in that same contract.
 
 Place `NHM2NX05.460`, `NHM2NX05.46E`, and `3410 virgin eeprom.pmm` in
 `roms/3410-nhm2-v546/`. `make normalize-3410` reconstructs the MCU+PPM and PMM
-regions, verifies their pinned hashes, and prepares the `noki3410` ROM set.
-The v5.46 set is the default 3410 BIOS; the older local v5.06 MCU/PPM image is
-retained as a separate, unprovisioned comparison BIOS.
+regions, verifies their pinned hashes, and prepares the 3410 ROM set. On the
+HLE research machine `nhm2sdsp` the v5.46 set is the default BIOS; the older
+local v5.06 MCU/PPM image is retained as a separate, unprovisioned comparison
+BIOS. The normal `noki3410` boots the lab flash built by `make
+rom6-lab-defaults`.
 
 ### Nokia 5210 NSM-5 v5.40
 

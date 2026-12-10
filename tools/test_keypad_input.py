@@ -143,7 +143,7 @@ class KeypadInputTest(unittest.TestCase):
             self.assertIn(f'PORT_NAME("{name}")', ports)
             self.assertIn(keycode, ports)
         self.assertIn(
-            "SYST( 2002, noki3410, 0,      0,      noki3410, noki3410,",
+            "SYST( 2002, nhm2sdsp, noki3410, 0, noki3410, noki3410,",
             self.driver,
         )
 

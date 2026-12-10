@@ -185,7 +185,7 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
 OUT_OF_BOX = {'nsm3d': 'noki8250', 'nhm9': 'noki3350', 'nmp5': 'noki5510', 'nsb7': 'noki8290', 'nsm4': 'noki8855',
               'nsm2': 'noki8850', 'nsb6': 'noki8890', 'nhm3': 'noki6250',
               'nsm3': 'noki8210',
-              'nhm5': 'noki3310', 'nhm6': 'noki3330', 'nsm5': 'noki5210',
+              'nhm2': 'noki3410', 'nhm5': 'noki3310', 'nhm6': 'noki3330', 'nsm5': 'noki5210',
               'npe3': 'noki6210'}
 
 

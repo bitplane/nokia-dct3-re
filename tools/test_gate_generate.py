@@ -250,7 +250,7 @@ class ProductRunTest(unittest.TestCase):
         for name, value in self.runs.items():
             model = name[len("DCT3_RUN_"):].split("_")[0]
             # Promoted normals keep their HLE suites on the *sdsp clones.
-            machine = {"3310": "nhm5sdsp", "3330": "nhm6sdsp", "5210": "nsm5sdsp"}.get(model, f"noki{model}")
+            machine = {"3310": "nhm5sdsp", "3330": "nhm6sdsp", "3410": "nhm2sdsp", "5210": "nsm5sdsp"}.get(model, f"noki{model}")
             self.assertIn(f"PHONE={machine}", value)
 
     def test_no_recipe_still_inlines_a_named_identity(self):

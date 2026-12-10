@@ -249,6 +249,10 @@ both ways, and the default soft-key SMS path is the phone's own. Without the
 lab cell it restarts at 31.96 s, the no-cell reset of the other native
 machines. The NHM-2 mask itself is still not acquired.
 
+The normal `noki3410` is this composition (2026-12-10): it boots the lab
+flash (`nhm2_lab_flash.bin`) and the gates' cell by default, and registers and
+carries the lab call out of the box. The HLE suites run on `nhm2sdsp`.
+
 ## Reviewed external leads
 
 Reference snapshot: `djr-747/nokia-dct3-emu` commit

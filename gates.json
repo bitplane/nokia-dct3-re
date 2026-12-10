@@ -18,7 +18,7 @@
     "DCT3_RUN_3210_V501": "PHONE=noki3210 BIOS=501",
     "DCT3_RUN_3310": "PHONE=nhm5sdsp BIOS=639",
     "DCT3_RUN_3330": "PHONE=nhm6sdsp BIOS=450e",
-    "DCT3_RUN_3410": "PHONE=noki3410 BIOS=546e",
+    "DCT3_RUN_3410": "PHONE=nhm2sdsp BIOS=546e",
     "DCT3_RUN_3210": "PHONE=noki3210"
   },
   "shell_guards": {
@@ -5618,7 +5618,7 @@
           "before_script": [],
           "script": "tools/flash_pmm_persistence_check.py",
           "arguments": [
-            "$(RUN_DIR)_flash_pmm_nvram/noki3410/flash",
+            "$(RUN_DIR)_flash_pmm_nvram/nhm2sdsp/flash",
             "roms/noki3410/3410f546e.fls",
             "\"roms/noki3410/3410 virgin eeprom 005f0000.fls\""
           ],
@@ -9969,7 +9969,7 @@
       "recipe": [
         "\t@set -e; \\",
         "\t$(MAKE) --no-print-directory build JOBS=$(JOBS); \\",
-        "\t$(call prepare_host_run,$(RUN_DIR),noki3410,546e); \\",
+        "\t$(call prepare_host_run,$(RUN_DIR),nhm2sdsp,546e); \\",
         "\tenv NOKIA_DCT3_LUA_QUIET=1 \\",
         "\t\tNOKIA_DCT3_POST_READY_KEYS=end,wait1000,5,5,5,1,2,3,4,send \\",
         "\t\tNOKIA_DCT3_POST_READY_KEY_DELAY_MS=16000 \\",
@@ -9980,7 +9980,7 @@
         "\t\t$(VENV)/bin/python tools/run_host_call_adapter_gate.py \\",
         "\t\t\t--port $(HOST_CALL_3410_PORT) --cwd . \\",
         "\t\t\t--decision connect --terminate -- \\",
-        "\t\t\t$(PYTHON) tools/run_mame_isolated.py --mame-dir $(MAME_DIR) --run-dir $(RUN_DIR) -- noki3410 -bios 546e -rompath roms -log \\",
+        "\t\t\t$(PYTHON) tools/run_mame_isolated.py --mame-dir $(MAME_DIR) --run-dir $(RUN_DIR) -- nhm2sdsp -bios 546e -rompath roms -log \\",
         "\t\t\t-video none -sound none -keyboardprovider none \\",
         "\t\t\t-mouseprovider none -lightgunprovider none -joystickprovider none \\",
         "\t\t\t-midiprovider none -skip_gameinfo -nothrottle \\",
@@ -10003,7 +10003,7 @@
       "recipe": [
         "\t@set -e; \\",
         "\t$(MAKE) --no-print-directory build JOBS=$(JOBS); \\",
-        "\t$(call prepare_host_run,$(RUN_DIR),noki3410,546e); \\",
+        "\t$(call prepare_host_run,$(RUN_DIR),nhm2sdsp,546e); \\",
         "\tenv NOKIA_DCT3_LUA_QUIET=1 \\",
         "\t\tNOKIA_DCT3_POST_READY_KEYS=end,wait1000,5,5,5,1,2,3,4,send \\",
         "\t\tNOKIA_DCT3_POST_READY_KEY_DELAY_MS=16000 \\",
@@ -10014,7 +10014,7 @@
         "\t\t$(VENV)/bin/python tools/run_host_call_adapter_gate.py \\",
         "\t\t\t--port $(HOST_CALL_3410_PORT) --cwd . \\",
         "\t\t\t--decision connect --media-frames 200 -- \\",
-        "\t\t\t$(PYTHON) tools/run_mame_isolated.py --mame-dir $(MAME_DIR) --run-dir $(RUN_DIR) -- noki3410 -bios 546e -rompath roms -log \\",
+        "\t\t\t$(PYTHON) tools/run_mame_isolated.py --mame-dir $(MAME_DIR) --run-dir $(RUN_DIR) -- nhm2sdsp -bios 546e -rompath roms -log \\",
         "\t\t\t-video none -sound none -keyboardprovider none \\",
         "\t\t\t-mouseprovider none -lightgunprovider none -joystickprovider none \\",
         "\t\t\t-midiprovider none -skip_gameinfo -nothrottle \\",
@@ -12084,7 +12084,7 @@
             "received",
             "$(RUN_DIR)_receive/error.log",
             "$(RUN_DIR)_receive",
-            "$(RUN_DIR)_prepare/nvram/noki3410/sim_card"
+            "$(RUN_DIR)_prepare/nvram/nhm2sdsp/sim_card"
           ],
           "options": []
         },
@@ -12124,7 +12124,7 @@
             "read",
             "$(RUN_DIR)_read/error.log",
             "$(RUN_DIR)_read",
-            "$(RUN_DIR)_prepare/nvram/noki3410/sim_card"
+            "$(RUN_DIR)_prepare/nvram/nhm2sdsp/sim_card"
           ],
           "options": []
         },
@@ -12164,7 +12164,7 @@
             "deleted",
             "$(RUN_DIR)_delete/error.log",
             "$(RUN_DIR)_delete",
-            "$(RUN_DIR)_prepare/nvram/noki3410/sim_card"
+            "$(RUN_DIR)_prepare/nvram/nhm2sdsp/sim_card"
           ],
           "options": []
         }
@@ -13116,12 +13116,12 @@
             "nhm2",
             "$(RUN_DIR)_save/error.log",
             "$(RUN_DIR)_save",
-            "$(RUN_DIR)_save/nvram/noki3410/flash",
-            "$(RUN_DIR)_reference/nvram/noki3410/flash",
-            "$(RUN_DIR)_save/nvram/noki3410/eeprom",
-            "$(RUN_DIR)_reference/nvram/noki3410/eeprom",
-            "$(RUN_DIR)_save/nvram/noki3410/sim_card",
-            "$(RUN_DIR)_reference/nvram/noki3410/sim_card",
+            "$(RUN_DIR)_save/nvram/nhm2sdsp/flash",
+            "$(RUN_DIR)_reference/nvram/nhm2sdsp/flash",
+            "$(RUN_DIR)_save/nvram/nhm2sdsp/eeprom",
+            "$(RUN_DIR)_reference/nvram/nhm2sdsp/eeprom",
+            "$(RUN_DIR)_save/nvram/nhm2sdsp/sim_card",
+            "$(RUN_DIR)_reference/nvram/nhm2sdsp/sim_card",
             "saved"
           ],
           "options": []
@@ -13166,12 +13166,12 @@
             "nhm2",
             "$(RUN_DIR)_cold/error.log",
             "$(RUN_DIR)_cold",
-            "$(RUN_DIR)_save/nvram/noki3410/flash",
-            "$(RUN_DIR)_reference/nvram/noki3410/flash",
-            "$(RUN_DIR)_save/nvram/noki3410/eeprom",
-            "$(RUN_DIR)_reference/nvram/noki3410/eeprom",
-            "$(RUN_DIR)_save/nvram/noki3410/sim_card",
-            "$(RUN_DIR)_reference/nvram/noki3410/sim_card",
+            "$(RUN_DIR)_save/nvram/nhm2sdsp/flash",
+            "$(RUN_DIR)_reference/nvram/nhm2sdsp/flash",
+            "$(RUN_DIR)_save/nvram/nhm2sdsp/eeprom",
+            "$(RUN_DIR)_reference/nvram/nhm2sdsp/eeprom",
+            "$(RUN_DIR)_save/nvram/nhm2sdsp/sim_card",
+            "$(RUN_DIR)_reference/nvram/nhm2sdsp/sim_card",
             "cold"
           ],
           "options": []
@@ -13692,7 +13692,7 @@
           "script": "tools/radio_incoming_smart_message_trace_check.py",
           "arguments": [
             "$(RUN_DIR)/error.log",
-            "$(RUN_DIR)/nvram/noki3410/sim_card"
+            "$(RUN_DIR)/nvram/nhm2sdsp/sim_card"
           ],
           "options": []
         }
@@ -15938,7 +15938,7 @@
       "steps": [{
         "step": "delegate", "silent": true,
         "target": "verify-radio-outgoing-call-sip",
-        "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3410 SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end,wait1000,5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=16000 SIP_HANDSET_KEY_DURATION_MS=120 SIP_HANDSET_KEY_GAP_MS=240 SIP_HANDSET_RUNNER_ARGS='--product 3410' SIP_HANDSET_SECONDS=45"
+        "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm2sdsp SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end,wait1000,5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=16000 SIP_HANDSET_KEY_DURATION_MS=120 SIP_HANDSET_KEY_GAP_MS=240 SIP_HANDSET_RUNNER_ARGS='--product 3410' SIP_HANDSET_SECONDS=45"
       }]
     },
     {
@@ -15948,7 +15948,7 @@
       "steps": [{
         "step": "delegate", "silent": true,
         "target": "verify-radio-outgoing-call-sip",
-        "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3410 SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS='$(SIP_3410_INCOMING_KEYS)' SIP_HANDSET_KEY_DELAY_MS=1000 SIP_HANDSET_KEY_DURATION_MS=200 SIP_HANDSET_KEY_GAP_MS=300 SIP_HANDSET_RUNNER_ARGS='$(SIP_3410_INCOMING_RUNNER_ARGS)' SIP_HANDSET_SCRIPT=$(SIP_3410_INCOMING_SCRIPT) SIP_HANDSET_SECONDS=40"
+        "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm2sdsp SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS='$(SIP_3410_INCOMING_KEYS)' SIP_HANDSET_KEY_DELAY_MS=1000 SIP_HANDSET_KEY_DURATION_MS=200 SIP_HANDSET_KEY_GAP_MS=300 SIP_HANDSET_RUNNER_ARGS='$(SIP_3410_INCOMING_RUNNER_ARGS)' SIP_HANDSET_SCRIPT=$(SIP_3410_INCOMING_SCRIPT) SIP_HANDSET_SECONDS=40"
       }]
     },
     {
@@ -16152,7 +16152,7 @@
           "step": "delegate",
           "silent": true,
           "target": "verify-radio-outgoing-call-sip",
-          "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3410 SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end SIP_HANDSET_KEY_DELAY_MS=1000 SIP_HANDSET_KEY_DURATION_MS=200 SIP_HANDSET_KEY_GAP_MS=300 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-idle --product 3410' SIP_HANDSET_SCRIPT=../tools/sip_3410_idle_state_roundtrip.lua SIP_HANDSET_SECONDS=48"
+          "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm2sdsp SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end SIP_HANDSET_KEY_DELAY_MS=1000 SIP_HANDSET_KEY_DURATION_MS=200 SIP_HANDSET_KEY_GAP_MS=300 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-idle --product 3410' SIP_HANDSET_SCRIPT=../tools/sip_3410_idle_state_roundtrip.lua SIP_HANDSET_SECONDS=48"
         }
       ]
     },
@@ -16217,7 +16217,7 @@
           "step": "delegate",
           "silent": true,
           "target": "verify-radio-outgoing-call-sip",
-          "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3410 SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end,wait1000,5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=16000 SIP_HANDSET_KEY_DURATION_MS=120 SIP_HANDSET_KEY_GAP_MS=240 SIP_HANDSET_RUNNER_ARGS='--product 3410 --sip-response 486'"
+          "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm2sdsp SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end,wait1000,5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=16000 SIP_HANDSET_KEY_DURATION_MS=120 SIP_HANDSET_KEY_GAP_MS=240 SIP_HANDSET_RUNNER_ARGS='--product 3410 --sip-response 486'"
         }
       ]
     },
@@ -16230,7 +16230,7 @@
           "step": "delegate",
           "silent": true,
           "target": "verify-radio-outgoing-call-sip",
-          "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3410 SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end,wait1000,5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=16000 SIP_HANDSET_KEY_DURATION_MS=120 SIP_HANDSET_KEY_GAP_MS=240 SIP_HANDSET_RUNNER_ARGS='--product 3410 --sip-response 480'"
+          "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm2sdsp SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end,wait1000,5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=16000 SIP_HANDSET_KEY_DURATION_MS=120 SIP_HANDSET_KEY_GAP_MS=240 SIP_HANDSET_RUNNER_ARGS='--product 3410 --sip-response 480'"
         }
       ]
     },
@@ -16295,7 +16295,7 @@
           "step": "delegate",
           "silent": true,
           "target": "verify-radio-outgoing-call-sip",
-          "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3410 SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end,wait1000,5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=16000 SIP_HANDSET_KEY_DURATION_MS=120 SIP_HANDSET_KEY_GAP_MS=240 SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --product 3410' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_connected_state_roundtrip.lua SIP_HANDSET_SECONDS=48"
+          "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm2sdsp SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end,wait1000,5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=16000 SIP_HANDSET_KEY_DURATION_MS=120 SIP_HANDSET_KEY_GAP_MS=240 SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --product 3410' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_connected_state_roundtrip.lua SIP_HANDSET_SECONDS=48"
         }
       ]
     },
@@ -16308,7 +16308,7 @@
           "step": "delegate",
           "silent": true,
           "target": "verify-radio-outgoing-call-sip",
-          "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=noki3410 SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end,wait1000,5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=16000 SIP_HANDSET_KEY_DURATION_MS=120 SIP_HANDSET_KEY_GAP_MS=240 SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --sip-response 180 --product 3410' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_state_roundtrip.lua SIP_HANDSET_SECONDS=48"
+          "command": "$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm2sdsp SIP_HANDSET_BIOS=546e SIP_HANDSET_KEYS=end,wait1000,5,5,5,1,2,3,4,send SIP_HANDSET_KEY_DELAY_MS=16000 SIP_HANDSET_KEY_DURATION_MS=120 SIP_HANDSET_KEY_GAP_MS=240 SIP_HANDSET_RUNNER_ARGS='--restore-outgoing --sip-response 180 --product 3410' SIP_HANDSET_SCRIPT=../tools/sip_outgoing_state_roundtrip.lua SIP_HANDSET_SECONDS=48"
         }
       ]
     },

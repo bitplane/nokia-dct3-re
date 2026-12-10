@@ -48,7 +48,7 @@ case "$product" in
         storage_args=("SIP_HANDSET_NVRAM_DIR=$(realpath "$SIP_WAVEFORM_NVRAM_DIR")" SIP_HANDSET_PRESERVE_NVRAM=1)
         ;;
     3410)
-        machine=noki3410 bios=546e
+        machine=nhm2sdsp bios=546e
         keys='end,wait1000,5,5,5,1,2,3,4,send'
         key_delay=16000 key_duration=120 key_gap=240
         ;;

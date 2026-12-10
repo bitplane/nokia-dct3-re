@@ -25,7 +25,7 @@ local ram_dumped = false
 local quiet = os.getenv("NOKIA_DCT3_LUA_QUIET") == "1"
 local bios = machine.options.entries.bios:value()
 local v501 = bios == "501"
-local is_3410 = machine.system.name == "noki3410"
+local is_3410 = machine.system.name == "nhm2sdsp"
 local is_2100 = machine.system.name == "noki2100"
 local is_3610 = machine.system.name == "noki3610"
 local is_5210 = machine.system.name == "nsm5sdsp"

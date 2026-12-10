@@ -29,6 +29,7 @@ DEFAULTS = {
     'noki8890': ('nsb6', 'nsb6_lab_flash.bin', 0x200000, 'fbf609d6498de4f6b87d8be58e817c8edbb4da7d'),
     'noki6250': ('nhm3', 'nhm3_lab_flash.bin', 0x400000, 'abbb9b893c7e0973d57589818856b729f18c2a1e'),
     'noki8210': ('nsm3', 'nsm3_lab_flash.bin', 0x200000, 'a356ceaabe943c4a5a0631e41385b027d9ed84d3'),
+    'noki3410': ('nhm2', 'nhm2_lab_flash.bin', 0x400000, 'ee0fd54abafc54bd0dd84af4520e24caae45416d'),
     'noki3310': ('nhm5', 'nhm5_lab_flash.bin', 0x200000, '181f1f56e1cbb6915836555a59a7d206653d50bf'),
     'noki3330': ('nhm6', 'nhm6_lab_flash.bin', 0x400000, 'c5b581eff55ef7eb09dad88e34b4fa09b8c5f684'),
     'noki5210': ('nsm5', 'nsm5_lab_flash.bin', 0x400000, '68e4bad810805014a2a294d89fb853753885330a'),
