@@ -182,7 +182,9 @@ def check_nhm5_search(path: pathlib.Path, rom: pathlib.Path | None = None) -> No
 			and data[10:12] == b"\x00\x58"), None)
 	no_psw_found = first("rx", 0x8A, search["time"])
 
-	if sch is None or sch["length"] != 34:
+	# The SCH RECEIVED_BLOCK is channel 0x40 with no L2 block: fourteen bytes
+	# since the multi-cell peer (d61f92c1); 34 bytes is the BCCH/CCCH form.
+	if sch is None or sch["length"] != 14 or not sch["data"].startswith("40"):
 		raise SystemExit("NHM-5 active candidate window did not receive its SCH block")
 	sch_data = bytes.fromhex(sch["data"])
 	if sch_data[0] != 0x40 or sch_data[6:8] != b"\x00\x58":
@@ -190,7 +192,12 @@ def check_nhm5_search(path: pathlib.Path, rom: pathlib.Path | None = None) -> No
 	if configure is None or configure["length"] != 20:
 		raise SystemExit("NHM-5 SCH did not organically publish CHANNEL_CONFIGURE type 0x02/20")
 	configure_data = bytes.fromhex(configure["data"])
-	if configure_data[:3] != b"\x04\x12\x02" or configure_data[10:12] != b"\x00\x58":
+	# Bytes 1-2 are the BSIC the firmware decoded from the SCH bits (byte 10
+	# >> 2) and its BCC. On this carrier, which the network does not model,
+	# those bits carry BSIC 0 (header byte 1 keeps the 0x12 fallback).
+	sch_bsic = sch_data[10] >> 2
+	if (configure_data[:3] != bytes((0x04, sch_bsic, sch_bsic & 7)) or
+			configure_data[10:12] != b"\x00\x58"):
 		raise SystemExit("NHM-5 CHANNEL_CONFIGURE did not preserve SCH/BSIC/channel fields")
 	if no_psw_left is None or channel_changed is None or ra_info is None:
 		raise SystemExit("NHM-5 channel-change completion sequence is incomplete")
