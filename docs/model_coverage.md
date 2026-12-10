@@ -273,10 +273,14 @@ each one unblocks.
    - After MM Information the NHM-5 sends nothing for about 4 s before the
      SETUP. The 5210 takes 15 ms. The cause is not established. The
      boundary gate now runs 20 s.
-   - Still failing, not caused by this work: `verify-3410-radio-a5-1-outgoing-degraded`
-     (uplink impairments produce no bad speech frame, twice) and
-     `verify-8850-pin-host-incoming-call` (signalling passes; the ringing
-     frame shows the caller, but the pinned crop includes the signal bars).
+   - Fixed 2026-12-10: the speech decoder flagged bad frames by the 3-bit
+     parity alone, which passes some four-burst inversions of quiet frames.
+     So `verify-3410-radio-a5-1-outgoing-degraded` saw no uplink bad frame.
+     It now also rejects blocks whose Viterbi path distance exceeds 32
+     (clean and lightly corrupted blocks stay below 10, inverted ones at
+     47+). The degraded-speech check accepts the handset's rising downlink
+     counter as evidence that the downlink continued after a late uplink
+     loss. The 8850 ringing check crops out the signal and battery bars.
 
 ### Per product
 

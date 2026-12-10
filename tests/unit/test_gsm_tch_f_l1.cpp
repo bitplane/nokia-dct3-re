@@ -217,8 +217,8 @@ void test_stateful_diagonal_stream()
 void test_periodic_hard_errors_depend_on_speech_content()
 {
 	// The laboratory peer inverts four consecutive traffic bursts every 144.
-	// A decoder verdict is not a payload equality guarantee: the limited
-	// speech parity can accept a corrupted word for particular source bits.
+	// The limited speech parity can accept a corrupted word for particular
+	// source bits (all-zero here); the path-distance check rejects it.
 	for (unsigned pattern = 0; pattern < 3; ++pattern)
 	{
 		speech_bits bits{};
@@ -249,7 +249,7 @@ void test_periodic_hard_errors_depend_on_speech_content()
 			}
 			assert(total == 143);
 			assert(changed == (impaired ? 7 : 0));
-			assert(bad == (impaired && pattern != 0 ? 7 : 0));
+			assert(bad == (impaired ? 7 : 0));
 		}
 	}
 }

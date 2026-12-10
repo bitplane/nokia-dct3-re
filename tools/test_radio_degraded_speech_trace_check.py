@@ -66,6 +66,13 @@ class RadioDegradedSpeechTraceCheckTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "independent downlink"):
             self.run_check(lines)
 
+    def test_accepts_late_uplink_loss_when_downlink_counter_continues(self):
+        lines = self.good_lines() + [
+            "radio_l1: direction=uplink kind=speech good=0 count=2 fn=200 t=12.025000",
+            "dsp_hle: speech stop control=040a uplink=110 downlink=108 t=12.200000",
+        ]
+        self.assertIn("observed 1", self.run_check(lines))
+
 
 if __name__ == "__main__":
     unittest.main()

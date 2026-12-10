@@ -343,9 +343,16 @@ decoded_speech decode_speech(const coded_block &coded)
 			decoded.bits.begin() + 185, decoded.bits.end(),
 			[](bit value) { return value == 0; });
 
+	// The three-bit class-1a parity alone passes some heavily corrupted
+	// words (for example quiet frames under a four-burst inversion). Like a
+	// real receiver's quality-based BFI, also reject blocks whose Viterbi
+	// path disagrees with the received class-1 bits far beyond correctable
+	// noise: a few scattered errors stay below 9, a burst inversion at 47+.
+	static constexpr unsigned max_path_distance = 32;
 	decoded_speech result{};
 	result.frame = pack_speech(serial_order(d));
-	result.good = parity_ok && tail_ok;
+	result.good = parity_ok && tail_ok &&
+			decoded.distance <= max_path_distance;
 	result.corrected_bits = decoded.distance;
 	return result;
 }

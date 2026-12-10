@@ -39,6 +39,10 @@ PEER_CONCEALMENT_RE = re.compile(
 )
 
 
+DOWNLINK_COUNT_RE = re.compile(
+    r"dsp_hle: speech (?:tick|stop control=[0-9a-f]+) uplink=\d+ "
+    r"downlink=(\d+) .*?t=([0-9.]+)"
+)
 SPEECH_STOP_RE = re.compile(
     r"dsp_hle: speech stop control=[0-9a-f]+ uplink=\d+ "
     r"downlink=\d+ t=([0-9.]+)"
@@ -128,9 +132,22 @@ def check(
     last_uplink_bad_time = max(
         entry[3] for entry in bad if entry[0] == "uplink"
     )
-    if not any(exchange > 100 and downlink_peak and time > last_uplink_bad_time
-               for exchange, _, downlink_peak, _, _, _, time
-               in peer_concealment):
+    # The network samples its exchanges once a second, so a loss in the call's
+    # final second may have no later sample. The handset's downlink frame
+    # counter (speech ticks and the speech-stop line) still shows whether
+    # downlink frames kept arriving after the loss.
+    downlink_counts = [
+        (int(downlink), float(time))
+        for downlink, time in DOWNLINK_COUNT_RE.findall(text)
+    ]
+    before = max((count for count, time in downlink_counts
+                  if time <= last_uplink_bad_time), default=0)
+    after = max((count for count, time in downlink_counts
+                 if time > last_uplink_bad_time), default=0)
+    if not (after > max(before, 100) or any(
+            exchange > 100 and downlink_peak and time > last_uplink_bad_time
+            for exchange, _, downlink_peak, _, _, _, time
+            in peer_concealment)):
         raise ValueError(
             "independent downlink did not continue after an uplink bad frame"
         )

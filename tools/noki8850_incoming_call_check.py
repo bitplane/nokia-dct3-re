@@ -62,8 +62,10 @@ def verify(text: str) -> None:
 
 def check_frames(directory):
     for filename, crop, expected in (
-        ('8850_incoming_ringing.png', (0, 8, 84, 32),
-         '6771b066d732e56179188b87c75af8eda731c5d3b3100c44e8aa716c026942e3'),
+        # Columns 0-4 and 81-83 hold the signal and battery bars and the
+        # antenna icon; the caller number and 'calling' text lie between.
+        ('8850_incoming_ringing.png', (5, 8, 81, 32),
+         '5623db8d10e5040fc8d17f745c99c2e3e39337c90d4500c6b45c2502a443b90c'),
         ('8850_after_incoming_call.png', (15, 0, 69, 16),
          '59b772b8dd4715490911ec43c4969b76a4cb57708473d2345b31f8e22fd77b7b'),
     ):
