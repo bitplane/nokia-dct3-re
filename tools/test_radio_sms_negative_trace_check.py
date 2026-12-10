@@ -60,13 +60,13 @@ class SmsNegativeTraceCheckTest(unittest.TestCase):
                 "sim_device: update fid=6f3c record=1 length=176",
                 f"data=89010202{reference:02x}",
                 "GSM service downlink kind=17 sapi=3 pd=09 message=04",
-                "LAPDm service Channel Release acknowledged nr=3",
+                "LAPDm service Channel Release acknowledged nr=2",
             ))
         lines.extend((
             "PCH IMSI page transmitted channel=60",
             "data=890104044a0116",
             "GSM service downlink kind=17 sapi=3 pd=09 message=04",
-            "LAPDm service Channel Release acknowledged nr=3",
+            "LAPDm service Channel Release acknowledged nr=2",
         ))
         verify("\n".join(lines), bytes(data), "capacity")
 

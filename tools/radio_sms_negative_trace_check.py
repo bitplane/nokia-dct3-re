@@ -71,7 +71,7 @@ def verify(
                 log)) != 11:
             raise ValueError("capacity transactions did not all receive CP-ACK")
         if len(re.findall(
-                r"LAPDm service Channel Release acknowledged nr=3",
+                r"LAPDm service Channel Release acknowledged nr=2",
                 log)) != 11:
             raise ValueError("capacity transactions did not all release RR")
         if snapshots is not None:

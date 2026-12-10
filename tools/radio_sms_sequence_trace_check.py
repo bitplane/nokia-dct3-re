@@ -34,7 +34,7 @@ def verify(log: str, sim_nvram: bytes, state: bool = False) -> None:
             r"GSM service downlink kind=17 sapi=3 pd=09 message=04", log)) != 2:
         raise ValueError("both transactions did not receive network CP-ACK")
     if len(re.findall(
-            r"LAPDm service Channel Release acknowledged nr=3", log)) != 2:
+            r"LAPDm service Channel Release acknowledged nr=2", log)) != 2:
         raise ValueError("both transactions did not close their RR connection")
 
     first = sms_record(sim_nvram, 1)

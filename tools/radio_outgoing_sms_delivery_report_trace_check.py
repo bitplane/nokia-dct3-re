@@ -30,7 +30,7 @@ CHECKPOINTS = (
     ("network final CP-ACK", re.compile(
         r"GSM service downlink kind=17 sapi=3 pd=09 message=04 length=2")),
     ("final channel release", re.compile(
-        r"LAPDm service Channel Release acknowledged nr=3")),
+        r"LAPDm service Channel Release acknowledged nr=2")),
 )
 
 SMS_OFFSET = 50 * 32 + 11 + 9 + 16

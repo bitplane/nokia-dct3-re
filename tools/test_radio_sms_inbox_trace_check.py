@@ -22,7 +22,7 @@ TRANSPORT = "\n".join((
     "GSM service uplink sapi=3 pd=09 message=04 length=2 data=8904",
     "GSM service uplink sapi=3 pd=09 message=01 length=5 data=8901020240",
     "GSM service downlink kind=17 sapi=3 pd=09 message=04",
-    "LAPDm service Channel Release acknowledged nr=3",
+    "LAPDm service Channel Release acknowledged nr=2",
     "PCH IMSI page transmitted channel=60",
 ))
 

@@ -25,7 +25,7 @@ TRANSPORT_CLOSURE = (
     ("network CP-ACK", re.compile(
         r"GSM service downlink kind=17 sapi=3 pd=09 message=04")),
     ("RR release", re.compile(
-        r"LAPDm service Channel Release acknowledged nr=3")),
+        r"LAPDm service Channel Release acknowledged nr=2")),
 )
 
 

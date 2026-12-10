@@ -16,12 +16,12 @@ class SequenceTraceCheckTest(unittest.TestCase):
             "GSM service uplink sapi=3 pd=09 message=01 length=5 "
             "data=8901020240",
             "GSM service downlink kind=17 sapi=3 pd=09 message=04",
-            "LAPDm service Channel Release acknowledged nr=3",
+            "LAPDm service Channel Release acknowledged nr=2",
             "PCH IMSI page transmitted channel=60",
             "GSM service uplink sapi=3 pd=09 message=01 length=5 "
             "data=8901020241",
             "GSM service downlink kind=17 sapi=3 pd=09 message=04",
-            "LAPDm service Channel Release acknowledged nr=3",
+            "LAPDm service Channel Release acknowledged nr=2",
         ])
         nvram = bytearray(SMS_NVRAM_OFFSET + 2 * SMS_RECORD_SIZE)
         nvram[SMS_NVRAM_OFFSET] = 3
