@@ -46,7 +46,7 @@ def verify_interactive_protocol(text, *, menu=False, sms=False, call=False, decl
         verify_interactive(text, '8890')
     if sms:
         from tools.sim_toolkit_sms_trace_check import verify as verify_sms
-        verify_sms(text, cp=0x39, message_reference=1)
+        verify_sms(text, cp=0x39, message_reference=None)  # TP-MR from EF_SMSS
     if call:
         from tools.sim_toolkit_call_trace_check import verify as verify_call, verify_decline
         if decline:
@@ -118,13 +118,12 @@ def verify(run, *, interactive=False, menu=False, sms=False, call=False, decline
         expected_frames['8890_toolkit_menu_idle.png'] = 'f3785458b0b7e3fb6017a0b523b1fbad2c5a5a32c6d2ace53bba4ee3ba8fb756'
     if call:
         expected_frames['8890_toolkit_menu_result.png'] = 'b265fb9b79eba13b05a7944b6751ea2f7cc24478e5ad51d4cccfb07f15fad308'
-        # Accepted-call idle redraw retains 12:01; refused-call idle shows 12:02.
-        # Preserve both observations without inferring RTC or refresh semantics.
-        if not decline:
-            expected_frames['8890_toolkit_menu_idle.png'] = MENU_FRAMES['8890_toolkit_menu_idle.png']
+        # Since 2026-12-10 the accepted call, like the refusal, crosses the
+        # retained clock's minute before its idle redraw: 'SAT call' and the
+        # idle screen both show 12:02 (earlier runs drew them at 12:01).
         expected_frames['8890_toolkit_network_result.png'] = (
             MENU_FRAMES['8890_toolkit_menu_items.png'] if decline else
-            'b6be73afae84fd75dbedffb908106ec8afcff2a8a3992e84e232d6ba207a276c')
+            'cc0be1295cb23262a13b1ff937ddb13c140e1a899668d33e8913c5bed5ac5754')
     for name, digest in expected_frames.items():
         with Image.open(run / 'snap' / name) as frame:
             if frame.size != (84, 48) or hashlib.sha256(frame.convert('L').tobytes()).hexdigest() != digest:

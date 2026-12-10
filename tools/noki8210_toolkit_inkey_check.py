@@ -78,7 +78,7 @@ def verify_protocol(text, *, get_input=False, menu=False, sms=False, call=False,
                                'GSM service uplink sapi=0 pd=03 message=25'))
     if sms:
         from tools.sim_toolkit_sms_trace_check import verify as verify_sms
-        verify_sms(text, cp=0x39, message_reference=1)
+        verify_sms(text, cp=0x39, message_reference=None)  # TP-MR from EF_SMSS
         require_in_order(text, ('LAPDm service Channel Release acknowledged nr=2',
                                '8210_toolkit_physical: action=menu_exit'))
 

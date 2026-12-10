@@ -34,7 +34,7 @@ def verify_protocol(text, *, interactive=False, menu=False, sms=False, call=Fals
         return
     if sms:
         verify_menu(text, '8850', selection_status='9124')
-        verify_sms(text, cp=0x39, message_reference=1)
+        verify_sms(text, cp=0x39, message_reference=None)  # TP-MR from EF_SMSS
         return
     if menu:
         verify_menu(text, '8850')

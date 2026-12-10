@@ -40,7 +40,9 @@ class InkeyTest(unittest.TestCase):
         from tools.test_sim_toolkit_sms_trace_check import GOOD
         sms = GOOD.replace('data=2901', 'data=3901').replace('cp=29', 'cp=39').replace(
             'data=2904', 'data=3904').replace('090e01000781', '090e01010781')
-        text = '\n'.join(MENU_EVENTS[:-1]) + '\n' + sms + '\n8210_toolkit_physical: action=menu_exit'
+        # TP-MR 01 follows an EF_SMSS last reference of 00.
+        smss = 'sim_device: read-binary fid=6f43 offset=0 length=2 first=00\n'
+        text = smss + '\n'.join(MENU_EVENTS[:-1]) + '\n' + sms + '\n8210_toolkit_physical: action=menu_exit'
         verify_protocol(text, sms=True)
         for changed in (text.replace('3534154', '3534155'),
                         text.replace('menu_exit', 'ignored'),
