@@ -78,9 +78,12 @@ def verify(text: str, profile: str = "nse8") -> dict:
     lifecycle = (
         ("Location Updating Accept", "032245050200f11000011708"),
         ("Accept acknowledgement", "data=0080034101"),
+        # The network sends its time (MM Information) after the Accept.
+        ("MM Information", "032429053247627042210000"),
+        ("MM Information acknowledgement", "data=0080036101"),
         ("Channel Release acknowledgement",
-         "LAPDm service Channel Release acknowledged nr=3"),
-        ("Release acknowledgement", "data=0080036101"),
+         "LAPDm service Channel Release acknowledged nr=4"),
+        ("Release acknowledgement", "data=0080038101"),
         ("EF_LOCI location update",
          "sim_device: update-binary fid=6f7e offset=4 length=5"),
         ("EF_LOCI status update",

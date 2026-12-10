@@ -14,8 +14,10 @@ radio_pending_primitive: address=0010d12c old=0000 data=1000 pc=0026eb44
 dsp_hle: GSM service uplink sapi=0 pd=05 message=14 length=6
 dspif_transport: RX enqueue type=80 data=8000032245050200f11000011708
 dsp_hle: TX packet type=1b data=0080034101
-dsp_hle: LAPDm service Channel Release acknowledged nr=3
+dspif_transport: RX enqueue type=80 data=8000032429053247627042210000002b2b
 dsp_hle: TX packet type=1b data=0080036101
+dsp_hle: LAPDm service Channel Release acknowledged nr=4
+dsp_hle: TX packet type=1b data=0080038101
 sim_device: update-binary fid=6f7e offset=4 length=5
 sim_device: update-binary fid=6f7e offset=10 length=1
 dsp_hle: TX packet type=02 radio_phase=release_channel_change
