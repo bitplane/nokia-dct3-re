@@ -32,8 +32,12 @@ def verify(text: str, *, octets: int = 2, outcome: str = 'rp_ack') -> None:
         checkpoints[4:] = [
             re.compile(r'TX packet type=1b .*data=0080015301'),
             re.compile(r'RX enqueue type=80 .*data=80[0-9a-f]{18}017301'),
-            re.compile(r'TX packet type=02 .*radio_phase=release_channel_change'),
-            re.compile(r'gsm_call_adapter: sms state id=1 epoch=1 phase=ended'),
+            # The DSP deconfiguration and the host end notice are independent;
+            # either may come first, by about a millisecond.
+            re.compile(r'(?:TX packet type=02 [^\n]*radio_phase=release_channel_change[\s\S]*?'
+                       r'gsm_call_adapter: sms state id=1 epoch=1 phase=ended|'
+                       r'gsm_call_adapter: sms state id=1 epoch=1 phase=ended[\s\S]*?'
+                       r'TX packet type=02 [^\n]*radio_phase=release_channel_change)'),
         ]
     checkpoints[0] = re.compile(
         rf"gsm_call_adapter: sms request id=1 epoch=1 recipient=5551234 alphabet=gsm7 octets={octets}\b")
