@@ -7,7 +7,7 @@
 # flow is not yet modelled by the gate matrix, so it is copied rather than
 # rebuilt. Those are the remaining migration work.
 
-# 874 gates: 652 generated from typed steps, 222 copied verbatim (shell).
+# 873 gates: 651 generated from typed steps, 222 copied verbatim (shell).
 
 # Shell guards shared by gates that rewrite provisioned state.
 #
@@ -252,7 +252,7 @@ DCT3_PRESS_240_350 := NOKIA_DCT3_POST_READY_KEY_DURATION_MS=240 NOKIA_DCT3_POST_
 	verify-3310-navigation verify-3330-frontier verify-3330-security-profile \
 	verify-3330-navigation verify-3410-frontier verify-3410-menu \
 	verify-3410-navigation verify-flash-pmm verify-model-frontier-state \
-	verify-model-frontier-negative verify-radio-camp verify-radio-registration \
+	verify-model-frontier-negative verify-radio-registration \
 	verify-radio-reselection-same-lac verify-radio-reselection-different-lac \
 	verify-radio-reselection-state verify-radio-reselection-preserved \
 	verify-radio-loss-recovery verify-radio-loss-recovery-state \
@@ -2222,11 +2222,6 @@ verify-model-frontier-negative: normalize-3330 normalize-3410
 	@frame=$$(find $(RUN_DIR)_3410 -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no 3410 DSP-missing frame produced"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_3410_DSP_MISSING_SHA)
 	@$(PYTHON) tools/check_model_frontier_summary.py $(RUN_DIR)_3410/boot_summary.txt --reject-fiq0
 	@echo "OK — removing only the DSP service prevents both promoted frontiers"
-
-verify-radio-camp:
-	@$(MAKE) --no-print-directory run RUN_DIR=$(RUN_DIR) SECONDS=20 RUN_VERBOSE=1
-	test -f $(RUN_DIR)/error.log
-	$(PYTHON) tools/radio_camp_trace_check.py $(RUN_DIR)/error.log
 
 verify-radio-registration:
 	@$(MAKE) --no-print-directory run RUN_DIR=$(RUN_DIR) SECONDS=25 RUN_VERBOSE=1

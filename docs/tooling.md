@@ -165,9 +165,6 @@
     `make test-tools`.
   - `validate_evidence.py` — validates `evidence/*.json` and runtime-manifest
     structure. `make evidence-check` runs it directly.
-  - `radio_camp_trace_check.py` — validates the ordered firmware-owned path from
-    a usable RSSI candidate through channel change and SI1--SI4 acceptance.
-    `make verify-radio-camp` runs the deterministic radio peer and this checker.
   - `thumb_entries.py`, `call_closure.py`, `naming_worklist.py`,
     `function_packet.py`, `symbol_names.py`, `coverage_diff.py` — the games
     mapping loop (`make games-callgraph`, `make games-next`,

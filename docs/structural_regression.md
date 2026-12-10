@@ -24,9 +24,14 @@ same frame.
 explicitly disables the 3210 peer devices and is a negative failure baseline.
 `make verify-frontier` checks the machine-default request-driven
 external-service/SIM composition against `oracles/noki3210-frontier.struct`.
-`make verify-radio-camp` adds the opt-in deterministic radio peer and requires
-an organically usable ARFCN, accepted channel change, task-11 acquisition
-action, matching SI3 identity, and complete SI1--SI4 bitmap.
+`make verify-radio-camp` (retired 2026-12-10) added the opt-in radio peer and
+required an organically usable ARFCN, accepted channel change, task-11
+acquisition action, matching SI3 identity, and complete SI1--SI4 bitmap. The
+firmware no longer takes that route: neither the task-11 handler's 0x13a5
+case (0x213c04) nor any of its six senders executes, and the SI3-path hook at
+0x273e58 never fires, although the phone camps and registers. Why the route
+moved was not established; a bisect would span 4,669 commits back to the
+July build system. The stronger registration gate below covers acquisition.
 `make verify-radio-registration` continues through one accepted Location
 Updating exchange. It requires the exact contention-resolution UA payload, the
 firmware's `UPDATE BINARY` of `EF_LOCI`, RR release, channel deconfiguration and

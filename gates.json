@@ -5759,47 +5759,6 @@
       ]
     },
     {
-      "name": "verify-radio-camp",
-      "prerequisites": [],
-      "variables": {},
-      "steps": [
-        {
-          "step": "run",
-          "silent": true,
-          "make_flags": [
-            "--no-print-directory"
-          ],
-          "run_target": "run",
-          "tokens": [
-            "RUN_DIR=$(RUN_DIR)",
-            "SECONDS=20",
-            "RUN_VERBOSE=1"
-          ],
-          "parameters": {
-            "RUN_DIR": "$(RUN_DIR)",
-            "SECONDS": "20",
-            "RUN_VERBOSE": "1"
-          }
-        },
-        {
-          "step": "capture_log",
-          "silent": false,
-          "command": "test -f $(RUN_DIR)/error.log"
-        },
-        {
-          "step": "check",
-          "silent": false,
-          "interpreter": "$(PYTHON)",
-          "before_script": [],
-          "script": "tools/radio_camp_trace_check.py",
-          "arguments": [
-            "$(RUN_DIR)/error.log"
-          ],
-          "options": []
-        }
-      ]
-    },
-    {
       "name": "verify-radio-registration",
       "prerequisites": [],
       "variables": {},

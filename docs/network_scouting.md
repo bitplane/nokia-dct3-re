@@ -167,7 +167,8 @@ strategy used by both NHM-5 and NHM-6.
 
 ## Verified sequence
 
-`make verify-radio-camp` proves serving-cell acquisition. The stronger
+`make verify-radio-camp` proved serving-cell acquisition until its retirement
+(2026-12-10; see structural_regression.md). The stronger
 `make verify-radio-registration` for NSE-8 and
 `make verify-3310-radio-registration` for NHM-5 prove the following ordered
 firmware-owned sequence:
@@ -965,7 +966,7 @@ replayed 50 digital speech records exactly. Existing NHM-6 A5/0 resilience
 and clean A5/1 gates remain separate. No external dialog or native DSP state
 is claimed by this HLE restoration gate.
 
-1. `make verify-radio-camp` passes;
+1. `make verify-radio-camp` passes (retired 2026-12-10);
 2. `make verify-radio-registration` proves one accepted update and steady camp;
 3. `make verify-radio-authentication-boundary` and its 3310 counterpart prove
    organic handset-to-SIM authentication and authenticated registration;
