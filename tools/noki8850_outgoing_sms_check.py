@@ -62,8 +62,10 @@ def verify_silence(text: str, product: str = '8850', *, submit: str | None = Non
         ('host silence accepted', re.compile(r'gsm_call_adapter: sms decision id=1 outcome=3 result=accepted')),
         ('mobile main-link DISC', re.compile(r'TX packet type=1b .*data=0080015301')),
         ('network UA', re.compile(r'RX enqueue type=80 .*data=80[0-9a-f]{18}017301')),
-        ('physical deconfiguration', re.compile(r'TX packet type=02 .*radio_phase=release_channel_change')),
-        ('correlated host end', re.compile(r'gsm_call_adapter: sms state id=1 epoch=1 phase=ended')),
+        # The DSP deconfiguration and the host's end notice are independent;
+        # either may come first, by about a millisecond.
+        ('physical deconfiguration and correlated host end', re.compile(
+            r'(?:TX packet type=02 [^\n]*radio_phase=release_channel_change[\s\S]*?gsm_call_adapter: sms state id=1 epoch=1 phase=ended|gsm_call_adapter: sms state id=1 epoch=1 phase=ended[\s\S]*?TX packet type=02 [^\n]*radio_phase=release_channel_change)')),
         ('resumed paging', re.compile(r'PCH no-identity fill')),
     ), product + ' RP silence')
     if text.count('gsm_sms_submit:') != 1:

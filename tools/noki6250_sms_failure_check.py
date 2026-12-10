@@ -34,8 +34,9 @@ def verify(text, *, rp_silence=False):
             ('host silence accepted', r'gsm_call_adapter: sms decision id=1 outcome=3 result=accepted'),
             ('mobile main-link DISC', r'TX packet type=1b .*data=0080015301'),
             ('network UA', r'RX enqueue type=80 .*data=80[0-9a-f]{18}017301'),
-            ('deconfiguration', r'TX packet type=02 .*radio_phase=release_channel_change'),
-            ('correlated host end', r'gsm_call_adapter: sms state id=1 epoch=1 phase=ended'),
+            # Independent DSP and host events; either may come first.
+            ('deconfiguration and correlated host end',
+             r'(?:TX packet type=02 [^\n]*radio_phase=release_channel_change[\s\S]*?gsm_call_adapter: sms state id=1 epoch=1 phase=ended|gsm_call_adapter: sms state id=1 epoch=1 phase=ended[\s\S]*?TX packet type=02 [^\n]*radio_phase=release_channel_change)'),
             ('resumed paging', r'PCH no-identity fill'),
         ) + patterns[8:]
     require_ordered(text, tuple((name, re.compile(pattern)) for name, pattern in patterns), '6250')
