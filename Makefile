@@ -8,8 +8,11 @@ JOBS        ?= 4
 DCT3_RESEARCH_TRACES ?= 1
 DCT3_TEST_DRIVERS ?= 1
 
-PYTHON ?= python3
 VENV   := .venv
+SYSTEM_PYTHON ?= python3
+# Tools need the venv's packages (capstone, numpy, Pillow); use it once
+# `make venv` has created it, and the system interpreter before then.
+PYTHON ?= $(if $(wildcard $(VENV)/bin/python),$(VENV)/bin/python,$(SYSTEM_PYTHON))
 # Shared native acceptance frontend; retain the earlier menu-only selector.
 NSE1_MACHINE ?= $(if $(strip $(NSE1_MENU_MACHINE)),$(NSE1_MENU_MACHINE),nse1nc)
 DRIVER := driver/nokia_dct3.cpp
@@ -678,7 +681,7 @@ help:
 	@echo "Enable passive MAME log categories with RUN_VERBOSE=1; harness fixtures use RUN_ENV"
 
 venv:
-	$(PYTHON) -m venv $(VENV)
+	$(SYSTEM_PYTHON) -m venv $(VENV)
 	$(VENV)/bin/pip install -r requirements.txt
 
 download-mame:
