@@ -33,10 +33,18 @@ def verify(text, storage):
         raise ValueError('NHM-3 off interval too short')
     interval = text[off.end():wake.start()]
     require_endpoint_silence(interval, 'NHM-3 powered endpoint active while off')
-    # Day zero is firmware-written in this comparison, not a valid calendar claim.
-    ticks = re.findall(r'ccont_rtc: event=second time=12:00:(\d+) day=0[^\n]*t=([0-9.]+)', interval)
-    if len(ticks) < 8 or any(int(s) != float(t) for s, t in ticks) or any(
-            float(b[1]) - float(a[1]) != 1 for a, b in zip(ticks, ticks[1:])):
+    # The firmware sets the clock itself at boot (alarm latch hour|0x80, so
+    # 00:00:00 on day zero); what is checked is that the retained RTC keeps
+    # counting through the off interval: one tick per emulated second, each
+    # exactly one second on from the last, continuing the pre-off count.
+    tick = re.compile(r'ccont_rtc: event=second time=(\d\d):(\d\d):(\d\d) day=0[^\n]*t=([0-9.]+)')
+    def count(match):
+        return int(match[1]) * 3600 + int(match[2]) * 60 + int(match[3]), float(match[4])
+    ticks = [count(m) for m in tick.finditer(interval)]
+    previous = [count(m) for m in tick.finditer(text, 0, off.start())][-1:]
+    ticks = previous + ticks
+    if len(ticks) < 9 or any(b[0] - a[0] != 1 or b[1] - a[1] != 1
+                             for a, b in zip(ticks, ticks[1:])):
         raise ValueError('NHM-3 RTC continuity differs')
     before, after = text[:off.start()], text[wake.end():]
     check_cold(before, storage)

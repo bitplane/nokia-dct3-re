@@ -332,7 +332,6 @@ each one unblocks.
   is excluded by the readiness gate (`3610_bringup.md:96`).
 - Gates that fail on master:
   - `check-c54x-rom4-clocked-boot`
-  - `verify-6250-power-cycle` (RTC 00:00 vs 12:00)
 - Retired 2026-12-10 (described a boundary that no longer exists; the
   phones now get past it, and passing gates cover the path):
   - `verify-5110i-native-processing`: pinned the October stall, where the DSP
