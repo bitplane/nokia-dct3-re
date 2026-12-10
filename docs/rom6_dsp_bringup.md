@@ -219,21 +219,35 @@ verify-5210-lab-call`, `-lab-state`, `-lab-sip-call`,
 `-lab-sip-outgoing-call` and `-lab-sms` cover it. The NSM-5 mask is not
 acquired.
 
-## 3410 (NHM-2) boundary
+## 3410 (NHM-2) on ROM6
 
 `nhm2n6` (and `nhm2ap5`) run the 3410 v5.46E on the acquired ROM6 with its
-own virgin PMM image. The image has no `EEPROM` journal sector (only PMM
-catalogue and erased sectors), and the flash contains the shared 208-byte
-bootstrap fragment. The MCU releases the DSP at 0.04 s, then at `34840e`
-writes MAD2 register 2 with bit 0 set and bit 2 (`DSP_RESET_WIRING_3410`'s
-release bit) clear, and enters the ping-pong upload at `348422..348460`:
-it copies 1 KiB blocks to shared memory and waits for the DSP to clear
-shared word `0fe` or `100`. With the native DSP held in reset nothing
-clears them, so the MCU spins at `34845a` and the screen stays blank. The
-HLE answers this exchange regardless of the reset state. A native 3410
-needs the meaning of register-2 bits 0 and 2 during the ping-pong upload
-(boot mode versus reset) and a mask loader that services it; neither is
-established, so no lab gate is claimed.
+own virgin PMM image. The PMM's active EEPROM journal is the 8 KiB sector at
+`0x8c000` (sequence 4; `0x8e000` holds sequence 3): version 3, base record
+`0x1390`. An earlier note here said the image had no journal sector; that was
+wrong.
+
+The MCU writes MAD2 register 2 with bit 0 set and release bit 2 clear at
+`34840e`. It then runs a ping-pong upload at `348422..348460`, copying 1 KiB
+blocks to shared memory and waiting for the DSP to clear shared word `0fe` or
+`100`. The product wiring (`DSP_RESET_WIRING_3410`, `0x53`/`0x04`) couples
+DSP execution to bit 2, so the write held the DSP in reset. The MCU then spun
+at `34845a` with a blank screen. That wiring also let the DSP run unloaded
+memory at the 0.04 s bit-2 release (`unsupported staged C54x form 00ff at
+000802`).
+
+Since 2026-12-10 the native compositions take the NPE-3/NHM-3 form
+`{0x53, 0x04, 0x01}`: execution follows bit 0, and bit 2 gates only the
+running status. The DSP now starts at 0.566 s. It services the ping-pong
+upload, the MCU resets and re-releases it at `3484bc`/`348626` (1.71 s and
+1.73 s), and the phone reaches idle. The HLE `noki3410` keeps the old pair.
+
+With synthetic records (`make_rom6_record_profile.py` `nhm2`) `nhm2ap5`
+passes all five lab gates: `verify-3410-lab-call`, `-lab-state`,
+`-lab-sip-call`, `-lab-sip-outgoing-call` and `-lab-sms`. Speech and SMS run
+both ways, and the default soft-key SMS path is the phone's own. Without the
+lab cell it restarts at 31.96 s, the no-cell reset of the other native
+machines. The NHM-2 mask itself is still not acquired.
 
 ## Reviewed external leads
 

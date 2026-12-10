@@ -2149,7 +2149,7 @@ verify-8290-lab-registration: build
 verify-8855-lab-registration: build
 	$(VENV)/bin/python tools/run_rom6_lab_call.py nsm4 --scenario registration --mame $(MAME_DIR)/mame
 
-$(foreach product,8850:nsm2 6250:nhm3 8210:nsm3 8890:nsb6 8250:nsm3d 3350:nhm9 5510:nmp5 3310:nhm5 3330:nhm6 5210:nsm5 8290:nsb7 8855:nsm4,$(eval $(call rom6_lab_call_targets,$(word 1,$(subst :, ,$(product))),$(word 2,$(subst :, ,$(product))))))
+$(foreach product,8850:nsm2 6250:nhm3 8210:nsm3 8890:nsb6 8250:nsm3d 3350:nhm9 5510:nmp5 3410:nhm2 3310:nhm5 3330:nhm6 5210:nsm5 8290:nsb7 8855:nsm4,$(eval $(call rom6_lab_call_targets,$(word 1,$(subst :, ,$(product))),$(word 2,$(subst :, ,$(product))))))
 
 verify-8850-native-menu: build
 	$(VENV)/bin/python tools/run_nsm2_native.py

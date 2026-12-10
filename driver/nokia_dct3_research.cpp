@@ -2118,6 +2118,13 @@ void nokia_dct3_state::nhm2n6(machine_config &config)
 {
 	noki3410(config);
 	nokia_product_config native = m_product;
+	// At 34840e the MCU writes register 2 with bit 0 set and release bit 2
+	// clear, then runs its ping-pong upload (348422..348460), which needs a
+	// running DSP to clear shared words 0fe/100. As on the NPE-3 and NHM-3,
+	// execution follows bit 0 and bit 2 only gates the running status. With
+	// it the upload completes, the MCU re-releases the DSP at 348626 and the
+	// phone reaches idle; the old bit-2 coupling held the DSP in reset.
+	native.dsp_reset_wiring = { 0x53, 0x04, 0x01 };
 	native.ccont_board = ADC_STANDARD;
 	native.simi_controller = true;
 	native.synthetic_sim_card = true;

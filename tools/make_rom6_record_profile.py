@@ -66,6 +66,12 @@ PRODUCTS = {
     'nhm5': Product('noki3310/3310f639e.fls', 'd5da65f417595200314eb0115bf46ca1fbf53128',
                     'noki3310/3310 v2 pmm.bin', '6bfb76a2055617e16016bf1b86efa621859efef6',
                     0x1d0000, 0x10000, 0x10000, 3, 0x4800, skip_uncommitted=True),
+    # The 3410 (NHM-2) v5.46E with its own virgin PMM: the active EEPROM
+    # journal is the 8 KiB sector at 8c000 (sequence 4; 8e000 holds 3),
+    # version 3, base record 1390.
+    'nhm2': Product('noki3410/3410f546e.fls', 'e650b8a289b434f2c8260c68e44e70e84e41b4cc',
+                    'noki3410/3410 virgin eeprom 005f0000.fls', 'c1cb3a37efc11ea57b96969d2b01ca0f3b0f6bbe',
+                    0x370000, 0x8c000, 0x2000, 3, 0x1390, size=0x400000),
     # The 3330 (NHM-6) v4.50E with its own virgin journal sector: version 3,
     # base 3800, 12345 in clear at 0110, as on the 3350.
     'nhm6': Product('noki3330/3330f450e.fls', '7e88caa4963c57ebbd4d919023e38103ff8b528a',

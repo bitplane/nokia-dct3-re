@@ -89,6 +89,17 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         frames={
         'idle.png': 'bce0c2160280f76fe8848c84defe17170d6489a8488f063535518727b3190481',
         'ringing.png': '951e97c646789b3dba82e9e35d811aa1a82bd8dff7baabf2ee5878da950cafcd'}),
+    # The 3410 runs its ping-pong upload with DSP execution on register-2
+    # bit 0; the default soft-key SMS path is its own.
+    'nhm2': dict(name='3410', page=44, code=True, send='Send', end='End',
+        softkey='Left Softkey / Menu',
+        sms_incoming_frames={'sms_read_2.png':
+                    '66a4fdb9aaf05cbabfd2da02a7893ebeb131d028d5e9bc98aca71ab779aaad59'},
+        sms_outgoing_frames={'sms_sent.png':
+                    'ecbe6c87b7e0b3428850718c189b0a69033669a1adabb9a3ddd2e4a19b8fcd03'},
+        frames={
+        'idle.png': 'f8301b6c4314a28056c16234e2561fa6d48eeb2d13e946353eb7d3ccbc28f767',
+        'ringing.png': '0e9470eb8c48b63af7f9453161863425a7c627074ad1b69ec4a39ff99b2736da'}),
     # Navi key (Menu) answers and, in a call, hangs up. The synthetic
     # records bring up the security-code prompt.
     'nhm5': dict(name='3310', page=44, code=True, send='Menu', end='Menu',

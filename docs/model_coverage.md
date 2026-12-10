@@ -218,7 +218,7 @@ each one unblocks.
    to native idle and lab registration, although its BOM names ROM5. With
    donor RF and audio tuning (the 5210's for the 8855, the 8890's for the
    8290; `tools/rom6_donor_calibration.py`) both pass all five lab gates
-   (2026-12-09). Done for the 3310 (`nhm5n6`/`nhm5ap5`), 3330 (`nhm6n6`/`nhm6ap5`) and 5210 (`nsm5n6`/`nsm5ap5`), all five lab gates each. The 3410 (`nhm2n6`) stops in its ping-pong DSP upload ([boundary](rom6_dsp_bringup.md#3410-nhm-2-boundary)). Other listed ROM6
+   (2026-12-09). Done for the 3310 (`nhm5n6`/`nhm5ap5`), 3330 (`nhm6n6`/`nhm6ap5`) and 5210 (`nsm5n6`/`nsm5ap5`), all five lab gates each. Done for the 3410 (`nhm2n6`/`nhm2ap5`, 2026-12-10): with DSP execution on register-2 bit 0 its ping-pong upload completes and it passes all five lab gates ([3410 on ROM6](rom6_dsp_bringup.md#3410-nhm-2-on-rom6)). Other listed ROM6
    candidates (`rom6_dsp_bringup.md:134`).
 4. **New ROM4 lab machines.** Done for the 5190: `nsb1ap5` registers and
    carries the lab call (`verify-5190-lab-registration`, `-lab-call`). Still
@@ -298,7 +298,7 @@ each one unblocks.
 | 6110 NSE-3 | Bootstrap capture or internal ROM; 24C64; pre-upload pair | Everything after boot (`6110_bringup.md:1636`) |
 | 8855 NSM-4 | Mask; PMM; flash tail, flash part and SRAM; DSP cadence; own RF and audio calibration | Lab gates pass on the 5210's tuning (2026-12-09); own tuning replaces the donor's |
 | 3210 NSE-8 | Mask; configured EEPROM (display descriptor `0x0749`); LCD, GENSIO and keypad timing | Native composition (ROM4 or ROM6 unknown); Toolkit tone completion; GENSIO SELECT peripherals |
-| 3310 NHM-5, 3330 NHM-6, 3410 NHM-2 | Masks; 3330 authentic PMM | 3410 ping-pong DSP upload on `nhm2n6` (the 3310 and 3330 pass their lab gates on `nhm5ap5`/`nhm6ap5`); replace the 3310 58-exchange bootstrap count with a real completion |
+| 3310 NHM-5, 3330 NHM-6, 3410 NHM-2 | Masks; 3330 authentic PMM | Normal-machine promotion of `nhm2ap5` (all three pass their lab gates); replace the 3310 58-exchange bootstrap count with a real completion |
 | 5210 NSM-5 | Mask, internal-ROM identity; PCMDCLK 512 kHz vs 1 MHz | Promoted to `noki5210` (lab, 2026-12-06; HLE suites on `nsm5sdsp`); mode-4 DSP semantics; channel `0x62`; phone-memory capacity |
 | 2100 NAM-2 | v5.84 PMM and identity; flash part and OTP; BSI | Set-time prompt to usable idle; PMM erase span; SIM and radio |
 | 3610 NAM-1 | PMM `0x5f0000..0x5fffff` | Channel-`0x5f` lifecycle; SIM, keypad and radio after the readiness gate |
