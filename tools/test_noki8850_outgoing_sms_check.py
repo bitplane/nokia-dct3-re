@@ -42,6 +42,14 @@ class OutgoingSmsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_silence(SILENCE + '\n' + extra)
 
+    def test_message_reference_follows_ef_smss(self):
+        # A fresh SIM (EF_SMSS ff) gives TP-MR 00; the pinned 01 needs EF_SMSS 00.
+        fresh = 'sim_device: read-binary fid=6f43 offset=0 length=2 first=ff\n' + GOOD
+        with self.assertRaises(ValueError):
+            verify(fresh)
+        verify(fresh.replace(SUBMIT, SUBMIT[:30] + '00' + SUBMIT[32:]))
+        verify(fresh.replace('first=ff', 'first=00'))
+
     def test_complete(self):
         verify(GOOD)
 

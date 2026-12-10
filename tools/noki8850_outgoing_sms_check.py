@@ -12,13 +12,23 @@ from tools.radio_call_lifecycle_common import require_ordered
 from PIL import Image
 
 SUBMIT = '390118000100069121436587090d11010781551532f40000a70141'
+SMSS_READ = re.compile(r'read-binary fid=6f43 offset=0 length=2 first=([0-9a-f]{2})')
+
+
+def sim_submit(text: str, submit: str = SUBMIT) -> str:
+    """The exact TPDU with TP-MR one past the SIM's EF_SMSS, as the handset
+    sets it (0887e750); traces without the EF_SMSS read keep the pinned 01."""
+    smss = SMSS_READ.search(text)
+    if not smss:
+        return submit
+    return submit[:30] + f'{(int(smss.group(1), 16) + 1) & 0xff:02x}' + submit[32:]
 
 
 def verify(text: str, product: str = '8850', key_separator: str = '',
            allow_message_reference: bool = False, rejected: bool = False) -> None:
     # TP-MR is handset-maintained across successful submissions.
     submit = (SUBMIT[:30] + r'[0-9a-f]{2}' + SUBMIT[32:]
-              if allow_message_reference else SUBMIT)
+              if allow_message_reference else sim_submit(text))
     require_ordered(text, (
         ('physical A', re.compile(re.escape(product) + r'_sms_send_physical: action=text_A')),
         ('physical Send', re.compile(re.escape(product) + r'_sms_send_physical: action=confirm_send')),
@@ -41,7 +51,7 @@ def verify(text: str, product: str = '8850', key_separator: str = '',
 
 def verify_silence(text: str, product: str = '8850', *, submit: str | None = None,
                    allow_message_reference: bool = False) -> None:
-    submit = submit or SUBMIT
+    submit = submit or sim_submit(text)
     if allow_message_reference:
         # TP-MR is handset-maintained; all other TPDU bytes remain exact.
         submit = submit[:30] + r'[0-9a-f]{2}' + submit[32:]
