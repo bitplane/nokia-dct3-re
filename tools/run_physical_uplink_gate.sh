@@ -3,6 +3,9 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
+# The repo venv has websockets and capstone; the Makefile prefers it too.
+python=${PYTHON:-python3}
+[ -x .venv/bin/python ] && [ -z "${PYTHON:-}" ] && python=.venv/bin/python
 
 run_dir=${RUN_DIR:-run_physical_uplink}
 phone=${PHONE:-noki3210}
@@ -119,7 +122,7 @@ audio_fixture=$fixture
 if [[ -n "$host_media_port" ]]; then
 	audio_fixture=fixtures/radio_outgoing_host_adapter
 fi
-python3 tools/prepare_physical_audio_config.py "$audio_fixture" "$run_dir/audio_cfg"
+"$python" tools/prepare_physical_audio_config.py "$audio_fixture" "$run_dir/audio_cfg"
 audio_cfg=$(realpath "$run_dir/audio_cfg")
 ffmpeg -hide_banner -loglevel error -re \
 	-f lavfi -i sine=frequency=1000:sample_rate=48000 \
@@ -129,7 +132,7 @@ ffmpeg -y -hide_banner -loglevel error \
 	-f pulse -i "$output_sink_name.monitor" \
 	-ac 1 -ar 8000 -c:a pcm_s16le "$run_dir/downlink.wav" &
 capture_pid=$!
-python3 tools/pulse_route_mame.py \
+"$python" tools/pulse_route_mame.py \
 	--source "$capture_source_name" --sink "$output_sink_name" \
 	> "$run_dir/pulse_routes.log" &
 router_pid=$!
@@ -147,7 +150,7 @@ if [[ -n "$host_media_port" ]]; then
 		NOKIA_DCT3_POST_READY_KEY_GAP_MS="$post_ready_gap_ms" \
 		NOKIA_DCT3_SNAPSHOT_DIR="$(realpath "$run_dir")" \
 		NOKIA_DCT3_BOOT_SUMMARY="$(realpath "$run_dir")/boot_summary.txt" \
-		python3 tools/run_mame_isolated.py --mame-dir mame --run-dir "$run_dir" -- \
+		"$python" tools/run_mame_isolated.py --mame-dir mame --run-dir "$run_dir" -- \
 			"$phone" -rompath roms -log -video none -sound pulse \
 			-keyboardprovider none -mouseprovider none -lightgunprovider none \
 			-joystickprovider none -midiprovider none -skip_gameinfo -throttle \
@@ -158,9 +161,10 @@ if [[ -n "$host_media_port" ]]; then
 			-nvram_directory "$(realpath "$run_dir")/nvram" \
 			-seconds_to_run "$run_seconds" ) &
 	mame_pid=$!
-	python3 tools/dct3_call_bridge.py \
+	"$python" tools/dct3_call_bridge.py \
 		--url "ws://127.0.0.1:$host_media_port/nokia/dct3/calls" \
-		--hangup-after 5 --once --require-frames 200 --report-every 100
+		--hangup-after 5 --once --require-frames 200 --report-every 100 \
+		--retry-for $((run_seconds + 60))
 	wait "$mame_pid"
 	mame_pid=
 else
@@ -190,21 +194,21 @@ kill -INT "$capture_pid" >/dev/null 2>&1 || true
 wait "$capture_pid" >/dev/null 2>&1 || true
 capture_pid=
 if [[ -n "$host_media_port" ]]; then
-	python3 tools/radio_outgoing_host_media_trace_check.py \
+	"$python" tools/radio_outgoing_host_media_trace_check.py \
 		"$run_dir/error.log" --frames 200 --standalone
-	python3 tools/radio_physical_uplink_trace_check.py \
+	"$python" tools/radio_physical_uplink_trace_check.py \
 		"$run_dir/error.log" --source silence
 	# Key and call-control tones can clip briefly outside the speech interval;
 	# the checker still requires a sustained decoded 1 kHz run.
-	python3 tools/radio_physical_downlink_check.py \
+	"$python" tools/radio_physical_downlink_check.py \
 		"$run_dir/downlink.wav" --allow-transient-clipping --non-silent
 else
-	python3 "$audio_control_checker" "$run_dir/error.log"
-	python3 tools/radio_physical_uplink_trace_check.py "$run_dir/error.log"
-	python3 tools/radio_physical_downlink_check.py "$run_dir/downlink.wav"
-	python3 tools/radio_speech_media_trace_check.py \
+	"$python" "$audio_control_checker" "$run_dir/error.log"
+	"$python" tools/radio_physical_uplink_trace_check.py "$run_dir/error.log"
+	"$python" tools/radio_physical_downlink_check.py "$run_dir/downlink.wav"
+	"$python" tools/radio_speech_media_trace_check.py \
 		"$run_dir/error.log" "${pcm_check_args[@]}"
 	if [[ -n "$facch_checker" ]]; then
-		python3 "$facch_checker" "$run_dir/error.log"
+		"$python" "$facch_checker" "$run_dir/error.log"
 	fi
 fi

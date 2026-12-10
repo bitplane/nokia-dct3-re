@@ -337,6 +337,9 @@ async def run(args: argparse.Namespace) -> None:
             "the websockets package is required; run `make venv`") from error
 
     protocol = LoopbackProtocol()
+    loop = asyncio.get_running_loop()
+    deadline = (loop.time() + args.retry_for
+                if args.retry_for is not None else None)
     while True:
         try:
             async with websockets.connect(
@@ -345,7 +348,15 @@ async def run(args: argparse.Namespace) -> None:
                 if await connected_session(args, websocket, protocol):
                     print(f"call complete: {status(protocol)}", flush=True)
                     return
-        except (OSError, websockets.exceptions.ConnectionClosed) as error:
+        # MAME's HTTP server can accept and drop a connection while it is
+        # still starting; that fails the handshake (InvalidMessage) rather
+        # than refusing the connection, and is equally worth a retry.
+        except (OSError, websockets.exceptions.ConnectionClosed,
+                websockets.exceptions.InvalidHandshake) as error:
+            if deadline is not None and loop.time() >= deadline:
+                raise RuntimeError(
+                    f"no completed call within {args.retry_for:g} s: {error}"
+                ) from error
             print(f"bridge disconnected ({error}); retrying", file=sys.stderr,
                   flush=True)
             await asyncio.sleep(args.retry_delay)
@@ -364,6 +375,9 @@ def main() -> int:
     parser.add_argument("--cause", type=int, default=16)
     parser.add_argument("--once", action="store_true")
     parser.add_argument("--retry-delay", type=float, default=0.5)
+    parser.add_argument(
+        "--retry-for", type=float,
+        help="give up when no call has completed this many seconds after start")
     parser.add_argument("--report-every", type=int, default=250)
     parser.add_argument("--require-frames", type=int, default=0)
     args = parser.parse_args()
