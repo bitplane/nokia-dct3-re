@@ -18,6 +18,33 @@ PLAYING_3310_SHA256 = (
 PLAYING_NO_TERMINATOR_SHA256 = (
     "fd76b151654dd0c496408189516d99952bddd67a3be8a4cdd90604a22df37636")
 
+# The playback bar animates in rows 9-12, so a full-frame digest depends on
+# the final frame's animation phase: the accepted and no-terminator pins
+# above are two phases of one screen. Where a digest of the other rows is
+# known it is used instead; the rest keep their full-frame pins.
+ANIMATED_ROWS = range(9, 13)
+PLAYING_TONE_STABLE_SHA256 = (
+    "adf2a98938c44ea128ba5c519c7e67897540b0a075802a6d6ee7f3b14a0e46ce")
+STABLE_SHA256 = {
+    "accepted": PLAYING_TONE_STABLE_SHA256,
+    "accepted-duplicate": PLAYING_TONE_STABLE_SHA256,
+    "accepted-no-terminator": PLAYING_TONE_STABLE_SHA256,
+}
+
+
+def stable_digest(frame: bytes) -> str | None:
+    """SHA-256 of an 84x48 binary PGM's rows outside ANIMATED_ROWS."""
+    match = re.match(rb"P5\s+(\d+)\s+(\d+)\s+(\d+)\s", frame)
+    if not match or (int(match[1]), int(match[2])) != (84, 48):
+        return None
+    pixels = frame[match.end():]
+    if len(pixels) != 84 * 48:
+        return None
+    return hashlib.sha256(b"".join(
+        pixels[row * 84:(row + 1) * 84]
+        for row in range(48) if row not in ANIMATED_ROWS)).hexdigest()
+
+
 DOWNLINK = re.compile(
     r"GSM service downlink kind=16 sapi=3 pd=09 message=01 .*t=([0-9.]+)")
 PUP_NOTE = re.compile(
@@ -62,7 +89,9 @@ def verify(log: str, frame: bytes, outcome: str) -> None:
             "accepted-duplicate": PLAYING_NO_TERMINATOR_SHA256,
             "accepted-no-terminator": PLAYING_NO_TERMINATOR_SHA256,
         }[base_outcome]
-        if digest != expected_digest:
+        stable = STABLE_SHA256.get(base_outcome)
+        if (stable_digest(frame) != stable if stable
+                else digest != expected_digest):
             raise ValueError(
                 "missing stable firmware ringtone playback screen")
         frequencies = {frequency for _, frequency, _, _ in playback
