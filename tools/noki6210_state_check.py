@@ -16,7 +16,7 @@ def verify(text, scenario, *, pin_enabled=False):
     before_save = text.split('6210_state: scenario=' + scenario + ' event=saved', 1)[0]
     cursor = 0
     prerequisites = ('LAPDm Location Updating Accept acknowledged nr=1',
-                     'LAPDm Channel Release acknowledged nr=2')
+                     'LAPDm Channel Release acknowledged nr=3')
     if pin_enabled:
         prerequisites = ('6210_security_physical: action=confirm',
                          'SIM status ins=20 sw=9000') + prerequisites

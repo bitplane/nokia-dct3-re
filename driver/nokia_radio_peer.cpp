@@ -1128,6 +1128,21 @@ void nokia_radio_peer_device::restart_downlink_signalling_counter()
 	m_downlink_signalling_failed = false;
 }
 
+bool nokia_radio_peer_device::registration_downlink_acknowledged(
+		nokia_lapdm_link_device::uplink_result result)
+{
+	if (result == nokia_lapdm_link_device::uplink_result::downlink_acknowledgement)
+		return true;
+	// A phone without MM Information support answers registration's MM
+	// Information with MM STATUS (cause 97). That I frame's N(R) acknowledges
+	// the network's last frame; the STATUS itself needs no network response.
+	if (result != nokia_lapdm_link_device::uplink_result::information_indication ||
+			!m_lapdm_link->last_downlink_acknowledged())
+		return false;
+	trace_layer3_uplink("uplink");
+	return true;
+}
+
 void nokia_radio_peer_device::trace_layer3_uplink(const char *direction)
 {
 	// The checkers match on this line, so both the establish and the ordinary
@@ -2196,9 +2211,8 @@ void nokia_radio_peer_device::receive_packet(const nokia_dspif_device::packet &p
 			current_phase() == phase::location_update_acknowledgement &&
 			packet.length >= 5 && packet.payload[1] == 0x80)
 	{
-		if (receive_lapdm_uplink(packet.payload.data() + 2,
-					packet.length - 2) ==
-				nokia_lapdm_link_device::uplink_result::downlink_acknowledgement)
+		if (registration_downlink_acknowledged(receive_lapdm_uplink(
+				packet.payload.data() + 2, packet.length - 2)))
 		{
 			const auto acknowledged =
 					m_gsm_session->pending_downlink_kind();
@@ -2207,6 +2221,12 @@ void nokia_radio_peer_device::receive_packet(const nokia_dspif_device::packet &p
 							location_update_accept)
 				LOGMASKED(LOG_RADIO,
 						"dsp_hle: LAPDm Location Updating Accept acknowledged nr=%u t=%.6f\n",
+						m_lapdm_link->pending_receive_sequence(),
+						machine().time().as_double());
+			if (m_trace_enabled && acknowledged ==
+					nokia_gsm_session_device::downlink_kind::mm_information)
+				LOGMASKED(LOG_RADIO,
+						"dsp_hle: LAPDm registration MM Information acknowledged nr=%u t=%.6f\n",
 						m_lapdm_link->pending_receive_sequence(),
 						machine().time().as_double());
 			const auto action = m_gsm_session->downlink_acknowledged();
@@ -2220,6 +2240,15 @@ void nokia_radio_peer_device::receive_packet(const nokia_dspif_device::packet &p
 					nokia_gsm_session_device::downlink_kind::channel_release)
 			{
 				set_phase(phase::rr_channel_release);
+				m_reports_remaining = 1;
+				m_report_deferred = true;
+			}
+			else if (action ==
+					nokia_gsm_session_device::downlink_kind::mm_information)
+			{
+				// Registration's MM Information is the next SAPI-0 I frame on
+				// the same SDCCH; it reuses the Accept's send/acknowledge phases.
+				set_phase(phase::location_update_accept);
 				m_reports_remaining = 1;
 				m_report_deferred = true;
 			}
@@ -2239,7 +2268,7 @@ void nokia_radio_peer_device::receive_packet(const nokia_dspif_device::packet &p
 	{
 		const auto result = receive_lapdm_uplink(
 				packet.payload.data() + 2, packet.length - 2);
-		if (result == nokia_lapdm_link_device::uplink_result::downlink_acknowledgement)
+		if (registration_downlink_acknowledged(result))
 		{
 			if (m_trace_enabled)
 				LOGMASKED(LOG_RADIO,

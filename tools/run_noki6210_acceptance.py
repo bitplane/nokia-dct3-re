@@ -161,7 +161,8 @@ def check_registration(text, storage, *, preserved_location=False,
          if preserved_location else
          r'TX packet type=1b .*data=0080013f4905087000f000fffe33080910101032547698'),
         r'LAPDm Location Updating Accept acknowledged nr=1',
-        r'LAPDm Channel Release acknowledged nr=2',
+        r'LAPDm registration MM Information acknowledged nr=2',
+        r'LAPDm Channel Release acknowledged nr=3',
         rf'TX packet type=02 .*radio_phase=release_channel_change data=04{channel_header}000000001a600000230000000f',
     )
     cursor = 0
@@ -235,7 +236,7 @@ def check_forbidden_selection(text, storage, *, forbidden, previous):
         require_ordered(text, (
             ('random access', re.compile(r'TX packet type=0c ')),
             ('accepted update', re.compile(r'LAPDm Location Updating Accept acknowledged nr=1')),
-            ('release', re.compile(r'LAPDm Channel Release acknowledged nr=2')),
+            ('release', re.compile(r'LAPDm Channel Release acknowledged nr=3')),
         ), '6210 cleared forbidden-list control')
         if storage[1604:1609] != bytes.fromhex('00f1200001') or storage[1610] != 0:
             raise ValueError('cleared forbidden-list control did not persist visited location')

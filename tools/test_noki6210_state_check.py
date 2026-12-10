@@ -8,7 +8,7 @@ class StateAcceptanceTest(unittest.TestCase):
         cpu = ','.join(['00000000'] * 37)
         return '\n'.join((
             'LAPDm Location Updating Accept acknowledged nr=1',
-            'LAPDm Channel Release acknowledged nr=2',
+            'LAPDm Channel Release acknowledged nr=3',
             f'6210_state: scenario=idle event=saved pc=1c sp=17583c ram=127bd2b1 cpu={cpu} t=19.000000',
             'state_replay: phase=reference event=begin t=19.000000',
             'TX packet type=70 payload=01 t=19.100000',
@@ -50,7 +50,7 @@ class StateAcceptanceTest(unittest.TestCase):
 
     def test_registration_must_precede_save(self):
         for event in ('LAPDm Location Updating Accept acknowledged nr=1',
-                      'LAPDm Channel Release acknowledged nr=2'):
+                      'LAPDm Channel Release acknowledged nr=3'):
             with self.subTest(event=event), self.assertRaises(ValueError):
                 verify(self.fixture().replace(event, '') + '\n' + event, 'idle')
 
@@ -58,8 +58,8 @@ class StateAcceptanceTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(self.fixture().replace(
                 'LAPDm Location Updating Accept acknowledged nr=1\n'
-                'LAPDm Channel Release acknowledged nr=2',
-                'LAPDm Channel Release acknowledged nr=2\n'
+                'LAPDm Channel Release acknowledged nr=3',
+                'LAPDm Channel Release acknowledged nr=3\n'
                 'LAPDm Location Updating Accept acknowledged nr=1'), 'idle')
 
     def test_pin_must_precede_registration_and_save(self):

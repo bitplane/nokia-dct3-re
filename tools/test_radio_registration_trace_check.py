@@ -11,10 +11,13 @@ radio_mm_parse: phase=return object=001017d0 payload=00101b10 result=00000048 mm
 display_frontier: operator-resource data=00 f1 10 01 00
 dspif_transport: RX enqueue type=86 payload=8 producer=09d data=8000000000000000
 dsp_hle: LAPDm Location Updating Accept acknowledged nr=1
-dsp_hle: TX packet type=1b payload=25 words=14 radio_phase=rr_channel_release data=00800321012b2b
+dsp_hle: TX packet type=1b payload=25 words=14 radio_phase=location_update_accept data=00800321012b2b
+dspif_transport: RX enqueue type=86 payload=8 producer=0a9 data=8000000000000000
+dsp_hle: LAPDm registration MM Information acknowledged nr=2
+dsp_hle: TX packet type=1b payload=25 words=14 radio_phase=rr_channel_release data=00800341012b2b
 dspif_transport: RX enqueue type=86 payload=8 producer=0b4 data=8000000000000000
-dsp_hle: LAPDm Channel Release acknowledged nr=2
-dsp_hle: TX packet type=1b payload=25 words=14 radio_phase=release_deconfigure data=00800341012b2b
+dsp_hle: LAPDm Channel Release acknowledged nr=3
+dsp_hle: TX packet type=1b payload=25 words=14 radio_phase=release_deconfigure data=00800361012b2b
 sim_device: update-binary fid=6f7e offset=4 length=5
 sim_device: update-binary fid=6f7e offset=10 length=1
 dsp_hle: TX packet type=02 payload=20 words=11 radio_phase=release_channel_change data=041202000000001a600000010000000f00000000
@@ -254,9 +257,21 @@ class RegistrationTraceCheckTest(unittest.TestCase):
             verify(without)
 
     def test_rejects_wrong_channel_release_receive_sequence(self):
-        bad = GOOD.replace("data=0080034101", "data=0080032101")
-        with self.assertRaisesRegex(ValueError, r"N\(R\)=2"):
+        bad = GOOD.replace("data=0080036101", "data=0080034101")
+        with self.assertRaisesRegex(ValueError, r"N\(R\)=3"):
             verify(bad)
+
+    def test_rejects_missing_mm_information_acknowledgement(self):
+        without = "\n".join(
+            line for line in GOOD.splitlines()
+            if "registration MM Information acknowledged" not in line)
+        with self.assertRaisesRegex(ValueError, "MM Information LAPDm acknowledgement"):
+            verify(without)
+
+    def test_accepts_mm_status_answer_acknowledging_the_release(self):
+        # The 3210 answers MM Information with MM STATUS (cause 97); that I
+        # frame's N(R)=3 acknowledges the release.
+        verify(GOOD.replace("data=00800361012b2b", "data=008001600d0571612b2b"))
 
 
 if __name__ == "__main__":

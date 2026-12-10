@@ -299,6 +299,8 @@ private:
 	void commit_receiver_as_serving();
 	// Begin a fresh TS 45.008 downlink-signalling observation interval.
 	void restart_downlink_signalling_counter();
+	bool registration_downlink_acknowledged(
+			nokia_lapdm_link_device::uplink_result result);
 	void trace_layer3_uplink(const char *direction);
 	void enter_release_deconfigure();
 	search_request decode_search_request(

@@ -153,7 +153,8 @@ class ApplicationAcceptanceTest(unittest.TestCase):
             'TX packet type=1b data=0080013f4905087200f110000133080910101032547698',
             'LAPDm Location Updating Accept acknowledged nr=1',
             'update-binary fid=6f7e offset=4 length=5',
-            'LAPDm Channel Release acknowledged nr=2',
+            'LAPDm registration MM Information acknowledged nr=2',
+            'LAPDm Channel Release acknowledged nr=3',
             'TX packet type=02 radio_phase=release_channel_change data=040000000000001a600000230000000f'))
         storage = bytearray(3524)
         storage[1604:1609] = bytes.fromhex('00f1100001')
@@ -205,7 +206,8 @@ class ApplicationAcceptanceTest(unittest.TestCase):
             'RX enqueue type=89 payload=8 data=0100000000000000',
             'TX packet type=1b data=0080013f4905087000f000fffe33080910101032547698',
             'LAPDm Location Updating Accept acknowledged nr=1',
-            'LAPDm Channel Release acknowledged nr=2',
+            'LAPDm registration MM Information acknowledged nr=2',
+            'LAPDm Channel Release acknowledged nr=3',
             'TX packet type=02 radio_phase=release_channel_change data=040000000000001a600000230000000f']
         updates = ['update-binary fid=6f7e offset=4 length=5',
                    'update-binary fid=6f7e offset=10 length=1']

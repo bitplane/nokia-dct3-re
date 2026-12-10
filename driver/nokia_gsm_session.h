@@ -338,11 +338,13 @@ private:
 		awaiting_network_ussd_register_acknowledgement,
 		awaiting_network_ussd_response,
 		awaiting_network_ussd_release_acknowledgement,
-		awaiting_location_update_reject_acknowledgement
+		awaiting_location_update_reject_acknowledgement,
+		awaiting_registration_mm_information_acknowledgement
 	};
 
 	void clear_pending_downlink();
 	downlink_kind location_update_reply();
+	downlink_kind continue_mm_connection();
 	// Close the dedicated channel: every transaction that finishes on a
 	// dedicated channel ends this way, so the ordering of the state change
 	// against the queued release lives in one place.

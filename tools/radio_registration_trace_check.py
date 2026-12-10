@@ -16,19 +16,43 @@ COMMON_CHECKPOINTS_BEFORE_ACCEPT = (
         r"0173490508[0-9a-f]{12}3[03]0809101010325476982b2b2b")),
 )
 
+def receive_ready(nr: int) -> str:
+    """Handset SAPI-0 RR frame with N(R)=nr, as the DSP TX packet data."""
+    return f"008003{(nr << 5) | 1:02x}01"
+
+
+def final_response(nr: int) -> str:
+    """Handset frame acknowledging the Channel Release with N(R)=nr.
+
+    A phone that implements MM Information answers it with nothing and
+    acknowledges the release with an RR. One that does not (the 3210)
+    answers MM STATUS cause 97 in an I frame (N(S)=0) whose N(R) acknowledges
+    the release.
+    """
+    return (rf"(?:{receive_ready(nr)}|008001{nr << 5:02x}0d0571" r"61)")
+
+
+UPLINK_REQUEST = re.compile(r"RX enqueue type=86 payload=8 .*data=8000000000000000")
+
+# The laboratory network sends MM Information (its time) on the registration
+# connection, after the Location Updating Accept and before the RR Channel
+# Release, so the release is the third SAPI-0 I frame.
 COMMON_CHECKPOINTS_AFTER_ACCEPT = (
-    ("dedicated uplink request after Location Updating Accept", re.compile(
-        r"RX enqueue type=86 payload=8 .*data=8000000000000000")),
+    ("dedicated uplink request after Location Updating Accept", UPLINK_REQUEST),
     ("Location Updating Accept LAPDm acknowledgement", re.compile(
         r"LAPDm Location Updating Accept acknowledged nr=1")),
     ("handset SAPI-0 RR N(R)=1", re.compile(
-        r"TX packet type=1b .*data=0080032101")),
-    ("dedicated uplink request after RR Channel Release", re.compile(
-        r"RX enqueue type=86 payload=8 .*data=8000000000000000")),
-    ("RR Channel Release LAPDm acknowledgement", re.compile(
-        r"LAPDm Channel Release acknowledged nr=2")),
+        rf"TX packet type=1b .*data={receive_ready(1)}")),
+    ("dedicated uplink request after MM Information", UPLINK_REQUEST),
+    ("MM Information LAPDm acknowledgement", re.compile(
+        r"LAPDm registration MM Information acknowledged nr=2")),
     ("handset SAPI-0 RR N(R)=2", re.compile(
-        r"TX packet type=1b .*data=0080034101")),
+        rf"TX packet type=1b .*data={receive_ready(2)}")),
+    ("dedicated uplink request after RR Channel Release", UPLINK_REQUEST),
+    ("RR Channel Release LAPDm acknowledgement", re.compile(
+        r"LAPDm Channel Release acknowledged nr=3")),
+    ("handset SAPI-0 N(R)=3", re.compile(
+        rf"TX packet type=1b .*data={final_response(3)}")),
     ("EF_LOCI location update", re.compile(
         r"sim_device: update-binary fid=6f7e offset=4 length=5")),
     ("EF_LOCI status update", re.compile(
@@ -110,7 +134,6 @@ def verify(text: str, profile: str = "nse8", preserved: bool = False, *, configu
            nsm5_pin=False) -> None:
     if profile not in PROFILE_CHECKPOINTS:
         raise ValueError(f"unknown registration profile: {profile}")
-    location_pattern = None
     if configured_carrier and profile != 'nhm3':
         raise ValueError('configured carrier contract is only validated for NHM-3')
     if nsm5_pin and profile != 'nsm5':
@@ -147,15 +170,21 @@ def verify(text: str, profile: str = "nse8", preserved: bool = False, *, configu
         r'GSM service uplink sapi=0 pd=05 message=14 length=6 data=05[159d]4[0-9a-f]{8}\b',
         text)
     if authenticated:
+        # One more I frame precedes the Accept, so each N(R) is one higher,
+        # and the service session's acknowledgements show as handset RRs.
         replacements = {
             'Location Updating Accept LAPDm acknowledgement':
-                r'TX packet type=1b .*data=0080034101',
+                rf'TX packet type=1b .*data={receive_ready(2)}',
             'handset SAPI-0 RR N(R)=1':
-                r'TX consume type=1b .*data=0080034101',
-            'RR Channel Release LAPDm acknowledgement':
-                r'LAPDm service Channel Release acknowledged nr=3\b',
+                rf'TX consume type=1b .*data={receive_ready(2)}',
+            'MM Information LAPDm acknowledgement':
+                rf'TX packet type=1b .*data={receive_ready(3)}',
             'handset SAPI-0 RR N(R)=2':
-                r'TX packet type=1b .*data=0080036101',
+                rf'TX consume type=1b .*data={receive_ready(3)}',
+            'RR Channel Release LAPDm acknowledgement':
+                r'LAPDm service Channel Release acknowledged nr=4\b',
+            'handset SAPI-0 N(R)=3':
+                rf'TX packet type=1b .*data={final_response(4)}',
         }
         after_accept = tuple((label, re.compile(replacements[label]))
                              if label in replacements else (label, pattern)
@@ -168,16 +197,16 @@ def verify(text: str, profile: str = "nse8", preserved: bool = False, *, configu
         if not authentication or not accept_frame or authenticated.end() >= accept_frame.start():
             raise ValueError('missing or out-of-order NHM-3 authentication exchange')
 
-    # The handset commits the LAI to EF_LOCI once the Accept is in, but that
-    # SIM write and the LAPDm acknowledgement frames around it are independent
-    # firmware actions; their order varies by about a millisecond (the 6250
-    # Toolkit runs write it first). The LAI write is checked against the
-    # Accept and the following EF_LOCI status write (or the RR deconfiguration)
-    # rather than placed between the acknowledgement frames.
-    location_pattern = next((pattern for label, pattern in after_accept
-                             if label == 'EF_LOCI location update'), None)
+    # The handset commits the LAI and then the update status to EF_LOCI once
+    # the Accept is in. Those SIM writes and the LAPDm frames that follow the
+    # Accept (MM Information, Channel Release and their acknowledgements) are
+    # independent firmware actions, and their interleaving varies by a few
+    # milliseconds between products and runs. The writes are checked in their
+    # own order, after the Accept and before the RR deconfiguration, rather
+    # than placed between the acknowledgement frames.
+    sim_writes = tuple(item for item in after_accept if item[0].startswith('EF_LOCI'))
     after_accept = tuple(item for item in after_accept
-                         if item[0] != 'EF_LOCI location update')
+                         if not item[0].startswith('EF_LOCI'))
 
     checkpoints = (
         acquisition + COMMON_CHECKPOINTS_BEFORE_ACCEPT
@@ -198,14 +227,16 @@ def verify(text: str, profile: str = "nse8", preserved: bool = False, *, configu
             raise ValueError(f"missing or out-of-order registration checkpoint: {label}")
         matches.setdefault(label, match)
         cursor = match.end()
-    if location_pattern is not None:
+    if sim_writes:
         accept = PROFILE_CHECKPOINTS[profile][0][1].search(text)
-        status = (matches.get('EF_LOCI status update') or
-                  matches.get('RR channel deconfiguration'))
-        location = location_pattern.search(text, accept.end()) if accept else None
-        if not location or not status or location.start() > status.start():
-            raise ValueError(
-                "missing or out-of-order registration checkpoint: EF_LOCI location update")
+        deconfiguration = matches['RR channel deconfiguration']
+        position = accept.end() if accept else len(text)
+        for label, pattern in sim_writes:
+            write = pattern.search(text, position, deconfiguration.start())
+            if not write:
+                raise ValueError(
+                    f"missing or out-of-order registration checkpoint: {label}")
+            position = write.end()
 
     requests = re.findall(
         r"TX packet type=1b .*data=0080013f[0-9a-f]*"

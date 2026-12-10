@@ -18,8 +18,10 @@ CHECKPOINTS = (
     ('correlated contention UA', r'RX enqueue type=80 payload=34 .*data=80[0-9a-f]{18}01734905087000f000fffe23080910101032547698'),
     ('accept acknowledgement', r'LAPDm Location Updating Accept acknowledged nr=1'),
     ('handset accept RR', r'TX packet type=1b .*data=0080032101'),
-    ('release acknowledgement', r'LAPDm Channel Release acknowledged nr=2'),
-    ('handset release RR', r'TX packet type=1b .*data=0080034101'),
+    ('MM Information acknowledgement', r'LAPDm registration MM Information acknowledged nr=2'),
+    ('handset MM Information RR', r'TX packet type=1b .*data=0080034101'),
+    ('release acknowledgement', r'LAPDm Channel Release acknowledged nr=3'),
+    ('handset release response', r'TX packet type=1b .*data=(?:0080036101|008001600d057161)'),
     ('stored LAI', r'sim_device: update-binary fid=6f7e offset=4 length=5'),
     ('stored status', r'sim_device: update-binary fid=6f7e offset=10 length=1'),
     ('own deconfiguration', r'TX packet type=02 payload=20 .*radio_phase=release_channel_change data=040000000000001a6000003c0000000f00000000'),
@@ -32,6 +34,7 @@ def verify(text, *, pcs1900=False, configured_gsm900=False, preserved_location=F
     if '[LUA ERROR]' in text:
         raise ValueError('fixture error')
     checkpoints = list(CHECKPOINTS)
+    deconfiguration = [label for label, _ in CHECKPOINTS].index('own deconfiguration')
     if pcs1900 and configured_gsm900:
         raise ValueError('PCS1900 and configured GSM900 are distinct compositions')
     if preserved_location:
@@ -44,14 +47,14 @@ def verify(text, *, pcs1900=False, configured_gsm900=False, preserved_location=F
     if configured_gsm900:
         checkpoints[1] = ('configured GSM900 candidate channel',
             r'TX packet type=02 payload=20 .*radio_phase=candidate_channel_change data=04120200000000505000003c')
-        checkpoints[12] = ('configured GSM900 deconfiguration',
+        checkpoints[deconfiguration] = ('configured GSM900 deconfiguration',
             r'TX packet type=02 payload=20 .*radio_phase=release_channel_change data=041202000000001a6000003c0000000f00000000')
         checkpoints.insert(1, ('configured carrier SCH',
             r'RX enqueue type=80 payload=14 .*data=4012[0-9a-f]{8}003c000048'))
     if pcs1900:
         checkpoints[1] = ('PCS candidate channel',
             r'TX packet type=02 payload=20 .*radio_phase=candidate_channel_change data=041202000000005050000258')
-        checkpoints[12] = ('PCS deconfiguration',
+        checkpoints[deconfiguration] = ('PCS deconfiguration',
             r'TX packet type=02 payload=20 .*radio_phase=release_channel_change data=041202000000001a600002580000000f00000000')
         # PCS changes the handset's power-class field from 23 to 20.
         checkpoints = [(label, pattern.replace('fffe230809', 'fffe200809'))

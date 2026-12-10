@@ -63,7 +63,7 @@ class PlmnRejectTest(unittest.TestCase):
             storage[1610] = 0
             text += ('TX packet type=0c payload=8\n'
                      'LAPDm Location Updating Accept acknowledged nr=1\n'
-                     'LAPDm Channel Release acknowledged nr=2\n')
+                     'LAPDm Channel Release acknowledged nr=3\n')
         return text, storage, previous
 
     def test_retained_and_cleared_cold_controls(self):

@@ -69,24 +69,30 @@ class CoherentRegistrationTest(unittest.TestCase):
             + '11' * 16 + '\n'
             'GSM service uplink sapi=0 pd=05 message=14 length=6 data=055411223344\n')
         text = text[:start] + exchange + text[start:]
-        text = text.replace('LAPDm Location Updating Accept acknowledged nr=1',
-                            'TX packet type=1b data=0080034101')
-        text = text.replace('data=0080032101', 'data=0080034101')
-        # Distinguish packet publication from the transport consuming it.
-        first = text.index('TX packet type=1b data=0080034101')
-        second = text.index('TX packet type=1b', first + 1)
-        text = text[:second] + text[second:].replace('TX packet', 'TX consume', 1)
-        text = text.replace('LAPDm Channel Release acknowledged nr=2',
-                            'LAPDm service Channel Release acknowledged nr=3')
-        release = text.index('LAPDm service Channel Release')
-        text = text[:release] + text[release:].replace('data=0080034101', 'data=0080036101', 1)
+        # Authentication's I frame precedes the Accept, so every later N(R)
+        # is one higher, and the service session's acknowledgements appear
+        # as handset RR publication then transport consumption.
+        for old, new in (
+                ('data=00800361012b2b', 'data=00800381012b2b'),
+                ('LAPDm Channel Release acknowledged nr=3',
+                 'LAPDm service Channel Release acknowledged nr=4'),
+                ('TX packet type=1b payload=25 words=14 radio_phase=rr_channel_release '
+                 'data=00800341012b2b', 'TX consume type=1b data=00800361012b2b'),
+                ('LAPDm registration MM Information acknowledged nr=2',
+                 'TX packet type=1b data=0080036101'),
+                ('TX packet type=1b payload=25 words=14 radio_phase=location_update_accept '
+                 'data=00800321012b2b', 'TX consume type=1b data=00800341012b2b'),
+                ('LAPDm Location Updating Accept acknowledged nr=1',
+                 'TX packet type=1b data=0080034101')):
+            assert old in text, old
+            text = text.replace(old, new)
         location = 'sim_device: update-binary fid=6f7e offset=4 length=5'
         text = text.replace(location, '')
         consume_end = text.index('\n', text.index('TX consume type=1b'))
         text = text[:consume_end] + '\n' + location + text[consume_end:]
         self.verify(text)
         for required in (exchange.splitlines()[0], exchange.splitlines()[1],
-                         'data=0080036101', location):
+                         'data=00800381012b2b', location):
             with self.subTest(required=required), self.assertRaises(ValueError):
                 self.verify(text.replace(required, 'missing'))
 

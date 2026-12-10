@@ -476,6 +476,76 @@ nokia_gsm_session_device::contention_resolution_delivered()
 	return location_update_reply();
 }
 
+nokia_gsm_session_device::downlink_kind nokia_gsm_session_device::continue_mm_connection()
+{
+	// The MM connection is established and ciphering (or A5/0) is complete:
+	// deliver the pending network-originated service, or accept the
+	// mobile-originated request.
+	if (m_incoming_service == u8(incoming_service::call))
+	{
+		static constexpr std::array<u8, 7> fixture_digits =
+				{ 5, 5, 5, 1, 2, 3, 4 };
+		const u8 *const digits = m_incoming_call_digits_length ?
+				m_incoming_call_digits.data() : fixture_digits.data();
+		const unsigned digit_count = m_incoming_call_digits_length ?
+				m_incoming_call_digits_length : fixture_digits.size();
+		const auto setup = m_network->incoming_call_setup(digits, digit_count);
+		m_call_transaction = setup.data[0];
+		m_call_leg_transactions[0] = setup.data[0];
+		set_call_leg_state(0, call_leg_state::alerting);
+		m_state = u8(state::awaiting_incoming_call_setup_acknowledgement);
+		return queue_downlink(downlink_kind::incoming_call_setup,
+				setup.data.data(), setup.length);
+	}
+	if (m_incoming_service == u8(incoming_service::sms) ||
+			m_incoming_service == u8(incoming_service::status_report) ||
+			m_incoming_service == u8(incoming_service::smart_message))
+	{
+		clear_pending_downlink();
+		m_state = u8(state::awaiting_sms_sapi3_establishment);
+		return queue_downlink(downlink_kind::sapi3_establishment,
+				nullptr, 0, 3);
+	}
+	if (m_incoming_service == u8(incoming_service::ussd_request) ||
+			m_incoming_service == u8(incoming_service::ussd_notification))
+	{
+		const bool notification = m_incoming_service ==
+				u8(incoming_service::ussd_notification);
+		const auto request = m_network->host_incoming_ussd_pending() ?
+				m_network->host_incoming_ussd() : notification ?
+				gsm::ss::network_unstructured_uss_notify(
+						0x0b, 1, "Nokia test network") :
+				gsm::ss::network_unstructured_uss_request(
+						0x0b, 1, "Enter reply");
+		m_state = u8(state::awaiting_network_ussd_register_acknowledgement);
+		LOGMASKED(LOG_GSM_SESSION,
+				"gsm_ss: network_initiated operation=%s transaction=0b "
+				"invoke=1 dcs=0f t=%.6f\n",
+				notification ? "notify" : "request",
+				machine().time().as_double());
+		return queue_downlink(downlink_kind::supplementary_register,
+				request.data.data(), request.length);
+	}
+	if (m_mobile_originated_call && m_cipher_active)
+	{
+		// RR cipher completion implicitly accepts the MM connection.
+		// SETUP can piggyback this MM Information acknowledgement.
+		clear_pending_downlink();
+		m_state = u8(state::awaiting_outgoing_call_setup);
+		return downlink_kind::none;
+	}
+	if (m_mobile_originated_call || m_mobile_originated_sms ||
+			m_mobile_originated_supplementary)
+	{
+		const auto accept = m_network->cm_service_accept();
+		m_state = u8(state::awaiting_cm_service_accept_acknowledgement);
+		return queue_downlink(downlink_kind::cm_service_accept,
+				accept.data(), accept.size());
+	}
+
+	return downlink_kind::none;
+}
+
 nokia_gsm_session_device::downlink_kind nokia_gsm_session_device::location_update_reply()
 {
 	if (m_network->location_update_result() ==
@@ -629,8 +699,20 @@ nokia_gsm_session_device::downlink_acknowledged()
 	if (m_state == u8(state::awaiting_location_update_accept_acknowledgement) &&
 			m_pending_downlink.kind == u8(downlink_kind::location_update_accept))
 	{
-		return begin_channel_release();
+		// GSM 04.08 4.3.6: the network may send MM Information once the MM
+		// connection exists. Like a live network's NITZ, the laboratory
+		// network supplies its time with registration, not on every service
+		// connection, where the phone's "time updated" notice would displace
+		// the service's own indication (the 3310's message arrival tone).
+		const auto information = m_network->mm_information();
+		m_state = u8(state::awaiting_registration_mm_information_acknowledgement);
+		return queue_downlink(downlink_kind::mm_information,
+				information.data(), information.size());
 	}
+
+	if (m_state == u8(state::awaiting_registration_mm_information_acknowledgement) &&
+			m_pending_downlink.kind == u8(downlink_kind::mm_information))
+		return begin_channel_release();
 
 	if (m_state == u8(state::awaiting_incoming_call_setup_acknowledgement) &&
 			m_pending_downlink.kind == u8(downlink_kind::incoming_call_setup))
@@ -666,71 +748,11 @@ nokia_gsm_session_device::downlink_acknowledged()
 		return downlink_kind::none;
 	}
 
+	// Kept for restored sessions saved while awaiting this acknowledgement.
 	if (m_state == u8(state::awaiting_mm_information_acknowledgement) &&
 			m_pending_downlink.kind == u8(downlink_kind::mm_information))
-	{
-		if (m_incoming_service == u8(incoming_service::call))
-		{
-			static constexpr std::array<u8, 7> fixture_digits =
-					{ 5, 5, 5, 1, 2, 3, 4 };
-			const u8 *const digits = m_incoming_call_digits_length ?
-					m_incoming_call_digits.data() : fixture_digits.data();
-			const unsigned digit_count = m_incoming_call_digits_length ?
-					m_incoming_call_digits_length : fixture_digits.size();
-			const auto setup = m_network->incoming_call_setup(digits, digit_count);
-			m_call_transaction = setup.data[0];
-			m_call_leg_transactions[0] = setup.data[0];
-			set_call_leg_state(0, call_leg_state::alerting);
-			m_state = u8(state::awaiting_incoming_call_setup_acknowledgement);
-			return queue_downlink(downlink_kind::incoming_call_setup,
-					setup.data.data(), setup.length);
-		}
-		if (m_incoming_service == u8(incoming_service::sms) ||
-				m_incoming_service == u8(incoming_service::status_report) ||
-				m_incoming_service == u8(incoming_service::smart_message))
-		{
-			clear_pending_downlink();
-			m_state = u8(state::awaiting_sms_sapi3_establishment);
-			return queue_downlink(downlink_kind::sapi3_establishment,
-					nullptr, 0, 3);
-		}
-		if (m_incoming_service == u8(incoming_service::ussd_request) ||
-				m_incoming_service == u8(incoming_service::ussd_notification))
-		{
-			const bool notification = m_incoming_service ==
-					u8(incoming_service::ussd_notification);
-			const auto request = m_network->host_incoming_ussd_pending() ?
-					m_network->host_incoming_ussd() : notification ?
-					gsm::ss::network_unstructured_uss_notify(
-							0x0b, 1, "Nokia test network") :
-					gsm::ss::network_unstructured_uss_request(
-							0x0b, 1, "Enter reply");
-			m_state = u8(state::awaiting_network_ussd_register_acknowledgement);
-			LOGMASKED(LOG_GSM_SESSION,
-					"gsm_ss: network_initiated operation=%s transaction=0b "
-					"invoke=1 dcs=0f t=%.6f\n",
-					notification ? "notify" : "request",
-					machine().time().as_double());
-			return queue_downlink(downlink_kind::supplementary_register,
-					request.data.data(), request.length);
-		}
-		if (m_mobile_originated_call && m_cipher_active)
-		{
-			// RR cipher completion implicitly accepts the MM connection.
-			// SETUP can piggyback this MM Information acknowledgement.
-			clear_pending_downlink();
-			m_state = u8(state::awaiting_outgoing_call_setup);
-			return downlink_kind::none;
-		}
-		if (m_mobile_originated_call || m_mobile_originated_sms ||
-				m_mobile_originated_supplementary)
-		{
-			const auto accept = m_network->cm_service_accept();
-			m_state = u8(state::awaiting_cm_service_accept_acknowledgement);
-			return queue_downlink(downlink_kind::cm_service_accept,
-					accept.data(), accept.size());
-		}
-	}
+		return continue_mm_connection();
+
 
 	if (m_state == u8(state::awaiting_sms_sapi3_establishment) &&
 			m_pending_downlink.kind == u8(downlink_kind::sapi3_establishment))
@@ -1383,12 +1405,7 @@ nokia_gsm_session_device::receive_layer3(
 					m_cipher_algorithm, machine().time().as_double());
 		}
 		if (activate || clear_complete)
-		{
-			const auto information = m_network->mm_information();
-			m_state = u8(state::awaiting_mm_information_acknowledgement);
-			return queue_downlink(downlink_kind::mm_information,
-					information.data(), information.size());
-		}
+			return continue_mm_connection();
 		return downlink_kind::none;
 	}
 	if (sapi == 0 &&
