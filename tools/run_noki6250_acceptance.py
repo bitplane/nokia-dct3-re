@@ -420,6 +420,8 @@ def main():
                        str(run / 'error.log'), '--profile', 'nhm3']
         elif args.scenario == 'toolkit':
             check_toolkit((run / 'error.log').read_text(errors='replace'), run / 'snap')
+            checker = [sys.executable, str(root / 'tools/radio_registration_trace_check.py'),
+                       str(run / 'error.log'), '--profile', 'nhm3']
         elif args.scenario in ('toolkit-interactive', 'toolkit-menu', 'toolkit-sms', 'toolkit-call', 'toolkit-call-decline'):
             check_interactive_toolkit((run / 'error.log').read_text(errors='replace'), run / 'snap',
                                       menu=args.scenario != 'toolkit-interactive',
