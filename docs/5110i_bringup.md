@@ -96,7 +96,6 @@ make verify-5110i-pin-request-lifecycle RUN_DIR=tmp/nse2-pin-request
 make verify-5110i-puk1-retry RUN_DIR=tmp/nse2-puk1-retry
 make verify-5110i-puk1-exhaustion RUN_DIR=tmp/nse2-puk1-exhaustion
 make verify-5110i-fdn-dial-policy RUN_DIR=tmp/nse2-fdn-policy
-make verify-5110i-native-processing RUN_DIR=tmp/nse2-native-processing
 make verify-5110i-native-ui-state RUN_DIR=tmp/nse2-native-ui-state
 make verify-5110i-sim-write-state RUN_DIR=tmp/nse2-sim-write-state
 make verify-5110i-sms-write-state RUN_DIR=tmp/nse2-sms-write-state
@@ -912,8 +911,10 @@ at 1/7/15/30 seconds: the core timer is stopped in these samples. Reading
 backing data space would not establish these internal MMR values. This
 does not explain why it is stopped or establish a missing timer interrupt.
 
-`verify-5110i-native-processing` combines these checks with the unchanged
-physical menu and failure-boundary predicates. For separate static work:
+`verify-5110i-native-processing` combined these checks with the unchanged
+physical menu and failure-boundary predicates (retired 2026-12-10: since
+10f68f43 the DSP word port sends the whole 11-word FBUS power-up frame, so
+the stall it pinned no longer exists; the 5110i now registers and calls). For separate static work:
 
 ```sh
 .venv/bin/python tools/nse2_native_result_check.py RUN/nse2_native_program.bin
@@ -958,8 +959,8 @@ produce a packet. Resident `4dce` initializes mode 1 then mode 2 through
 `4414`, with intermediate waits through `407c`. The later `09a4` call
 selects mode `c`; the frame path clears its bit 3 at `32b3`, explaining
 the observed `c/4` alternation without requiring a synthetic transition.
-`verify-5110i-native-processing` verifies this known pre-reset boundary
-and the physical menu together. Its result explicitly retains
+`verify-5110i-native-processing` (retired 2026-12-10) verified this
+pre-reset boundary and the physical menu together. Its result explicitly retains
 `stable_long_boot=false` and `acquisition_proved=false`; thirty seconds
 does not cover or waive the known restart deadline.
 

@@ -63,7 +63,10 @@ with the TS 44.018 variable-bitmap format and includes the mandatory SI1 Rest
 Octets byte whose band indicator identifies DCS 1800. NHM-6 receives the
 resulting origin `0x0337` description organically.
 
-`make verify-3330-radio-boundary` now proves the corrected positive boundary.
+`make verify-3330-radio-boundary` proved the corrected positive boundary
+(retired 2026-12-10: the multi-cell peer no longer serves the stored carrier
+823, so the 3330 now acquires the lab cell and the registration, paging and
+reselection gates cover this path).
 The peer preserves successive 51-frame BCCH multiframe numbers and completes
 the in-progress eight-multiframe acquisition schedule before confirming the
 first idle common-control activation. This lets the firmware's already queued

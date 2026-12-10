@@ -332,18 +332,14 @@ each one unblocks.
   is excluded by the readiness gate (`3610_bringup.md:96`).
 - Gates that fail on master:
   - `check-c54x-rom4-clocked-boot`
-  - `verify-5110i-native-processing`: it pins the October stall, where the
-    DSP word port sent one FBUS word. Since 10f68f43 the whole power-up frame
-    (`1eff 00d0 0003 0101 e000 ff2d ...`, 11 words) goes out, so the word-port,
-    scan-selection, scan-pacing, completion-counter and publisher checks
-    describe a boundary that no longer exists (2026-12-10).
-  - `verify-3310-radio-boundary` and `verify-3330-radio-boundary`: written
-    for the July peer, which echoed whatever carrier the phone searched. Since
-    the multi-cell topology (d61f92c1) the default cell is ARFCN 1, BSIC 12, and
-    the clones search their stored carriers 88 and 823. With no cell modelled
-    there, the SCH bits carry BSIC 0 (configure `040000`, not `041202`) and SI1
-    advertises ARFCN 1. The 3310 checker now expects the 14-byte SCH and takes
-    the configured BSIC from the SCH bits; it stops at the SI1 check. Passing
-    needs a lab carrier on 88/823 or retiring the gates (2026-12-10).
   - `verify-6250-power-cycle` (RTC 00:00 vs 12:00)
-  - `verify-6210-menu` (system Python lacks capstone)
+- Retired 2026-12-10 (described a boundary that no longer exists; the
+  phones now get past it, and passing gates cover the path):
+  - `verify-5110i-native-processing`: pinned the October stall, where the DSP
+    word port sent one FBUS word. Since 10f68f43 the whole 11-word power-up
+    frame goes out, and the 5110i registers and calls.
+  - `verify-3310-radio-boundary`, `verify-3330-radio-boundary`: written for
+    the July peer, which echoed the searched carrier. The multi-cell peer
+    (d61f92c1) serves ARFCN 1 only, so the phones fail on their stored
+    carriers 88/823 and acquire the lab cell; the registration, paging and
+    reselection gates cover that acquisition.

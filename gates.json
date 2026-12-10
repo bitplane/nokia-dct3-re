@@ -3218,14 +3218,6 @@
       ]
     },
     {
-      "name": "verify-5110i-native-processing",
-      "prerequisites": ["verify-5110i-static", "build"],
-      "variables": {},
-      "steps": [{"step": "check", "silent": false, "interpreter": "$(VENV)/bin/python",
-                 "before_script": [], "script": "tools/run_nse2_native.py",
-                 "arguments": ["$(RUN_DIR)", "--mame", "$(MAME_DIR)/mame", "--record-checksum-only", "--nominal-vbat", "--insert-sim", "--security-code", "--phone-retry-zero", "--post-auth-menu", "--native-processing", "--seconds", "30"]}]
-    },
-    {
       "name": "verify-6150-static",
       "prerequisites": [],
       "variables": {},
@@ -4017,104 +4009,6 @@
           "step": "announce",
           "silent": true,
           "command": "echo \"OK \u2014 3310 v6.39 completed its product-calibrated DSP bootstrap\""
-        }
-      ]
-    },
-    {
-      "name": "verify-3310-radio-boundary",
-      "prerequisites": [],
-      "variables": {},
-      "steps": [
-        {
-          "step": "run",
-          "silent": true,
-          "make_flags": [
-            "--no-print-directory"
-          ],
-          "run_target": "run",
-          "tokens": [
-            "$(DCT3_RUN_3310)",
-            "RUN_DIR=$(RUN_DIR)",
-            "SECONDS=7",
-            "RUN_VERBOSE=1"
-          ],
-          "parameters": {
-            "RUN_DIR": "$(RUN_DIR)",
-            "SECONDS": "7",
-            "RUN_VERBOSE": "1"
-          }
-        },
-        {
-          "step": "capture_log",
-          "silent": false,
-          "command": "test -f $(RUN_DIR)/error.log"
-        },
-        {
-          "step": "check",
-          "silent": false,
-          "interpreter": "$(PYTHON)",
-          "before_script": [],
-          "script": "tools/dsp_radio_profile_trace_check.py",
-          "arguments": [
-            "$(RUN_DIR)/error.log",
-            "--profile",
-            "nhm5-search",
-            "--rom",
-            "roms/noki3310/3310f639e.fls"
-          ],
-          "options": [
-            "--profile",
-            "--rom"
-          ]
-        },
-        {
-          "step": "announce",
-          "silent": true,
-          "command": "echo \"OK \u2014 3310 v6.39 completed its evidenced serving-BCCH acquisition boundary\""
-        }
-      ]
-    },
-    {
-      "name": "verify-3330-radio-boundary",
-      "prerequisites": [
-        "normalize-3330"
-      ],
-      "variables": {},
-      "steps": [
-        {
-          "step": "run",
-          "silent": true,
-          "make_flags": [
-            "--no-print-directory"
-          ],
-          "run_target": "run",
-          "tokens": [
-            "$(DCT3_RUN_3330)",
-            "RUN_DIR=$(RUN_DIR)",
-            "SECONDS=12",
-            "RUN_VERBOSE=1"
-          ],
-          "parameters": {
-            "RUN_DIR": "$(RUN_DIR)",
-            "SECONDS": "12",
-            "RUN_VERBOSE": "1"
-          }
-        },
-        {
-          "step": "capture_log",
-          "silent": false,
-          "command": "test -f $(RUN_DIR)/error.log"
-        },
-        {
-          "step": "check",
-          "silent": false,
-          "interpreter": "$(PYTHON)",
-          "before_script": [],
-          "script": "tools/radio_3330_boundary_trace_check.py",
-          "arguments": [
-            "$(RUN_DIR)/error.log"
-          ],
-          "options": []
         }
       ]
     },

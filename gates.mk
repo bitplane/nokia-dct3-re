@@ -7,7 +7,7 @@
 # flow is not yet modelled by the gate matrix, so it is copied rather than
 # rebuilt. Those are the remaining migration work.
 
-# 877 gates: 655 generated from typed steps, 222 copied verbatim (shell).
+# 874 gates: 652 generated from typed steps, 222 copied verbatim (shell).
 
 # Shell guards shared by gates that rewrite provisioned state.
 #
@@ -224,17 +224,16 @@ DCT3_PRESS_240_350 := NOKIA_DCT3_POST_READY_KEY_DURATION_MS=240 NOKIA_DCT3_POST_
 	verify-5110i-puk-state verify-5110i-pin1-change \
 	verify-5110i-pin-request-lifecycle verify-5110i-pin2-retry \
 	verify-5110i-pin2-blocked verify-5110i-puk2-recovery verify-5110i-puk2-retry \
-	verify-5110i-puk2-exhaustion verify-5110i-native-processing \
-	verify-6150-static verify-6110-bootstrap-capture verify-dct3-type-1f-static \
-	verify-3210-v501 verify-dsp-memory-upload verify verify-ccont \
-	verify-ccont-watchdog verify-gensio verify-display verify-dsp-transport \
-	verify-cobba-control verify-dsp-bootstrap-3310 verify-3310-radio-boundary \
-	verify-3330-radio-boundary verify-3310-radio-registration \
-	verify-3330-radio-registration verify-3330-radio-registration-preserved \
-	verify-3330-radio-registration-state verify-3330-radio-unsuitable-cells \
-	verify-3410-radio-registration verify-3410-radio-registration-preserved \
-	verify-3410-radio-registration-state verify-3410-radio-unsuitable-cells \
-	verify-5210-frontier verify-5210-radio-registration verify-5210-menu \
+	verify-5110i-puk2-exhaustion verify-6150-static verify-6110-bootstrap-capture \
+	verify-dct3-type-1f-static verify-3210-v501 verify-dsp-memory-upload verify \
+	verify-ccont verify-ccont-watchdog verify-gensio verify-display \
+	verify-dsp-transport verify-cobba-control verify-dsp-bootstrap-3310 \
+	verify-3310-radio-registration verify-3330-radio-registration \
+	verify-3330-radio-registration-preserved verify-3330-radio-registration-state \
+	verify-3330-radio-unsuitable-cells verify-3410-radio-registration \
+	verify-3410-radio-registration-preserved verify-3410-radio-registration-state \
+	verify-3410-radio-unsuitable-cells verify-5210-frontier \
+	verify-5210-radio-registration verify-5210-menu \
 	verify-5210-radio-authentication verify-5210-radio-a5-1-degraded-state \
 	verify-5210-radio-a5-1-incoming-call verify-5210-radio-call-state \
 	verify-5210-power-lifecycle verify-5210-charger-wake \
@@ -1778,9 +1777,6 @@ verify-5110i-puk2-retry: verify-5110i-pin2-blocked
 verify-5110i-puk2-exhaustion: verify-5110i-pin2-blocked
 	$(VENV)/bin/python tools/run_nse2_puk2_exhaustion.py $(RUN_DIR)/puk2-exhaustion --mame $(MAME_DIR)/mame --blocked-card $(RUN_DIR)/wrong3/nvram/nse2r4v/sim_card
 
-verify-5110i-native-processing: verify-5110i-static build
-	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR) --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --security-code --phone-retry-zero --post-auth-menu --native-processing --seconds 30
-
 verify-6150-static:
 	$(VENV)/bin/python tools/nsm1_v523_static_check.py roms/research/nsm1-v523/6150-v523-ppm-c.fls --package roms/archive-dct3-packages/nsm1_523.exe --eeprom-package roms/research/nsm1-v523/NokiX-scripts-2011.07.24.zip --security-fixture roms/research/nsm1-v523/nsm1-security-checksum-valid.bin --output run_census/nsm1_v523_static_boundary.json
 
@@ -1866,17 +1862,6 @@ verify-dsp-bootstrap-3310:
 	test -f $(RUN_DIR)/error.log
 	$(PYTHON) tools/dsp_transport_trace_check.py $(RUN_DIR)/error.log --completion-only --expected-bootstrap-exchanges 58
 	@echo "OK — 3310 v6.39 completed its product-calibrated DSP bootstrap"
-
-verify-3310-radio-boundary:
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR) SECONDS=7 RUN_VERBOSE=1
-	test -f $(RUN_DIR)/error.log
-	$(PYTHON) tools/dsp_radio_profile_trace_check.py $(RUN_DIR)/error.log --profile nhm5-search --rom roms/noki3310/3310f639e.fls
-	@echo "OK — 3310 v6.39 completed its evidenced serving-BCCH acquisition boundary"
-
-verify-3330-radio-boundary: normalize-3330
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR) SECONDS=12 RUN_VERBOSE=1
-	test -f $(RUN_DIR)/error.log
-	$(PYTHON) tools/radio_3330_boundary_trace_check.py $(RUN_DIR)/error.log
 
 verify-3310-radio-registration:
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR) SECONDS=12 RUN_VERBOSE=1

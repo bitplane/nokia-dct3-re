@@ -535,8 +535,6 @@ help:
 	@echo "make verify-gsm-fr-codec check the standards-based 20 ms PCM/frame boundary"
 	@echo "make verify-gsm-tch-f-l1 check GSM-FR channel coding/interleaving/bursts"
 	@echo "make verify-dsp-bootstrap-3310 check the local v6.39 58-exchange bootstrap"
-	@echo "make verify-3310-radio-boundary preserve the evidenced NHM-5 packet grammar"
-	@echo "make verify-3330-radio-boundary preserve the evidenced NHM-6 DCS/SI frontier"
 	@echo "make verify-3310-radio-registration check NHM-5 Location Updating and steady camp"
 	@echo "make verify-3410-radio-registration check NHM-2 Location Updating and steady camp"
 	@echo "make verify-3410-radio-registration-state check NHM-2 acquisition/SDCCH save-state replay"
