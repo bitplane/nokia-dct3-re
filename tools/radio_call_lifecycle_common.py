@@ -62,6 +62,21 @@ IDLE_PCH = re.compile(
     r"1506210001f0")
 
 
+def either_order(first: re.Pattern[str], second: re.Pattern[str]) -> re.Pattern[str]:
+    """Match two independently logged events in either order.
+
+    Each pattern must match within one line, as the checkpoints here do.
+    """
+    a = first.pattern.replace(".*", "[^\\n]*")
+    b = second.pattern.replace(".*", "[^\\n]*")
+    return re.compile(rf"(?:{a}[\s\S]*?{b}|{b}[\s\S]*?{a})")
+
+
+# The handset's Release Complete and the network's Channel Release, whose
+# N(R) already acknowledges it: the trace can log them in either order.
+RELEASE_COMPLETE_AND_CHANNEL_RELEASE = either_order(RELEASE_COMPLETE, RR_CHANNEL_RELEASE)
+
+
 def require_ordered(
         text: str,
         checkpoints: Iterable[tuple[str, PatternLike]],

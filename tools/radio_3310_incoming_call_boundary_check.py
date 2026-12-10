@@ -24,6 +24,7 @@ from tools.radio_call_lifecycle_common import (
     PAGING_RESPONSE,
     REGISTRATION_RELEASE,
     RELEASE_COMPLETE,
+    RELEASE_COMPLETE_AND_CHANNEL_RELEASE,
     RELEASE_CONFIRMATION,
     RR_CHANNEL_RELEASE,
     TRAFFIC_RELEASE_UA,
@@ -56,8 +57,7 @@ CHECKPOINTS = (
 TEARDOWN_CHECKPOINTS = (
     ("Disconnect", DISCONNECT),
     ("network Release", NETWORK_RELEASE),
-    ("Release Complete", RELEASE_COMPLETE),
-    ("RR Channel Release", RR_CHANNEL_RELEASE),
+    ("Release Complete and RR Channel Release", RELEASE_COMPLETE_AND_CHANNEL_RELEASE),
     ("traffic-link release UA", TRAFFIC_RELEASE_UA),
     ("NHM-5 release channel transaction", re.compile(
         r"TX packet type=02 payload=20 .*"
