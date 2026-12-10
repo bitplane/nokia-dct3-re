@@ -2151,9 +2151,9 @@ verify-3310-menu:
 	@echo "OK — 3310 v6.39 physical keypad opened the Phone book menu"
 
 verify-3310-navigation:
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_forward SECONDS=13 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'
+	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_forward SECONDS=16 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down NOKIA_DCT3_POST_READY_KEY_DELAY_MS=9000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'
 	@frame=$$(find $(RUN_DIR)_forward -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no informative 3310 navigation frame produced in $(RUN_DIR)_forward"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_3310_PHONEBOOK_NAV_SHA)
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_return SECONDS=16 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down,wait700,c,wait700,c,wait1800 NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'
+	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_return SECONDS=19 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down,wait700,c,wait700,c,wait1800 NOKIA_DCT3_POST_READY_KEY_DELAY_MS=9000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'
 	@frame=$$(find $(RUN_DIR)_return -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no informative 3310 return frame produced in $(RUN_DIR)_return"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_3310_IDLE_SHA)
 	@echo "OK — 3310 v6.39 navigated the Phone book and returned to idle through physical keys"
 

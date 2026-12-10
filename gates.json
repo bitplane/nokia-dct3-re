@@ -5095,13 +5095,13 @@
           "tokens": [
             "$(DCT3_RUN_3310)",
             "RUN_DIR=$(RUN_DIR)_forward",
-            "SECONDS=13",
-            "RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'"
+            "SECONDS=16",
+            "RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down NOKIA_DCT3_POST_READY_KEY_DELAY_MS=9000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'"
           ],
           "parameters": {
             "RUN_DIR": "$(RUN_DIR)_forward",
-            "SECONDS": "13",
-            "RUN_ENV": "'NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'"
+            "SECONDS": "16",
+            "RUN_ENV": "'NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down NOKIA_DCT3_POST_READY_KEY_DELAY_MS=9000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'"
           }
         },
         {
@@ -5119,13 +5119,13 @@
           "tokens": [
             "$(DCT3_RUN_3310)",
             "RUN_DIR=$(RUN_DIR)_return",
-            "SECONDS=16",
-            "RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down,wait700,c,wait700,c,wait1800 NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'"
+            "SECONDS=19",
+            "RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down,wait700,c,wait700,c,wait1800 NOKIA_DCT3_POST_READY_KEY_DELAY_MS=9000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'"
           ],
           "parameters": {
             "RUN_DIR": "$(RUN_DIR)_return",
-            "SECONDS": "16",
-            "RUN_ENV": "'NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down,wait700,c,wait700,c,wait1800 NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'"
+            "SECONDS": "19",
+            "RUN_ENV": "'NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down,wait700,c,wait700,c,wait1800 NOKIA_DCT3_POST_READY_KEY_DELAY_MS=9000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'"
           }
         },
         {

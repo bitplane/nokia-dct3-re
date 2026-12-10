@@ -399,7 +399,7 @@ class MachineProfileTest(unittest.TestCase):
                 prepare,
             )
         self.assertIn(
-            "5871dd93badb1fa410dd22a6b7a12cf2d3b8f938e1514e989858dd45a2b35b74",
+            "24abe450bb26d0b04da4665ceb484a2f65207b07acdeb8150e60afee868c9c22",
             self.makefile,
         )
 
