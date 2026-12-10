@@ -97,6 +97,9 @@ PROFILE_DECONFIG_PREFIX = {
     "nsm2": "041202",
 }
 
+CHANNEL_CHANGE_HEADER = re.compile(
+    r"TX packet type=02 .*radio_phase=candidate_channel_change data=(04[0-9a-f]{4})")
+
 COMMON_POST_ACCEPT_CHECKPOINTS = (
     ("idle-channel confirmation", re.compile(r"radio peer RX type=89 .*")),
     ("no-identity PCH fill", re.compile(
@@ -112,6 +115,13 @@ def verify(text: str, profile: str = "nse8", preserved: bool = False, *, configu
     if nsm5_pin and profile != 'nsm5':
         raise ValueError('PIN release contract is only validated for NSM-5')
     deconfig_prefix = '041202' if configured_carrier or nsm5_pin else PROFILE_DECONFIG_PREFIX[profile]
+    # The channel-change header is one value per run: every candidate,
+    # serving and release change repeats it. Where the cell lists a
+    # neighbour, the zeroed-header profiles publish 041202 from the first
+    # candidate change on, so the release must match the run's own header.
+    first_change = CHANNEL_CHANGE_HEADER.search(text)
+    if first_change and first_change.group(1) in (deconfig_prefix, '041202'):
+        deconfig_prefix = first_change.group(1)
     acquisition = (
         ('configured SCH carrier 19', re.compile(
             r'RX enqueue type=80 payload=14 .*data=4012[0-9a-f]{8}0013000048')),

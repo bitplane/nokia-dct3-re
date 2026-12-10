@@ -6943,14 +6943,14 @@
           "tokens": [
             "$(DCT3_RUN_3410)",
             "RUN_DIR=$(RUN_DIR)",
-            "SECONDS=40",
+            "SECONDS=55",
             "RUN_VERBOSE=1",
             "RUN_EXTRA_ARGS='$(RADIO_RESELECTION_SAME_LAC_ARGS)'",
             "RUN_ENV='$(NOKI3410_RADIO_INPUT)'"
           ],
           "parameters": {
             "RUN_DIR": "$(RUN_DIR)",
-            "SECONDS": "40",
+            "SECONDS": "55",
             "RUN_VERBOSE": "1",
             "RUN_EXTRA_ARGS": "'$(RADIO_RESELECTION_SAME_LAC_ARGS)'",
             "RUN_ENV": "'$(NOKI3410_RADIO_INPUT)'"

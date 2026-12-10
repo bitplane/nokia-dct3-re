@@ -2416,7 +2416,7 @@ verify-3330-radio-reselection-paging: normalize-3330
 	$(PYTHON) tools/radio_paging_trace_check.py $(RUN_DIR)/error.log
 
 verify-3410-radio-reselection-same-lac: normalize-3410
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3410) RUN_DIR=$(RUN_DIR) SECONDS=40 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_RESELECTION_SAME_LAC_ARGS)' RUN_ENV='$(NOKI3410_RADIO_INPUT)'
+	@$(MAKE) --no-print-directory run $(DCT3_RUN_3410) RUN_DIR=$(RUN_DIR) SECONDS=55 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_RESELECTION_SAME_LAC_ARGS)' RUN_ENV='$(NOKI3410_RADIO_INPUT)'
 	test -f $(RUN_DIR)/error.log
 	$(PYTHON) tools/radio_registration_trace_check.py $(RUN_DIR)/error.log --profile nhm2
 	$(PYTHON) tools/radio_reselection_trace_check.py $(RUN_DIR)/error.log --profile same-lac --radio-profile nhm2

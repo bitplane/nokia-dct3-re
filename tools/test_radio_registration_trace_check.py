@@ -119,6 +119,18 @@ class RegistrationTraceCheckTest(unittest.TestCase):
                 "data=040000000000001a600000580000000f00000000",
                 "data=041202000000001a600000580000000f00000000"), "nhm5")
 
+    def test_nhm5_release_repeats_a_neighbour_cell_header(self):
+        # With a listed neighbour every channel change carries 041202, from
+        # the first candidate change to the release.
+        candidate = ("dsp_hle: TX packet type=02 payload=20 words=11 radio_phase=candidate_channel_change "
+                     "data=0412020000000050500000580000000000296ff6\n")
+        neighbour = candidate + NHM5_GOOD.replace(
+            "data=040000000000001a600000580000000f00000000",
+            "data=041202000000001a600000580000000f00000000")
+        verify(neighbour, "nhm5")
+        with self.assertRaisesRegex(ValueError, "deconfiguration"):
+            verify(candidate + NHM5_GOOD, "nhm5")
+
     def test_nsm2_registration(self):
         verify(NHM2_GOOD, "nsm2")
 
