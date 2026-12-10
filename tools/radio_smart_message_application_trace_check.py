@@ -9,8 +9,6 @@ import sys
 
 PLAYING_ACCEPTED_SHA256 = (
     "29a83bf05ca55ebffb02eb740387c04c284701c8e38030443e13e71ffbb31a51")
-PLAYING_REJECTED_SHA256 = (
-    "9c8fa94a27622af54e9716bd3e1bb7740e63652723ab9f7b197492b81360683d")
 PLAYING_3410_SHA256 = (
     "901e5520b49c62a16dfdef03c67cdb72b6a4109dd3f8d9735f00fa3f309c402d")
 PLAYING_3310_SHA256 = (
@@ -21,14 +19,18 @@ PLAYING_NO_TERMINATOR_SHA256 = (
 # The playback bar animates in rows 9-12, so a full-frame digest depends on
 # the final frame's animation phase: the accepted and no-terminator pins
 # above are two phases of one screen. Where a digest of the other rows is
-# known it is used instead; the rest keep their full-frame pins.
+# known it is used instead. The 3410 keeps its full-frame pin: its run ends
+# on the static Ringing tone menu after playback, not on the playing screen.
 ANIMATED_ROWS = range(9, 13)
 PLAYING_TONE_STABLE_SHA256 = (
     "adf2a98938c44ea128ba5c519c7e67897540b0a075802a6d6ee7f3b14a0e46ce")
+PLAYING_REJECTED_STABLE_SHA256 = (
+    "035a30b3c74c9d792437422b2ddfa7cd3840f0c7c1900d427a570455de9eeca9")
 STABLE_SHA256 = {
     "accepted": PLAYING_TONE_STABLE_SHA256,
     "accepted-duplicate": PLAYING_TONE_STABLE_SHA256,
     "accepted-no-terminator": PLAYING_TONE_STABLE_SHA256,
+    "rejected": PLAYING_REJECTED_STABLE_SHA256,
 }
 
 
@@ -101,7 +103,7 @@ def verify(log: str, frame: bytes, outcome: str) -> None:
                 "RTPL Play did not produce the expected note-varying PUP "
                 "sequence")
     elif base_outcome == "rejected":
-        if digest != PLAYING_REJECTED_SHA256:
+        if stable_digest(frame) != STABLE_SHA256["rejected"]:
             raise ValueError(
                 "missing stable untitled Playing tone/quit rejection screen")
         if playback:
