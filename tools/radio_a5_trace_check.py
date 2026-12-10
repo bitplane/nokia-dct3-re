@@ -64,7 +64,9 @@ def check(text: str, *, require_traffic: bool = True) -> list[str]:
             errors.append('MM Information precedes cipher completion')
 
     command = text.find("063501")
-    complete = text.find("message=32")
+    # pd=06 only: the registration's MM Information (pd=05 message=32)
+    # precedes any cipher exchange.
+    complete = text.find("pd=06 message=32")
     activation = text.find("gsm_cipher: event=activated")
     first_burst = text.find("radio_l1: kind=cipher")
     if min(command, complete, activation, first_burst) >= 0 and not (
