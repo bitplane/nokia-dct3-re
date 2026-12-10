@@ -18,7 +18,9 @@ from tools.noki8890_registration_check import verify as verify_registration
 def verify(text, *, pcs1900=False, rejected=False):
     if pcs1900:
         verify_registration(text, pcs1900=True)
-    verify_submission(text, product='8890', key_separator=':', rejected=rejected)
+    # TP-MR follows the SIM's EF_SMSS (first submission from ff is 00), as on the 8210.
+    verify_submission(text, product='8890', key_separator=':', allow_message_reference=True,
+                      rejected=rejected)
 
 
 def check_recovery(text, frames, *, rp_silence=False):
@@ -49,7 +51,7 @@ def check_recovery(text, frames, *, rp_silence=False):
 def verify_silence(text, *, pcs1900=False):
     if pcs1900:
         verify_registration(text, pcs1900=True)
-    verify_silent_submission(text, product='8890')
+    verify_silent_submission(text, product='8890', allow_message_reference=True)
 
 
 def main():
