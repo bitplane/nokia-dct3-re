@@ -11,6 +11,12 @@ from tools.sim_security_trace_check import validate
 from tools.sim_toolkit_trace_check import require_in_order
 from tools.radio_registration_trace_check import verify as registration
 
+# "Message sent" text only: the envelope at the right edge (x >= 70) is an
+# animation whose phase at capture depends on timing. A pre-change run and a
+# post-a7bf985f run differ only there.
+SMS_SENT_TEXT_REGION = (0, 0, 70, 48)
+SMS_SENT_TEXT_SHA256 = '0d7748631f77fac8377f4d5e3e7afcb915f6ce477e961ad73aab06c35ce026dd'
+
 FRAMES = {
     'entered': '00da16bf71bbf2ea5cc5efd9080724b626b84e555c5d49305e685d092dee0546',
     'idle': '08737c08772c99df2b41fc8560587820c2c209f5f74c12893a657bd6f623e555',
@@ -323,7 +329,7 @@ def main():
                    'sms_recovery_menu': 'b0482e752fafaa38a1adeaca7aafc462e1ac1a07d368e137fefd9cb985512a2c'} if args.rejected_sms else
                   {'entered': FRAMES['entered'],
                    'sms_composed': 'f38afdd41fe1284a3f5f1e2e4ca3876c7ad9cc63e0ab6802be72d3a1f24bb3d4',
-                   'sms_sent': '1eda22f78cde69cd4f9add1c90732b07254f3742ade7aede18cb818219712a78'} if args.outgoing_sms else
+                   'sms_sent': SMS_SENT_TEXT_SHA256} if args.outgoing_sms else
                   {'entered': FRAMES['entered'], 'idle': FRAMES['idle'], 'recovered': FRAMES['recovered']} if args.outgoing_call else
                   {'entered': FRAMES['entered'], 'recovered': FRAMES['recovered']} if args.call_state or args.outgoing_call_state else
                   {'entered': FRAMES['entered'], 'recovered': FRAMES['recovered'],
@@ -338,7 +344,10 @@ def main():
                   LATE_FRAMES if args.coherent_late else FRAMES)
         for phase, digest in frames.items():
             with Image.open(run / f'snap/5210_pin_{phase}.png') as frame:
-                if frame.size != (84, 48) or hashlib.sha256(frame.convert('L').tobytes()).hexdigest() != digest:
+                pixels = frame.convert('L')
+                if phase == 'sms_sent':
+                    pixels = pixels.crop(SMS_SENT_TEXT_REGION)
+                if frame.size != (84, 48) or hashlib.sha256(pixels.tobytes()).hexdigest() != digest:
                     raise ValueError('unexpected PIN/menu recovery pixels: ' + phase)
     except (OSError, ValueError) as error:
         parser.exit(1, f'5210 PIN registration FAIL: {error}\n')
