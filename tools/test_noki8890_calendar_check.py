@@ -11,7 +11,7 @@ SEED = '\n'.join((
     'event=counter_write reg=0a data=00',
     '8890_calendar: stage=after scalar=d44c6700',
 ))
-COLD = ('kind=app_write pc=003062cc address=00137420 data=d44c6700 mask=ffffffff\n'
+COLD = ('kind=app_write pc=003062ce address=00137420 data=d44c6700 mask=ffffffff\n'
         '8890_clock_nv_result: result=00000001 flags=00\n' +
         '\n'.join(f'8890_calendar_physical: step={index}' for index in range(1, 10)))
 

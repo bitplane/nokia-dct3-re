@@ -62,7 +62,8 @@ def verify(seed, cold, *, boundary='ordinary'):
         if not match:
             raise ValueError('missing ordered midnight observation: ' + pattern)
         offset += match.end()
-    if not re.search(r'kind=app_write pc=003062cc address=00137420 '
+    # The journal copy loop's store is the str at 003062ce (003062cc is its ldr).
+    if not re.search(r'kind=app_write pc=003062ce address=00137420 '
                      rf'data={after} mask=ffffffff', cold):
         raise ValueError('advanced date was not restored from own journal')
     if not re.search(r'8890_clock_nv_result: result=00000001 flags=00', cold):
