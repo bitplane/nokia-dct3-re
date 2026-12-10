@@ -332,6 +332,10 @@ each one unblocks.
   is excluded by the readiness gate (`3610_bringup.md:96`).
 - Gates that fail on master:
   - `check-c54x-rom4-clocked-boot`
-  - `verify-5110i-native-processing`
+  - `verify-5110i-native-processing`: it pins the October stall, where the
+    DSP word port sent one FBUS word. Since 10f68f43 the whole power-up frame
+    (`1eff 00d0 0003 0101 e000 ff2d ...`, 11 words) goes out, so the word-port,
+    scan-selection, scan-pacing, completion-counter and publisher checks
+    describe a boundary that no longer exists (2026-12-10).
   - `verify-6250-power-cycle` (RTC 00:00 vs 12:00)
   - `verify-6210-menu` (system Python lacks capstone)

@@ -292,7 +292,12 @@ def inspect_sampling_controls(program,text):
     if counts['0a']!=counts['0b'] or counts['0a']!=2*counts['09']-3:
         raise ValueError('sampling control activation/deactivation accounting differs')
     scan=[row for row in rows if row[4]=='000c']
-    if [(p,v,pc) for p,v,_,pc,_,_ in scan[:3]]!=[('0a','028f','4489'),('0b','3a98','4491'),('09','0332','4497')]:
+    # Each write is a three-word PORTW (75f8 smem pa) at 4486, 448e and 4494.
+    # The traced pc lies within or just after the instruction: older cores
+    # reported the next address, the current one the second word.
+    portw={'0a':0x4486,'0b':0x448e,'09':0x4494}
+    if ([(p,v) for p,v,_,_,_,_ in scan[:3]]!=[('0a','028f'),('0b','3a98'),('09','0332')] or
+            not all(1<=int(pc,16)-portw[p]<=3 for p,_,_,pc,_,_ in scan[:3])):
         raise ValueError('first scan sampling-control sequence differs')
     return dict(sampling_control_writes=counts,scan_controls={'09':'0332','0a':'028f','0b':'3a98'},
                 sampling_events_implemented=False,physical_semantics_proved=False)
