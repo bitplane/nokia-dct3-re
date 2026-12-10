@@ -18,7 +18,7 @@ FREE_SMS_RECORD_PREFIX = bytes([0x00]) + bytes([0xff]) * 35
 
 INITIAL_CHECKPOINTS = (
     ("registration release", re.compile(
-        r"LAPDm Channel Release acknowledged nr=2")),
+        r"LAPDm Channel Release acknowledged nr=3")),
     ("initial steady PCH", re.compile(
         r"PCH no-identity fill channel=60 fn=")),
 )

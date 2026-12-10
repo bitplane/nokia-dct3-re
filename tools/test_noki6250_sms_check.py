@@ -41,13 +41,12 @@ class SmsCheckTests(unittest.TestCase):
             'GSM service downlink kind=7 sapi=0 pd=06 message=35\n'
             'GSM service uplink sapi=0 pd=06 message=32 length=2 data=0632\n'
             'gsm_cipher: event=activated algorithm=1\n'
-            'GSM service downlink kind=8 sapi=0 pd=05 message=32\n'
             'GSM service downlink kind=5 sapi=0 pd=05 message=21\n')
-        log = SENT_LOG.replace('052474\n', '052404\n' + cipher).replace('nr=2', 'nr=4')
+        log = SENT_LOG.replace('052474\n', '052404\n' + cipher).replace('nr=2', 'nr=3')
         pixels = bytes(96 * 60)
         with patch('tools.noki6250_sms_check.CIPHER_SENT_FRAME', sha256(pixels).hexdigest()):
             verify_sent(log, pixels, (96, 60), ciphered=True)
-            for fragment in ('data=052404', 'data=0632', 'kind=5', 'nr=4'):
+            for fragment in ('data=052404', 'data=0632', 'kind=5', 'nr=3'):
                 with self.subTest(fragment=fragment), self.assertRaises(ValueError):
                     verify_sent(log.replace(fragment, 'missing'), pixels, (96, 60), ciphered=True)
             with self.assertRaises(ValueError):

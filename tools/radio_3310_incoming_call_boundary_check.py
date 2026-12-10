@@ -19,7 +19,6 @@ from tools.radio_call_lifecycle_common import (
     IDLE_PCH,
     IMSI_PAGE,
     INCOMING_SETUP,
-    MM_INFORMATION,
     NETWORK_RELEASE,
     PAGING_CONTENTION_UA,
     PAGING_RESPONSE,
@@ -43,7 +42,6 @@ CHECKPOINTS = (
     ("NHM-5 cipher-control publication", re.compile(
         r"TX packet type=14 payload=12")),
     ("Cipher Mode Complete", CIPHER_MODE_COMPLETE),
-    ("MM Information", MM_INFORMATION),
     ("incoming SETUP", INCOMING_SETUP),
     ("Call Confirmed", re.compile(
         r"GSM service uplink sapi=0 pd=03 message=08 length=11")),

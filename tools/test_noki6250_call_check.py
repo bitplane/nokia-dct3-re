@@ -10,7 +10,7 @@ from tools.test_radio_outgoing_call_trace_check import TRACE as OUTGOING_TRACE
 
 
 # Compact protocol transcript from the reviewed NHM-3 run; timing is omitted.
-TRACE = """LAPDm Channel Release acknowledged nr=2
+TRACE = """LAPDm Channel Release acknowledged nr=3
 PCH IMSI page transmitted channel=60 fn=2739
 TX packet type=1b data=0080013f410627
 RX enqueue type=80 payload=34 data=800000000c7b00010000032445030504046002008134015c0581551532f4

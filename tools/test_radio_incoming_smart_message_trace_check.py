@@ -10,7 +10,7 @@ from tools.radio_incoming_smart_message_trace_check import (
 
 def good_trace() -> str:
     lines = [
-        "dsp_hle: LAPDm Channel Release acknowledged nr=2",
+        "dsp_hle: LAPDm Channel Release acknowledged nr=3",
         "dsp_hle: PCH no-identity fill channel=60 fn=3700",
     ]
 

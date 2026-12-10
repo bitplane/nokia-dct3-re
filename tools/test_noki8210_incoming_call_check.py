@@ -20,16 +20,13 @@ except ModuleNotFoundError:
 
 
 class IncomingCheckTest(unittest.TestCase):
-    def test_both_async_completion_orders(self):
+    def test_complete_signaling(self):
         verify(GOOD)
-        lines = GOOD.splitlines()
-        info = next(i for i, line in enumerate(lines) if '05324762704221000000' in line)
-        complete = next(i for i, line in enumerate(lines) if 'pd=06 message=32' in line)
-        lines[info], lines[complete] = lines[complete], lines[info]
-        verify('\n'.join(lines))
 
-    def test_both_completions_remain_required_before_setup(self):
-        for token in ('05324762704221000000', 'pd=06 message=32'):
+    def test_cipher_completion_remains_required_before_setup(self):
+        # The network's time now comes with registration; the service
+        # connection carries only the cipher exchange before SETUP.
+        for token in ('pd=06 message=32',):
             lines = GOOD.splitlines()
             selected = next(line for line in lines if token in line)
             lines.remove(selected)

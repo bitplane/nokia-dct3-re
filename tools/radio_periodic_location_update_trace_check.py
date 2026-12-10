@@ -37,7 +37,7 @@ def verify(text: str) -> None:
     between = text[updates[0].end():updates[1].start()]
     if "LAPDm Location Updating Accept acknowledged nr=1" not in between:
         raise ValueError("initial Location Updating was not accepted")
-    if "LAPDm Channel Release acknowledged nr=2" not in between:
+    if "LAPDm Channel Release acknowledged nr=3" not in between:
         raise ValueError("initial RR channel was not cleanly released")
     if not re.search(r"TX packet type=0c .*radio_phase=random_access", between):
         raise ValueError("periodic update did not originate a new CHANNEL REQUEST")
@@ -45,7 +45,7 @@ def verify(text: str) -> None:
     after = text[updates[1].end():]
     if "LAPDm Location Updating Accept acknowledged nr=1" not in after:
         raise ValueError("periodic Location Updating was not accepted")
-    release = after.find("LAPDm Channel Release acknowledged nr=2")
+    release = after.find("LAPDm Channel Release acknowledged nr=3")
     if release < 0:
         raise ValueError("periodic RR channel was not cleanly released")
     if not re.search(

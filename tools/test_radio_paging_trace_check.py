@@ -5,7 +5,7 @@ from tools.radio_paging_trace_check import verify
 
 GOOD = """
 dsp_hle: TX packet type=1b payload=25 words=14 radio_phase=contention_resolution data=0080013f49050800000000000030080910101032547698
-dsp_hle: LAPDm Channel Release acknowledged nr=2
+dsp_hle: LAPDm Channel Release acknowledged nr=3
 dsp_hle: PCH no-identity fill channel=60 fn=3657
 dspif_transport: RX enqueue type=80 payload=34 producer=0a4 data=601200000eaf00010000310621100809101010325476982b2b
 dsp_hle: PCH IMSI page transmitted channel=60 fn=3759

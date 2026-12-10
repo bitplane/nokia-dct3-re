@@ -5,13 +5,13 @@ PREFIX = """
 dspif_transport: RX enqueue type=80 payload=34 data=5012000000010001000049061b000100f11000014000010000000000002b2b2b2b2b t=12.0
 dsp_hle: GSM service establish sapi=0 pd=05 message=08 length=18 data=05087000f000fffe33080910101032547698 t=16.5
 dsp_hle: LAPDm Location Updating Accept acknowledged nr=1 t=16.6
-dsp_hle: LAPDm Channel Release acknowledged nr=2 t=16.7
+dsp_hle: LAPDm Channel Release acknowledged nr=3 t=16.7
 """
 REPLAY = """
 dsp_hle: TX packet type=0c payload=8 radio_phase=random_access data=0000096b00000000 t=402.9
 dsp_hle: GSM service establish sapi=0 pd=05 message=08 length=18 data=05087100f110000133080910101032547698 t=403.1
 dsp_hle: LAPDm Location Updating Accept acknowledged nr=1 t=403.2
-dsp_hle: LAPDm Channel Release acknowledged nr=2 t=403.3
+dsp_hle: LAPDm Channel Release acknowledged nr=3 t=403.3
 """
 SUFFIX = """
 dspif_transport: RX enqueue type=80 payload=34 data=601200000005000100001506210001f02b2b t=404.0

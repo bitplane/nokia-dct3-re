@@ -3,7 +3,7 @@ import unittest
 from tools.radio_paging_negative_trace_check import verify
 
 
-PREFIX = "dsp_hle: LAPDm Channel Release acknowledged nr=2\n"
+PREFIX = "dsp_hle: LAPDm Channel Release acknowledged nr=3\n"
 REGISTRATION = (
     "dsp_hle: TX packet type=1b payload=25 words=14 "
     "radio_phase=contention_resolution "

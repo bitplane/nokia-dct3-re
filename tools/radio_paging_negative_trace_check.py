@@ -28,7 +28,7 @@ def verify(text: str, profile: str) -> None:
     if profile not in PROFILES:
         raise ValueError(f"unknown paging-negative profile: {profile}")
     identity = registered_mobile_identity(text)
-    release = text.find("LAPDm Channel Release acknowledged nr=2")
+    release = text.find("LAPDm Channel Release acknowledged nr=3")
     if release < 0:
         raise ValueError("missing completed registration before negative page")
     interval = text[release:]

@@ -36,7 +36,6 @@ def verify_sent(log, pixels, size, *, ciphered=False):
         ('Cipher Mode Command', r'GSM service downlink kind=7 sapi=0 pd=06 message=35'),
         ('Cipher Mode Complete', r'GSM service uplink sapi=0 pd=06 message=32 length=2 data=0632'),
         ('cipher activation', r'gsm_cipher: event=activated algorithm=1'),
-        ('MM Information', r'GSM service downlink kind=8 sapi=0 pd=05 message=32'),
         ('CM Service Accept', r'GSM service downlink kind=5 sapi=0 pd=05 message=21'),
     ) if ciphered else ()
     checkpoints = (
@@ -50,7 +49,8 @@ def verify_sent(log, pixels, size, *, ciphered=False):
         ("network CP-ACK", r"GSM service downlink kind=17 sapi=3 pd=09 message=04"),
         ("network RP-ACK", r"GSM service downlink kind=18 sapi=3 pd=09 message=01"),
         ("final handset CP-ACK", r"GSM service uplink sapi=3 pd=09 message=04 length=2 data=3904"),
-        ("channel release", r"LAPDm service Channel Release acknowledged nr=" + ('4' if ciphered else '2') + r'\b'),
+        # The cipher exchange adds one network I frame before the release.
+        ("channel release", r"LAPDm service Channel Release acknowledged nr=" + ('3' if ciphered else '2') + r'\b'),
     )
     require_ordered(log, tuple((name, re.compile(pattern)) for name, pattern in checkpoints))
     if log.count("gsm_sms_submit:") != 1:

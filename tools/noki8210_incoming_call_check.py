@@ -10,7 +10,7 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.radio_call_lifecycle_common import (
     REGISTRATION_RELEASE, IMSI_PAGE, PAGING_RESPONSE, PAGING_CONTENTION_UA,
-    CIPHER_MODE_COMMAND, CIPHER_MODE_COMPLETE, MM_INFORMATION, INCOMING_SETUP,
+    CIPHER_MODE_COMMAND, CIPHER_MODE_COMPLETE, INCOMING_SETUP,
     ALERTING, TRAFFIC_SABM, TRAFFIC_UA, ASSIGNMENT_COMPLETE, CONNECT,
     CONNECT_ACKNOWLEDGE, DISCONNECT, NETWORK_RELEASE, RELEASE_COMPLETE,
     RR_CHANNEL_RELEASE, TRAFFIC_RELEASE_UA, RELEASE_CONFIRMATION, IDLE_PCH,
@@ -50,13 +50,12 @@ def verify(text, *, configured_carrier=False, dcs1800=False):
     replacements = {'own traffic configuration': traffic, 'own release configuration': release}
     checkpoints = tuple((name, replacements.get(name, pattern)) for name, pattern in CHECKPOINTS)
     require_ordered(text, checkpoints, '8210 incoming signaling')
-    # Both completions precede SETUP; their relative trace order varies with
-    # the handset's asynchronous cipher-control publication.
+    # The cipher exchange precedes SETUP; its order against the handset's
+    # asynchronous cipher-control publication varies.
     require_ordered(text, (('Cipher Mode Command', CIPHER_MODE_COMMAND),
-                          ('MM Information', MM_INFORMATION),
-                          ('incoming SETUP', INCOMING_SETUP)), '8210 MM information')
+                          ('Cipher Mode Complete', CIPHER_MODE_COMPLETE),
+                          ('incoming SETUP', INCOMING_SETUP)), '8210 cipher completion')
     for label, pattern in (('Cipher Mode Command', CIPHER_MODE_COMMAND),
-                           ('MM Information', MM_INFORMATION),
                            ('Cipher Mode Complete', CIPHER_MODE_COMPLETE),
                            ('incoming SETUP', INCOMING_SETUP), ('Connect', CONNECT), ('Disconnect', DISCONNECT)):
         require_count(text, pattern, 1, f'exactly one {label}')

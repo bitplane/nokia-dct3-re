@@ -10,7 +10,7 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.radio_call_lifecycle_common import (
     REGISTRATION_RELEASE, IMSI_PAGE, PAGING_RESPONSE, PAGING_CONTENTION_UA,
-    CIPHER_MODE_COMMAND, CIPHER_MODE_COMPLETE, MM_INFORMATION, INCOMING_SETUP,
+    CIPHER_MODE_COMMAND, CIPHER_MODE_COMPLETE, INCOMING_SETUP,
     ALERTING, TRAFFIC_SABM, TRAFFIC_UA, ASSIGNMENT_COMPLETE, CONNECT,
     CONNECT_ACKNOWLEDGE, DISCONNECT, NETWORK_RELEASE, RELEASE_COMPLETE,
     RR_CHANNEL_RELEASE, TRAFFIC_RELEASE_UA, RELEASE_CONFIRMATION, IDLE_PCH,
@@ -21,7 +21,6 @@ from tools.noki8890_registration_check import verify as verify_registration
 CIPHER_CHECKPOINTS = (
     ('Cipher Mode Command', CIPHER_MODE_COMMAND),
     ('Cipher Mode Complete', CIPHER_MODE_COMPLETE),
-    ('MM Information', MM_INFORMATION),
 )
 
 CHECKPOINTS = (

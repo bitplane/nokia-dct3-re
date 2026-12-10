@@ -2,7 +2,7 @@
 import re
 from tools.radio_call_lifecycle_common import (
     REGISTRATION_RELEASE, IMSI_PAGE, PAGING_RESPONSE, PAGING_CONTENTION_UA,
-    CIPHER_MODE_COMMAND, CIPHER_MODE_COMPLETE, MM_INFORMATION, INCOMING_SETUP,
+    CIPHER_MODE_COMMAND, CIPHER_MODE_COMPLETE, INCOMING_SETUP,
     ALERTING, TRAFFIC_SABM, TRAFFIC_UA, ASSIGNMENT_COMPLETE, CONNECT,
     CONNECT_ACKNOWLEDGE, DISCONNECT, NETWORK_RELEASE, RELEASE_COMPLETE,
     RR_CHANNEL_RELEASE, TRAFFIC_RELEASE_UA, RELEASE_CONFIRMATION, IDLE_PCH,
@@ -13,7 +13,7 @@ CHECKPOINTS = (
     ('registration release', REGISTRATION_RELEASE), ('IMSI page', IMSI_PAGE),
     ('Paging Response', PAGING_RESPONSE), ('contention UA', PAGING_CONTENTION_UA),
     ('Cipher Mode Command', CIPHER_MODE_COMMAND), ('Cipher Mode Complete', CIPHER_MODE_COMPLETE),
-    ('MM Information', MM_INFORMATION), ('incoming SETUP', INCOMING_SETUP),
+    ('incoming SETUP', INCOMING_SETUP),
     ('own Call Confirmed', re.compile(r'GSM service uplink sapi=0 pd=03 message=08 length=11 data=8308040460020081150101')),
     ('Alerting', ALERTING),
     ('own traffic configuration', re.compile(r'TX packet type=02 payload=24 .*data=040002000271012fc1000001000000040000000000000000')),

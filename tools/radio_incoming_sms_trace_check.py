@@ -8,7 +8,7 @@ import sys
 
 COMMON_CHECKPOINTS = (
     ("registration release", re.compile(
-        r"LAPDm Channel Release acknowledged nr=2")),
+        r"LAPDm Channel Release acknowledged nr=3")),
     ("IMSI page", re.compile(
         r"PCH IMSI page transmitted channel=60 fn=")),
     ("Paging Response", re.compile(
@@ -20,9 +20,6 @@ COMMON_CHECKPOINTS = (
         r"03000d063500")),
     ("Cipher Mode Complete", re.compile(
         r"GSM service uplink sapi=0 pd=06 message=32 length=2")),
-    ("MM Information", re.compile(
-        r"RX enqueue type=80 payload=34 .*data=80[0-9a-f]{18}"
-        r"03[0-9a-f]{2}2905324762704221000000")),
     ("SAPI 3 SABM", re.compile(
         r"RX enqueue type=80 payload=34 .*data=80[0-9a-f]{18}"
         r"0f3f01")),

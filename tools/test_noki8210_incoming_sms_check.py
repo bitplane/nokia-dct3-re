@@ -28,17 +28,12 @@ except ModuleNotFoundError:
 
 
 class IncomingSmsTest(unittest.TestCase):
-    def test_both_completion_orders(self):
+    def test_complete_delivery(self):
         verify(GOOD, read_message())
-        lines = GOOD.splitlines()
-        info = next(i for i, line in enumerate(lines) if '05324762704221000000' in line)
-        complete = next(i for i, line in enumerate(lines) if 'pd=06 message=32' in line)
-        lines[info], lines[complete] = lines[complete], lines[info]
-        verify('\n'.join(lines), read_message())
 
-    def test_information_cannot_be_missing_or_after_sms_establishment(self):
+    def test_completion_cannot_be_missing_or_after_sms_establishment(self):
         lines = GOOD.splitlines()
-        info = next(line for line in lines if '05324762704221000000' in line)
+        info = next(line for line in lines if 'pd=06 message=32' in line)
         lines.remove(info)
         for bad in ('\n'.join(lines), '\n'.join(lines + [info])):
             with self.assertRaises(ValueError):

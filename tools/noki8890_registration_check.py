@@ -76,8 +76,22 @@ def verify(text, *, pcs1900=False, configured_gsm900=False, preserved_location=F
             raise ValueError('preserved location was not read before registration')
         if 'sim_device: update-binary fid=6f7e' in text:
             raise ValueError('preserved location was unexpectedly rewritten')
+    # The EF_LOCI writes interleave with the post-Accept LAPDm frames (MM
+    # Information, release) by a few milliseconds either way; check them in
+    # their own order between the Accept and the deconfiguration.
+    writes = [(label, pattern) for label, pattern in checkpoints
+              if label in ('stored LAI', 'stored status')]
+    checkpoints = [(label, pattern) for label, pattern in checkpoints
+                   if label not in ('stored LAI', 'stored status')]
     require_ordered(text, tuple((label, re.compile(pattern)) for label, pattern in checkpoints),
                     '8890 registration')
+    if writes:
+        accept = re.search(r'LAPDm Location Updating Accept acknowledged nr=1', text)
+        release = re.search(r'TX packet type=02 payload=20 .*radio_phase=release_channel_change',
+                            text[accept.end():]) if accept else None
+        window = text[accept.start():accept.end() + release.start()] if release else ''
+        require_ordered(window, tuple((label, re.compile(pattern)) for label, pattern in writes),
+                        '8890 registration')
     if len(re.findall(r'TX packet type=1b .*data=0080013f490508', text)) != 1:
         raise ValueError('expected one handset Location Updating Request')
 

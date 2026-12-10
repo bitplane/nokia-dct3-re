@@ -7,11 +7,11 @@ GOOD = """
 dspif_transport: RX enqueue type=80 payload=34 data=5012000000010001000049061b000100f11000014000010000000000002b2b2b2b2b t=12.0
 radio_peer: GSM service establish sapi=0 pd=05 message=08 length=18 data=05087000f000fffe33080910101032547698 t=16.5
 radio_peer: LAPDm Location Updating Accept acknowledged nr=1 t=16.6
-radio_peer: LAPDm Channel Release acknowledged nr=2 t=16.7
+radio_peer: LAPDm Channel Release acknowledged nr=3 t=16.7
 dsp_hle: TX packet type=0c payload=8 radio_phase=random_access data=0000096b00000000 t=402.9
 radio_peer: GSM service establish sapi=0 pd=05 message=08 length=18 data=05087100f110000133080910101032547698 t=403.1
 radio_peer: LAPDm Location Updating Accept acknowledged nr=1 t=403.2
-radio_peer: LAPDm Channel Release acknowledged nr=2 t=403.3
+radio_peer: LAPDm Channel Release acknowledged nr=3 t=403.3
 dspif_transport: RX enqueue type=80 payload=34 data=601200000005000100001506210001f02b2b t=404.0
 """
 
@@ -33,7 +33,7 @@ class PeriodicLocationUpdateTraceCheckTest(unittest.TestCase):
             verify(GOOD.replace("t=403.1", "t=20.1"))
 
     def test_rejects_missing_second_release(self):
-        marker = "radio_peer: LAPDm Channel Release acknowledged nr=2 t=403.3\n"
+        marker = "radio_peer: LAPDm Channel Release acknowledged nr=3 t=403.3\n"
         with self.assertRaisesRegex(ValueError, "periodic RR channel"):
             verify(GOOD.replace(marker, ""))
 

@@ -8,13 +8,11 @@ from tools.radio_call_lifecycle_common import require_ordered
 
 
 class IncomingTest(unittest.TestCase):
-    def test_mm_information_follows_consumed_cipher_completion(self):
+    def test_cipher_completion_follows_consumed_command(self):
         command = 'RX enqueue type=80 payload=34 data=80' + '00' * 9 + '03000d063500\n'
         complete = 'GSM service uplink sapi=0 pd=06 message=32 length=2 data=0632\n'
-        information = 'RX enqueue type=80 payload=34 data=80' + '00' * 9 + '03002905324762704221000000\n'
-        require_ordered(command + complete + information, CIPHER_CHECKPOINTS, 'NSB-6 cipher')
-        for invalid in (command + information + complete, command + information,
-                        complete + information, command + complete):
+        require_ordered(command + complete, CIPHER_CHECKPOINTS, 'NSB-6 cipher')
+        for invalid in (complete + command, command, complete):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 require_ordered(invalid, CIPHER_CHECKPOINTS, 'NSB-6 cipher')
 

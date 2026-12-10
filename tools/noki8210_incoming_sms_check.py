@@ -29,11 +29,11 @@ def verify(text, storage):
         ('read key', re.compile(r'8210_keypad_decoded: key=19\b')),
     )
     require_ordered(text, checkpoints, '8210 incoming SMS')
-    # MM Information and Cipher Mode Complete are both mandatory before
-    # SAPI 3 establishment, without imposing their incidental trace order.
+    # Cipher Mode Complete is mandatory before SAPI 3 establishment, without
+    # imposing its incidental order against the DSP cipher-control publication.
     require_ordered(text, (COMMON_CHECKPOINTS[4], COMMON_CHECKPOINTS[5],
-                          COMMON_CHECKPOINTS[7]), '8210 SMS MM information')
-    for name, pattern in COMMON_CHECKPOINTS[4:7]:
+                          COMMON_CHECKPOINTS[6]), '8210 SMS cipher completion')
+    for name, pattern in COMMON_CHECKPOINTS[4:6]:
         require_count(text, pattern, 1, f'exactly one {name}')
     if text.count('PCH IMSI page transmitted channel=60') != 1:
         raise ValueError('expected exactly one SMS page')

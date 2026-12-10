@@ -4,14 +4,13 @@ from tools.radio_5210_incoming_call_trace_check import verify
 
 
 GOOD = """
-LAPDm Channel Release acknowledged nr=2
+LAPDm Channel Release acknowledged nr=3
 PCH IMSI page transmitted channel=60 fn=2841
 TX packet type=1b data=0080013f410627
 RX enqueue type=80 payload=34 data=800000000cc7000100000173410627
 RX enqueue type=80 payload=34 data=800000000cc90001000003000d063500
 TX packet type=14 payload=12 data=00ebffffffffffffffff0000
 GSM service uplink sapi=0 pd=06 message=32 length=2
-RX enqueue type=80 payload=34 data=800000000ccb0001000003022905324762704221000000
 RX enqueue type=80 payload=34 data=800000000ccd00010000032445030504046002008134015c0581551532f4
 GSM service uplink sapi=0 pd=03 message=08 length=5
 GSM service uplink sapi=0 pd=03 message=01 length=2

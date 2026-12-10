@@ -22,7 +22,7 @@ except ModuleNotFoundError:
 
 CHECKPOINTS = (
     ("registration release", re.compile(
-        r"LAPDm Channel Release acknowledged nr=2")),
+        r"LAPDm Channel Release acknowledged nr=3")),
     ("no-identity PCH fill", re.compile(
         r"PCH no-identity fill channel=60 fn=")),
     ("IMSI Paging Request Type 1", PAGING_REQUEST_RE),
@@ -69,7 +69,7 @@ def verify(text: str) -> None:
     # Candidate acquisition can expose PCH before Location Updating. Validate
     # only the post-registration interval against the organically registered
     # IMSI's standards-derived group.
-    registration_release = text.find("LAPDm Channel Release acknowledged nr=2")
+    registration_release = text.find("LAPDm Channel Release acknowledged nr=3")
     post_registration = text[registration_release:]
     paging_frames = [
         int(value) for value in re.findall(
