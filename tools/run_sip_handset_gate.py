@@ -367,13 +367,13 @@ def verify_success(root, remote_text, args):
             verify_8210_call(log, number=number,
                             **({'dcs1800': True} if getattr(args, 'dcs1800', False)
                                else {'configured_carrier': True}))
-    # Exact encodings from these acceptance fixtures, including their observed
-    # CC sequence bit; not a claim that the bit is a fixed product property.
-    connect_data = '8307' if product in ('3310', '3330', '3410', '5210') else '8347'
+    # CC message type bit 6 is the handset's send sequence number N(SD); it
+    # depends on how many MM/CC messages preceded it on the connection, not on
+    # the product, so both values are accepted.
+    connect_data = '83(?:07|47)'
     answer_key = 'send' if product in ('3410', '5210') else 'enter'
     # These release checks treat CC sequence bit 6 independently of the message body.
-    release_complete_data = ('03(?:2a|6a)0802e0d1' if product in ('3330', '3410', '5210') else
-                             '036a0802e0d1' if product == '3310' else '032a0802e0d1')
+    release_complete_data = '03(?:2a|6a)0802e0d1'
     outgoing_release = (r'GSM service uplink sapi=0 pd=03 message=2d .*data=03(?:2d|6d)',)
     incoming_answer = (r'sip_state: physical Answer after idle restoration' if args.restore_idle
                        else rf'input-press: t=[0-9.]+ name={answer_key}(?:\s|$)')

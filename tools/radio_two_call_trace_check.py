@@ -8,7 +8,7 @@ import re
 
 
 EVENTS = (
-    ("first CONNECT", re.compile(r"GSM service uplink .*data=8347 ")),
+    ("first CONNECT", re.compile(r"GSM service uplink .*data=83(?:07|47) ")),
     ("second SETUP", re.compile(
         r"waiting call SETUP transaction=13 malformed=0 duplicate=0 ")),
     ("second CALL CONFIRMED", re.compile(r"GSM service uplink .*data=9308")),

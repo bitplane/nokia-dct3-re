@@ -180,10 +180,17 @@ class SipProductSetupCheckTest(unittest.TestCase):
             self.check_incoming('8850', '3210')
             own_verify.assert_called_once()
 
-    def test_other_product_incoming_encoding_is_rejected(self):
+    def test_cc_sequence_bit_is_not_a_product_property(self):
+        # N(SD) (CC message type bit 6) follows the connection's preceding
+        # MM/CC messages; another product's encoding differs only there.
         for product, other in (('3210', '3310'), ('3310', '3210')):
-            with self.subTest(product=product), self.assertRaises(RuntimeError):
+            with self.subTest(product=product):
                 self.check_incoming(product, other)
+
+    def test_wrong_release_payload_is_rejected(self):
+        for product in ('3210', '3310'):
+            with self.subTest(product=product), self.assertRaises(RuntimeError):
+                self.check_incoming(product, product, '036a0802e0d2')
 
     def test_send_products_require_physical_send_not_navi(self):
         for product in ('3410', '5210'):

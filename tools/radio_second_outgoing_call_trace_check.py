@@ -8,7 +8,7 @@ import re
 
 
 EVENTS = (
-    ("first CONNECT", re.compile(r"GSM service uplink .*data=8347 ")),
+    ("first CONNECT", re.compile(r"GSM service uplink .*data=83(?:07|47) ")),
     ("hold first", re.compile(
         r"call held count=1 transaction=83 leg=0 ")),
     ("nested CM service", re.compile(

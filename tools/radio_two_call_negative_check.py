@@ -11,8 +11,11 @@ WAITING_FRAME = "b95beac731df4b62b6ff1bed7cd596cae2193d6899c61d114fcf8cf7bb22f4e
 
 
 def verify(text: str, frame_dir: pathlib.Path, profile: str) -> dict:
-    connect = "GSM service uplink sapi=0 pd=03 message=07 length=2 data=8347 "
-    connect_at = text.find(connect)
+    # Bit 6 of the CC message type is N(SD), which depends on the preceding
+    # MM/CC messages; accept either value.
+    connect_match = re.search(
+        r"GSM service uplink sapi=0 pd=03 message=07 length=2 data=83(?:07|47) ", text)
+    connect_at = connect_match.start() if connect_match else -1
     if connect_at < 0:
         raise ValueError("first call did not connect organically")
     if "radio_phase=release_channel_change" in text[connect_at:]:
