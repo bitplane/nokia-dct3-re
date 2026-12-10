@@ -4504,7 +4504,7 @@
       "unstructured": "embedded shell control flow",
       "recipe": [
         "\t@for boundary in pre assigned; do \\",
-        "\t\tif test \"$$boundary\" = pre; then at=10.070; replay=30; else at=10.092; replay=50; fi; \\",
+        "\t\tif test \"$$boundary\" = pre; then at=9.920; replay=30; else at=9.942; replay=50; fi; \\",
         "\t\t$(MAKE) --no-print-directory run $(DCT3_RUN_3410) \\",
         "\t\t\tRUN_DIR=$(RUN_DIR)_$$boundary SECONDS=30 RUN_VERBOSE=1 \\",
         "\t\t\tRUN_ENV=\"NOKIA_DCT3_STATE_ROUNDTRIP_AT=$$at NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=$$replay $(NOKI3410_RADIO_INPUT)\" || exit; \\",
@@ -7062,7 +7062,7 @@
         "\t@for boundary in camped candidate location-update; do \\",
         "\t\tif test \"$$boundary\" = camped; then at=11.50; replay=500; \\",
         "\t\telif test \"$$boundary\" = candidate; then at=19.90; replay=1000; \\",
-        "\t\telse at=54.62; replay=100; fi; \\",
+        "\t\telse at=54.50; replay=100; fi; \\",
         "\t\t$(MAKE) --no-print-directory run $(DCT3_RUN_3410) \\",
         "\t\t\tRUN_DIR=$(RUN_DIR)_$$boundary SECONDS=90 RUN_VERBOSE=1 \\",
         "\t\t\tRUN_EXTRA_ARGS='$(RADIO_RESELECTION_DIFFERENT_LAC_ARGS)' \\",
@@ -7152,14 +7152,14 @@
           "tokens": [
             "$(DCT3_RUN_3410)",
             "RUN_DIR=$(RUN_DIR)",
-            "SECONDS=50",
+            "SECONDS=65",
             "RUN_VERBOSE=1",
             "RUN_EXTRA_ARGS='$(RADIO_RESELECTION_PAGING_ARGS)'",
             "RUN_ENV='$(NOKI3410_RADIO_INPUT)'"
           ],
           "parameters": {
             "RUN_DIR": "$(RUN_DIR)",
-            "SECONDS": "50",
+            "SECONDS": "65",
             "RUN_VERBOSE": "1",
             "RUN_EXTRA_ARGS": "'$(RADIO_RESELECTION_PAGING_ARGS)'",
             "RUN_ENV": "'$(NOKI3410_RADIO_INPUT)'"

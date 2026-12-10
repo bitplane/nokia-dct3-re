@@ -1916,7 +1916,7 @@ verify-3410-radio-registration-preserved:
 # shell: embedded shell control flow
 verify-3410-radio-registration-state: normalize-3410
 	@for boundary in pre assigned; do \
-		if test "$$boundary" = pre; then at=10.070; replay=30; else at=10.092; replay=50; fi; \
+		if test "$$boundary" = pre; then at=9.920; replay=30; else at=9.942; replay=50; fi; \
 		$(MAKE) --no-print-directory run $(DCT3_RUN_3410) \
 			RUN_DIR=$(RUN_DIR)_$$boundary SECONDS=30 RUN_VERBOSE=1 \
 			RUN_ENV="NOKIA_DCT3_STATE_ROUNDTRIP_AT=$$at NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=$$replay $(NOKI3410_RADIO_INPUT)" || exit; \
@@ -2431,7 +2431,7 @@ verify-3410-radio-reselection-state: normalize-3410
 	@for boundary in camped candidate location-update; do \
 		if test "$$boundary" = camped; then at=11.50; replay=500; \
 		elif test "$$boundary" = candidate; then at=19.90; replay=1000; \
-		else at=54.62; replay=100; fi; \
+		else at=54.50; replay=100; fi; \
 		$(MAKE) --no-print-directory run $(DCT3_RUN_3410) \
 			RUN_DIR=$(RUN_DIR)_$$boundary SECONDS=90 RUN_VERBOSE=1 \
 			RUN_EXTRA_ARGS='$(RADIO_RESELECTION_DIFFERENT_LAC_ARGS)' \
@@ -2449,7 +2449,7 @@ verify-3410-radio-reselection-preserved: normalize-3410
 	$(PYTHON) tools/radio_reselection_preserved_trace_check.py $(RUN_DIR)_cold/error.log --allow-pre-update-invalidation
 
 verify-3410-radio-reselection-paging: normalize-3410
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3410) RUN_DIR=$(RUN_DIR) SECONDS=50 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_RESELECTION_PAGING_ARGS)' RUN_ENV='$(NOKI3410_RADIO_INPUT)'
+	@$(MAKE) --no-print-directory run $(DCT3_RUN_3410) RUN_DIR=$(RUN_DIR) SECONDS=65 RUN_VERBOSE=1 RUN_EXTRA_ARGS='$(RADIO_RESELECTION_PAGING_ARGS)' RUN_ENV='$(NOKI3410_RADIO_INPUT)'
 	test -f $(RUN_DIR)/error.log
 	$(PYTHON) tools/radio_reselection_trace_check.py $(RUN_DIR)/error.log --profile same-lac --radio-profile nhm2 --paging-after-reselection
 	$(PYTHON) tools/radio_paging_trace_check.py $(RUN_DIR)/error.log

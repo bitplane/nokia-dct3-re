@@ -817,11 +817,15 @@ The corresponding `different-lac` gates require a second firmware-originated
 Location Updating transaction on cell B, ordinary Immediate Assignment and
 LAPDm, Location Updating Accept, the cell-B LAI write to EF_LOCI, RR release
 and stable PCH.  Preserved-NVRAM cold boots prove that the retained old LAI is
-carried into the first organic update.  NSE-8 retains cell A as the old LAI for
-the post-reselection request and does not rewrite an already-valid status byte.
-NHM-2 independently invalidates EF_LOCI before that request and consequently
-uses the GSM invalid-location value; its gate requires the preceding
-firmware-owned EF_LOCI write rather than normalizing it to NSE-8 behavior.
+carried into the first organic update.  NSE-8, NHM-2, NHM-5 and NHM-6 retain
+cell A as the old LAI for the post-reselection request.  The NHM-2 and NHM-5
+reselect through a validation pass on the new cell, and their CHANNEL REQUEST
+falls inside it.  Until 2026-12-10 the radio peer dropped that request: the
+handset backed off, invalidated EF_LOCI and repeated the update with the GSM
+invalid-location value some 34 s later.  That behaviour was recorded here as
+NHM-2 firmware.  A channel request now ends the validation and the update
+follows at once.  The 3410 gate still accepts a firmware-owned invalidation
+(`--allow-pre-update-invalidation`) but no longer sees one.
 
 Loss/recovery gates remove all usable carriers, require the firmware-owned
 loss/search lifecycle, then restore a valid cell and recover PCH without

@@ -1772,6 +1772,23 @@ void nokia_radio_peer_device::encode_random_access_info(u8 *payload)
 
 void nokia_radio_peer_device::receive_packet(const nokia_dspif_device::packet &packet)
 {
+	// A CHANNEL REQUEST on a newly committed cell ends its SI validation: RR
+	// has decided (an LAI change) to access the cell, and the network answers
+	// a RACH whatever the handset's own BCCH bookkeeping. Holding the request
+	// until all sixteen validation reports pass drops it; the NHM-5 then backs
+	// off, invalidates EF_LOCI and repeats the update some 34 s later.
+	if (packet.type == 0x0c && packet.length >= 3 && packet.payload[2] != 0 &&
+			current_phase() == phase::selected_bcch && m_reselection_validation_pending)
+	{
+		if (m_trace_enabled)
+			LOGMASKED(LOG_RADIO,
+					"dsp_hle: reselection validation ended by channel request t=%.6f\n",
+					machine().time().as_double());
+		m_reselection_validation_pending = false;
+		set_phase(phase::serving_bcch);
+		m_reports_remaining = serving_cycle_reports();
+	}
+
 	// Partial products enter only the shared handlers whose request grammar
 	// and firmware continuation have been independently qualified.
 	const bool partial_common_control_request =
@@ -1864,6 +1881,11 @@ void nokia_radio_peer_device::receive_packet(const nokia_dspif_device::packet &p
 		}
 		return;
 	}
+	// After a serving-cell loss the SCH request comes first: its 03 05 form is
+	// also the default background-scan request, and answering it as a scan
+	// leaves the recovered carrier without its SCH observation.
+	if (decode_serving_sch_request(packet))
+		return;
 	// Product-owned late scans consume ordinary 8b records without stopping
 	// the serving receiver; the request grammar is independently configured.
 	if (m_protocol.background_band_measurements && packet.type == 0x57 &&
@@ -1886,8 +1908,6 @@ void nokia_radio_peer_device::receive_packet(const nokia_dspif_device::packet &p
 	if (decode_neighbour_measurement_list(packet))
 		return;
 	if (decode_neighbour_measurement_instruction(packet))
-		return;
-	if (decode_serving_sch_request(packet))
 		return;
 
 	if (packet.type == 0x03 &&
