@@ -124,9 +124,18 @@ def verify(run, *, interactive=False, menu=False, sms=False, call=False, decline
         expected_frames['8890_toolkit_network_result.png'] = (
             MENU_FRAMES['8890_toolkit_menu_items.png'] if decline else
             'cc0be1295cb23262a13b1ff937ddb13c140e1a899668d33e8913c5bed5ac5754')
+    if menu and not (sms or call or menu_state):
+        # The menu-only run reaches idle within a second or two of the retained
+        # clock's 12:02 boundary; since 2026-12-10 it lands after it. Either
+        # reviewed idle (12:01, or the 12:02 frame the network variants pin)
+        # is accepted.
+        expected_frames['8890_toolkit_menu_idle.png'] = (
+            expected_frames['8890_toolkit_menu_idle.png'],
+            'f3785458b0b7e3fb6017a0b523b1fbad2c5a5a32c6d2ace53bba4ee3ba8fb756')
     for name, digest in expected_frames.items():
+        allowed = digest if isinstance(digest, tuple) else (digest,)
         with Image.open(run / 'snap' / name) as frame:
-            if frame.size != (84, 48) or hashlib.sha256(frame.convert('L').tobytes()).hexdigest() != digest:
+            if frame.size != (84, 48) or hashlib.sha256(frame.convert('L').tobytes()).hexdigest() not in allowed:
                 raise ValueError('unexpected retained Toolkit frame: ' + name)
 
 
