@@ -171,7 +171,9 @@ PUK_FRAMES={
     'prompt':'87e8208502b6de9a3f3ff16396408599abb8c863f6fa0d92678ec117fc567f3c',
     'new_pin':'2175c020da9e667de3adf54a2fad22991e9cb713f10459a71e40d7dcfbdfce7d',
     'confirm':'56857396bfdf762074a04bc14a8d1d23654b87460003c51a6c0548a18367293e',
-    'result':'b917509b5f70a8add9573f2b78a4afb775e3d248d02af2f642afb8f189d0bd4e',
+    # Captured 0.8 s after the confirmation, before the phone registers and the
+    # network's time replaces the note; the same with or without a prior wrong PUK.
+    'result':'b358d01988adefc3dfc51a5352b485d1802d16f9e5f600e047c723a43cf514a6',
     'idle':FRAMES['idle'],'menu':FRAMES['menu'],
 }
 
@@ -183,8 +185,6 @@ def check_puk_frames(phase,name,*,after_wrong=False,remaining=9):
                             FRAMES['error'] if index<3 else PUK_FRAMES['prompt'])
     elif name=='puk':
         for frame,digest in PUK_FRAMES.items():
-            if after_wrong and frame=='result':
-                digest='b358d01988adefc3dfc51a5352b485d1802d16f9e5f600e047c723a43cf514a6'
             check_rgb_frame(phase/f'snap/6250_puk_{frame}.png',digest)
     elif name=='wrong-puk':
         for frame in ('prompt','new_pin','confirm','result'):

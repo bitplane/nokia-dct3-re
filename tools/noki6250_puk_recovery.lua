@@ -26,7 +26,10 @@ local runner=coroutine.create(function()
     for group=0,1 do
         for index,digit in ipairs({2,4,6,8}) do press('Keypad '..digit,19+group*8+index+delay) end
         press('Left Softkey / Menu',24+group*8+delay)
-        assert(emu.wait(2))
+        -- An accepted PUK lets the phone register about a second later; the
+        -- network's time (MM Information) then replaces the note. Capture
+        -- the accepted note before that.
+        assert(emu.wait((group==1 and not _G.nhm3_wrong_puk) and 0.8 or 2))
         machine.screens[':screen']:snapshot(group==0 and '6250_puk_confirm.png' or '6250_puk_result.png')
     end
     if _G.nhm3_wrong_puk then
