@@ -931,15 +931,20 @@ if ccont_mask_fixture_at >= 0 then
 			space:read_u8(0x2006d)
 			return space:read_u8(0x2006c)
 		end
-		-- Hold every source masked, then create a minute+alarm transition. Reading
+		-- Hold every source masked, then arm the alarm for the next minute. Reading
 		-- status proves the source remained pending without acknowledging it.
+		-- Register 7 writes select analog acquisition, not RTC seconds
+		-- (de3963e2), so the alarm waits for the clock's own next minute.
 		ccont_write(0x0f, 0xf8)
-		ccont_write(0x07, 58)
-		ccont_write(0x08, 0)
-		ccont_write(0x09, 12)
-		ccont_write(0x0b, 1)
-		ccont_write(0x0c, 12)
-		if not wait_for(2.2) then return end
+		-- Seconds read with bit 7 set (0x81 at one second); counters are binary.
+		local second = ccont_read(0x07) & 0x3f
+		local minute = ccont_read(0x08) & 0x3f
+		local hour = ccont_read(0x09) & 0x1f
+		local next_minute = (minute + 1) % 60
+		local alarm_hour = next_minute == 0 and (hour + 1) % 24 or hour
+		ccont_write(0x0b, next_minute)
+		ccont_write(0x0c, alarm_hour)
+		if not wait_for(60 - second + 0.2) then return end
 		ccont_read(0x0e)
 		-- Unmask only alarm bit 7. The device must assert its existing pending
 		-- source now; firmware remains responsible for reading and acknowledging it.

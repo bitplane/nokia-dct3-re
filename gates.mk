@@ -4358,7 +4358,7 @@ verify-radio-sms-sequential: ERASED_IDENTITY_SECURITY_CODE=12345
 verify-radio-sms-sequential: build
 	@$(MAKE) --no-print-directory run-prebuilt-captured RUN_DIR=$(RUN_DIR)_two SECONDS=45 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_incoming_sms_two'
 	$(PYTHON) tools/radio_sms_sequence_trace_check.py $(RUN_DIR)_two/error.log $(RUN_DIR)_two/nvram/noki3210/sim_card
-	@$(MAKE) --no-print-directory run-prebuilt-captured RUN_DIR=$(RUN_DIR)_two-state SECONDS=50 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_incoming_sms_two' RUN_ENV='NOKIA_DCT3_STATE_ROUNDTRIP_AT=18.5 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=500'
+	@$(MAKE) --no-print-directory run-prebuilt-captured RUN_DIR=$(RUN_DIR)_two-state SECONDS=50 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_incoming_sms_two' RUN_ENV='NOKIA_DCT3_STATE_ROUNDTRIP_AT=19.0 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=500'
 	$(PYTHON) tools/radio_sms_sequence_trace_check.py $(RUN_DIR)_two-state/error.log $(RUN_DIR)_two-state/nvram/noki3210/sim_card state
 	@$(MAKE) --no-print-directory run-prebuilt-captured RUN_DIR=$(RUN_DIR)_two-notified SECONDS=55 RUN_VERBOSE=1 ERASED_IDENTITY_SECURITY_CODE=12345 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_incoming_sms_two' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=$(NSE8_SMS_UNLOCK_KEYS) NOKIA_DCT3_POST_READY_KEY_DELAY_MS=25000 $(DCT3_PRESS_220_300) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
 	$(PYTHON) tools/radio_sms_two_message_ui_check.py $(RUN_DIR)_two-notified/error.log $(RUN_DIR)_two-notified $(RUN_DIR)_two-notified/nvram/noki3210/sim_card notified
@@ -4727,7 +4727,7 @@ verify-ccont-rtc:
 	$(PYTHON) tools/ccont_rtc_trace_check.py $(RUN_DIR)_rtc/error.log
 
 verify-ccont-mask:
-	@$(MAKE) --no-print-directory run RUN_DIR=$(RUN_DIR)_ccont_mask SECONDS=6 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_CCONT_MASK_FIXTURE_AT=2'
+	@$(MAKE) --no-print-directory run RUN_DIR=$(RUN_DIR)_ccont_mask SECONDS=66 RUN_VERBOSE=1 RUN_ENV='NOKIA_DCT3_CCONT_MASK_FIXTURE_AT=2'
 	test -f $(RUN_DIR)_ccont_mask/error.log
 	$(PYTHON) tools/ccont_mask_pending_check.py $(RUN_DIR)_ccont_mask/error.log
 

@@ -11909,14 +11909,14 @@
             "SECONDS=50",
             "RUN_VERBOSE=1",
             "RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_incoming_sms_two'",
-            "RUN_ENV='NOKIA_DCT3_STATE_ROUNDTRIP_AT=18.5 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=500'"
+            "RUN_ENV='NOKIA_DCT3_STATE_ROUNDTRIP_AT=19.0 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=500'"
           ],
           "parameters": {
             "RUN_DIR": "$(RUN_DIR)_two-state",
             "SECONDS": "50",
             "RUN_VERBOSE": "1",
             "RUN_EXTRA_ARGS": "'-cfg_directory ../fixtures/radio_incoming_sms_two'",
-            "RUN_ENV": "'NOKIA_DCT3_STATE_ROUNDTRIP_AT=18.5 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=500'"
+            "RUN_ENV": "'NOKIA_DCT3_STATE_ROUNDTRIP_AT=19.0 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=500'"
           }
         },
         {
@@ -14742,13 +14742,13 @@
           "run_target": "run",
           "tokens": [
             "RUN_DIR=$(RUN_DIR)_ccont_mask",
-            "SECONDS=6",
+            "SECONDS=66",
             "RUN_VERBOSE=1",
             "RUN_ENV='NOKIA_DCT3_CCONT_MASK_FIXTURE_AT=2'"
           ],
           "parameters": {
             "RUN_DIR": "$(RUN_DIR)_ccont_mask",
-            "SECONDS": "6",
+            "SECONDS": "66",
             "RUN_VERBOSE": "1",
             "RUN_ENV": "'NOKIA_DCT3_CCONT_MASK_FIXTURE_AT=2'"
           }
