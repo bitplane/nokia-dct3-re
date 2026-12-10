@@ -5,9 +5,9 @@
 `noki6150` is new: the `nsm1ap5` laboratory composition on the borrowed NSE-1
 ROM4 DSP mask. Its default EEPROM is the one the `nsm1ap5` gate provisions
 (`make rom4-lab-defaults`, pinned in `tools/make_rom4_lab_defaults.py`), and
-ADC2 takes the nominal 554. It registers on the untuned GSM900 lab cell; calls remain the
-dedicated-mode synthesizer boundary below
-with no saved NVRAM (`verify-rom4-out-of-box`). `nsm1r4t`, `nsm1ap5` and `nsm1pcm` are now its clones.
+ADC2 takes the nominal 554. With no saved NVRAM it registers on the untuned
+GSM900 lab cell and, since 2026-12-10, carries the lab TCH/F call
+(`verify-rom4-out-of-box`). `nsm1r4t`, `nsm1ap5` and `nsm1pcm` are now its clones.
 
 ## Current boundary
 
@@ -1052,10 +1052,20 @@ synthesizer latches for the dedicated slot is not established.
 
 The gate therefore uses untuned air, as the ROM6 laboratory machines do.
 `make verify-6150-lab-registration` completes native Location Updating (RACH
-about 41 s, accept, release) and runs 70 s without a restart. Calls are not
-claimed: the sibling call fixture pages at 20 s, before this registration,
-and the dedicated-mode synthesizer contract above is still needed for a
-tuned call.
+about 41 s, accept, release) and runs 70 s without a restart.
+
+The call needed no new radio model: the sibling call fixture only paged at
+20 s, before this registration. `make verify-6150-lab-call` (2026-12-10)
+pages at 48 s. From 14 s it enters phone code 12345, then answers with Send
+3 s after the page and ends with End 4.22 s later. The 6150's Navi key is
+Options in a call, so it cannot clear the call the way the 5130's does.
+Untuned, the call reaches TCH/F on timeslot 1: SABM, Assignment Complete,
+Alerting and Connect, then 279 earpiece and 262 uplink tone blocks and 11
+Measurement Reports, then handset clearing (Disconnect, Release Complete,
+DISC). The screens run Code accepted, `5551234 calling`, `Call 1`, then the
+`DCT3 LAB` idle. A tuned call still needs the dedicated-mode synthesizer
+contract above. The idle screens before the call also show `Headset`, so
+the accessory detection the 6150 reads is not yet the handset-only state.
 
 ### Published-record diagnostic acceptance
 

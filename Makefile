@@ -379,7 +379,7 @@ INTERACTIVE_EXTRA_ARGS ?=
 
 .PHONY: help venv download-mame overlay eeprom-profile normalize-2100 normalize-3330 normalize-3410 normalize-5210 roms build swap16 census gates gate-parity controller-census ccont-static-census ccont-runtime-census mad2-census mad2-static-census board-io-static-census dsp-census census-docs evidence-check test-tools prepare-run-files prepare-run-nvram run run-prebuilt run-captured run-prebuilt-captured run-frontier run-interactive call-bridge smoke smoke-3310-639 smoke-3330e smoke-3210-v501 audit-roms audit-dsp-roms audit-dsp-rom4 check-dsp-rom4-cosim frame watch verify verify-ccont verify-ccont-watchdog verify-ccont-rtc verify-ccont-mask verify-alarm verify-power-lifecycle verify-power-lifecycle-v501 verify-charger-lifecycle verify-charger-wake verify-gensio verify-display verify-dsp-transport verify-dsp-memory-upload verify-dsp-speech-control-static verify-cell-broadcast-static verify-gsm-fr-codec verify-gsm-tch-f-l1 verify-gsm-a5 verify-gsm-xcch-l1 verify-gsm-mobility verify-gsm-sms-transport verify-radio-periodic-location-update verify-radio-a5-1-incoming-call verify-radio-a5-1-state verify-dsp-bootstrap-3310 verify-3310-radio-boundary verify-3330-radio-boundary verify-3310-radio-registration verify-3330-radio-registration-preserved verify-3330-radio-registration-state verify-3330-radio-unsuitable-cells verify-3310-radio-paging verify-3330-radio-paging verify-3330-radio-paging-preserved verify-3330-radio-paging-state verify-3330-radio-paging-negatives verify-3310-radio-incoming-call-boundary verify-3310-radio-incoming-call-ui verify-3310-radio-incoming-call-lifecycle verify-3310-radio-media-resilience verify-3310-radio-physical-duplex verify-3310-frontier verify-3310-menu verify-3310-navigation verify-3330-frontier verify-3330-navigation verify-3410-frontier verify-3410-menu verify-3410-navigation verify-dsp-tone verify-radio-camp verify-radio-registration verify-radio-paging verify-radio-incoming-call verify-radio-incoming-ringing verify-radio-incoming-call-answered verify-radio-incoming-call-lifecycle verify-radio-incoming-call-lifecycle-v501 verify-radio-call-state-roundtrip verify-radio-pcm-missing verify-radio-degraded-speech verify-radio-physical-uplink verify-radio-physical-uplink-one verify-radio-incoming-sms verify-radio-incoming-smart-message verify-radio-operator verify-mad2 verify-mad2-interrupts verify-mad2-clocks verify-mad2-sleep verify-mad2-timer1 verify-mad2-reset verify-mbus verify-2100-mbus verify-buzzer verify-3210-v501 verify-frontier verify-frontier-stability verify-mmi-menu verify-mmi-menu-501 verify-sim-phonebook verify-structure verify-structure-subset clean clean-build
 .PHONY: verify-model-frontier-state verify-model-frontier-negative
-.PHONY: check-c54x-core prepare-c54x-rom4-fixture check-c54x-rom4-execute check-c54x-rom4-cold-execute check-c54x-rom4-coherent check-c54x-rom4-rf-boundary check-c54x-observed-coverage check-c54x-cross-rom verify-5110-menu verify-5110-lab-registration verify-5110-out-of-box verify-rom4-out-of-box verify-5110i-lab-registration verify-6130-lab-registration verify-5130-lab-registration verify-6190-lab-registration verify-5190-lab-registration verify-6150-lab-registration verify-6130-lab-call verify-5130-lab-call verify-6190-lab-call verify-5190-lab-call verify-5110i-lab-incoming-call verify-5110i-lab-call verify-5110-lab-incoming-call verify-5110-lab-traffic-call verify-5110-lab-traffic-state verify-5110-lab-host-call verify-5110-lab-sip-call verify-5110-lab-host-outgoing-call verify-5110-lab-sip-outgoing-call verify-6210-lab-sip-call verify-6210-lab-sip-outgoing-call verify-6210-lab-sip-soak verify-6210-lab-sms verify-8850-native-menu verify-5110-save-state verify-5110-power-lifecycle verify-5110-late-input check-c54x-rom4-transform check-c54x-rom4-snapshot check-c54x-opcode-coverage
+.PHONY: check-c54x-core prepare-c54x-rom4-fixture check-c54x-rom4-execute check-c54x-rom4-cold-execute check-c54x-rom4-coherent check-c54x-rom4-rf-boundary check-c54x-observed-coverage check-c54x-cross-rom verify-5110-menu verify-5110-lab-registration verify-5110-out-of-box verify-rom4-out-of-box verify-5110i-lab-registration verify-6130-lab-registration verify-5130-lab-registration verify-6190-lab-registration verify-5190-lab-registration verify-6150-lab-registration verify-6150-lab-call verify-6130-lab-call verify-5130-lab-call verify-6190-lab-call verify-5190-lab-call verify-5110i-lab-incoming-call verify-5110i-lab-call verify-5110-lab-incoming-call verify-5110-lab-traffic-call verify-5110-lab-traffic-state verify-5110-lab-host-call verify-5110-lab-sip-call verify-5110-lab-host-outgoing-call verify-5110-lab-sip-outgoing-call verify-6210-lab-sip-call verify-6210-lab-sip-outgoing-call verify-6210-lab-sip-soak verify-6210-lab-sms verify-8850-native-menu verify-5110-save-state verify-5110-power-lifecycle verify-5110-late-input check-c54x-rom4-transform check-c54x-rom4-snapshot check-c54x-opcode-coverage
 .PHONY: storage-static-census mad2-residual-census
 .PHONY: verify-eeprom
 .PHONY: smoke-5210e
@@ -577,7 +577,7 @@ help:
 	@echo "make verify-N-lab-sip-call        a PJSUA SIP remote calls N; verify-N-lab-sip-outgoing-call dials one (needs make sip-build)"
 	@echo "make verify-5110i-lab-registration complete native ROM4 Location Updating on nse2ap5 with provisioned security records and no restart"
 	@echo "make verify-6130-lab-registration / verify-5130-lab-registration / verify-6190-lab-registration / verify-5190-lab-registration / verify-6150-lab-registration the same on the DCS 1800 / PCS 1900 lab cell"
-	@echo "make verify-6130-lab-call / verify-5130-lab-call / verify-6190-lab-call / verify-5190-lab-call  enter the phone code, answer the lab page and talk on TCH/F"
+	@echo "make verify-6130-lab-call / verify-5130-lab-call / verify-6190-lab-call / verify-5190-lab-call / verify-6150-lab-call  enter the phone code, answer the lab page and talk on TCH/F"
 	@echo "make verify-5110i-lab-incoming-call / verify-5110i-lab-call  the same on nse2ap5 (SDCCH call / TCH/F call), with 5110 tuning records"
 	@echo "make verify-5110-power-lifecycle check short and sustained NSE-1 power presses (staged CPU by default; NSE1_MACHINE overrides composition)"
 	@echo "make verify-5110-save-state restore ROM4/C54x idle then open the menu (staged CPU by default; NSE1_MACHINE overrides composition)"
@@ -1978,11 +1978,10 @@ rom4-lab-defaults: build-mame
 # traffic call on its default call options (dct3_lab_call_defaults). The 6150
 # registers on its untuned cell (calls are a boundary).
 verify-rom4-out-of-box: build rom4-lab-defaults
-	@set -e; for machine in noki6130 noki6190 noki5190 noki5110i noki5130; do \
+	@set -e; for machine in noki6130 noki6190 noki5190 noki5110i noki5130 noki6150; do \
 		$(PYTHON) tools/run_rom4_lab_registration.py $$machine; \
 		$(PYTHON) tools/run_rom4_lab_registration.py $$machine --traffic-channel; \
 	done
-	$(PYTHON) tools/run_rom4_lab_registration.py noki6150
 
 # The ROM6 normals' default flash: each lab gate's provisioned image (own MCU
 # with the product journal and synthetic records), pinned, plus the 8210 ROM6.
@@ -2018,10 +2017,14 @@ verify-5130-lab-registration: build
 verify-5190-lab-registration: build
 	$(PYTHON) tools/run_rom4_lab_registration.py nsb1ap5
 
-# The 6150 on the untuned GSM900 cell; its call waits on the dedicated-mode
-# synthesizer contract (docs/6150_bringup.md).
+# The 6150 on the untuned GSM900 cell (docs/6150_bringup.md). It registers
+# near 41 s, so its call's page falls at 48 s; it answers and ends with its own
+# Send and End keys.
 verify-6150-lab-registration: build
 	$(PYTHON) tools/run_rom4_lab_registration.py nsm1ap5
+
+verify-6150-lab-call: build
+	$(PYTHON) tools/run_rom4_lab_registration.py nsm1ap5 --traffic-channel
 
 # The 5110's traffic-channel call on each sibling's own cell: the phone code is
 # entered at its Security code prompt, then the page is answered, both tones

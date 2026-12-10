@@ -47,7 +47,10 @@ SIBLING_ANSWER_END = {'nsk1ap5': ('menu', 'menu'), 'nsk3ap5': ('send', 'end'), '
                       'nsb1ap5': ('menu', 'menu')}
 # The 5110i also starts at Security code and answers with Navi; it has both
 # the SDCCH and the traffic-channel call.
-PHONE_CODE_ANSWER_END = {**SIBLING_ANSWER_END, 'nse2ap5': ('menu', 'menu')}
+PHONE_CODE_ANSWER_END = {**SIBLING_ANSWER_END, 'nse2ap5': ('menu', 'menu'), 'nsm1ap5': ('send', 'end')}
+# The 6150 on its untuned GSM900 cell completes Location Updating near 41 s,
+# so the lab pages it later; Answer still falls 3 s after the page.
+PAGE_AT = {'nsm1ap5': 48}
 # Their net-monitor idle shows the traffic channel (TFR): the shared Code
 # accepted frame, then that in-call frame, then the final camped idle.
 CODE_ACCEPTED_LCD_SHA256 = '1a3706318d65988764d0ffe84f613b0b815b218209dcf3916e9e8396f6009146'
@@ -64,13 +67,19 @@ SIBLING_CALL_LCD_SHA256 = {
 NSE2_CALL_LCD_SHA256 = ('61616d47cf3dddee6d0b0abfbe03f8b11392049fdf695e218f379ccfe90d280e',
                         '422dc0f7e8ac3d990456c465e11266ca8122e25f6af992233a29e4dc1c8e7a54',
                         '61a89f22e15de128bbb741b544e1a1cad8c8d1d682a9538845d62cceb1eee923')
+# The 6150: Code accepted, '5551234 calling', 'Call 1' (Options/Hold), then
+# its 'DCT3 LAB' idle.
+NSM1_CALL_LCD_SHA256 = ('23d48d8a0f0406176229ba04beae33f90cd0b2c0b9fde4a37814aaafa55b50eb',
+                        '91e84cc00bd2202669198f0f37b27f23a450a7fdc5d44a79a015d5a8afac8a2a',
+                        '2d1a1aabf468a630fdf7751d4ba66cee4f329497a28198b7c28bddf7f4a1ee69')
 
 
 def sibling_call_inputs(machine):
     answer, end = PHONE_CODE_ANSWER_END[lab_name(machine)]
     # Six 0.5 s key slots finish at 17 s; 'waitN' holds N ms.
-    keys = f'1,2,3,4,5,menu,wait6000,{answer},wait3720,{end}'
-    return {'NPE3_NATIVE_PAGE_AT': '20', 'NOKIA_DCT3_POST_READY_KEYS': keys,
+    page = PAGE_AT.get(lab_name(machine), 20)
+    keys = f'1,2,3,4,5,menu,wait{(page - 14) * 1000},{answer},wait3720,{end}'
+    return {'NPE3_NATIVE_PAGE_AT': str(page), 'NOKIA_DCT3_POST_READY_KEYS': keys,
             'NOKIA_DCT3_POST_READY_KEY_DELAY_MS': '14000', 'NOKIA_DCT3_POST_READY_KEY_DURATION_MS': '220',
             'NOKIA_DCT3_POST_READY_KEY_GAP_MS': '280'}
 
@@ -327,7 +336,7 @@ def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None,
         if not call:
             return cmd
         add_lab_call(run, machine, traffic)
-        cmd[cmd.index('-seconds_to_run') + 1] = '36'
+        cmd[cmd.index('-seconds_to_run') + 1] = str(16 + PAGE_AT.get(lab_name(machine), 20))
         return [*cmd, '-autoboot_script', str(root / 'tools/rom4_lab_call_input.lua')]
     if machine in siblings:
         cmd = siblings[machine](root, run, mame)
@@ -335,7 +344,7 @@ def command(root, run, machine, mame, call=False, traffic=False, roundtrip=None,
             return cmd
         # The 5110's lab call on the sibling's own band and cell.
         add_lab_call(run, machine, traffic)
-        cmd[cmd.index('-seconds_to_run') + 1] = '36'
+        cmd[cmd.index('-seconds_to_run') + 1] = str(16 + PAGE_AT.get(lab_name(machine), 20))
         return [*cmd, '-autoboot_script', str(root / 'tools/rom4_lab_call_input.lua')]
     if machine in NSE1_LAB:
         nvram = run / 'nvram' / machine
@@ -416,7 +425,7 @@ def main():
     parser.add_argument('--incoming-call', action='store_true',
                         help='page after registration, answer, then end the call (nse1ap5, nse2ap5)')
     parser.add_argument('--traffic-channel', action='store_true',
-                        help='the incoming call, assigned to TCH/F on timeslot 1 (nse1ap5, nse2ap5, DCS/PCS siblings)')
+                        help='the incoming call, assigned to TCH/F on timeslot 1 (nse1ap5, nse2ap5, DCS/PCS siblings, nsm1ap5)')
     parser.add_argument('--state-roundtrip', type=float, metavar='SECONDS',
                         help='save, replay and reload the traffic-channel call at this time (nse1ap5)')
     parser.add_argument('--host-call', type=int, metavar='HTTP_PORT',
@@ -479,8 +488,8 @@ def main():
             if lab in SIBLING_CALL_LCD_SHA256:
                 in_call, idle = SIBLING_CALL_LCD_SHA256[lab]
                 check_lcd_sequence(run / 'snap', (CODE_ACCEPTED_LCD_SHA256, in_call), idle)
-            elif lab == 'nse2ap5':
-                ringing, in_call, idle = NSE2_CALL_LCD_SHA256
+            elif lab in ('nse2ap5', 'nsm1ap5'):
+                ringing, in_call, idle = NSE2_CALL_LCD_SHA256 if lab == 'nse2ap5' else NSM1_CALL_LCD_SHA256
                 check_lcd_sequence(run / 'snap', (CODE_ACCEPTED_LCD_SHA256, ringing, in_call), idle)
             else:
                 check_lcd_sequence(run / 'snap', (RINGING_LCD_SHA256, CALL_LCD_SHA256), NSE1_LCD_SHA256)
