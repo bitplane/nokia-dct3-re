@@ -21,6 +21,10 @@ DELETED_FRAME = "3f5eadd9c60568a7eea484c60e6458682adf7e2510fe387777d119359fc782b
 SENT_FRAME = "67f74edfd9817c67b2301a1118c32a5764da7ed54e5b1ec09caf9eb332abc7c8"
 # Reviewed ciphered-service capture: same Message sent text, later envelope phase.
 CIPHER_SENT_FRAME = "9a2ee22b6fe9bdcf6216cedb8dd28bcedb241d30938fbcee12aa3bfda88457ab"
+# The envelope (x 75-94) animates, so any phase of the Message sent screen is
+# accepted by hashing x 0-69 only: the text, with the icon left out.
+SENT_TEXT_REGION = (0, 0, 70, 60)
+SENT_TEXT = "34657f70a5681e897f714518ec2ac077cadb1c706ad18f1cb73ce8401dfa963c"
 TEXT_FRAME = "a037616fc91efc74c47743b5b62ebeae6ec6ba039e82d81b2ada641b8aa639bc"
 TEXT_DELIVER_BODY = bytes.fromhex(
     "06912143658709040781551532f40000627042210000000680c806b54901")
@@ -51,7 +55,12 @@ def verify_sent(log, pixels, size, *, ciphered=False):
     require_ordered(log, tuple((name, re.compile(pattern)) for name, pattern in checkpoints))
     if log.count("gsm_sms_submit:") != 1:
         raise ValueError("expected exactly one outgoing SMS-SUBMIT")
-    if size != (96, 60) or sha256(pixels).hexdigest() != (CIPHER_SENT_FRAME if ciphered else SENT_FRAME):
+    text_region = (b"".join(pixels[row * 96 + SENT_TEXT_REGION[0]:row * 96 + SENT_TEXT_REGION[2]]
+                            for row in range(SENT_TEXT_REGION[1], SENT_TEXT_REGION[3]))
+                   if size == (96, 60) else b"")
+    if size != (96, 60) or (
+            sha256(pixels).hexdigest() != (CIPHER_SENT_FRAME if ciphered else SENT_FRAME) and
+            sha256(text_region).hexdigest() != SENT_TEXT):
         raise ValueError("missing reviewed Message sent frame")
 
 
