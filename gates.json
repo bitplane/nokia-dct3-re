@@ -2399,6 +2399,32 @@
       ]
     },
     {
+      "name": "verify-mame-textbuf-wrap",
+      "prerequisites": [],
+      "variables": {},
+      "steps": [
+        {
+          "step": "prepare",
+          "silent": false,
+          "command": "mkdir -p scratchpad"
+        },
+        {
+          "step": "compile",
+          "silent": false,
+          "sources": [
+            "mame/src/emu/debug/textbuf.cpp",
+            "tests/unit/test_mame_textbuf_wrap.cpp"
+          ],
+          "command": "$(CXX) -std=c++17 -O1 -g -Wall -Wextra -pedantic -fsanitize=address -fno-omit-frame-pointer -Itests/unit/textbuf_stub -I$(MAME_DIR)/src/emu/debug $(MAME_DIR)/src/emu/debug/textbuf.cpp tests/unit/test_mame_textbuf_wrap.cpp -o scratchpad/test_mame_textbuf_wrap"
+        },
+        {
+          "step": "execute",
+          "silent": false,
+          "command": "scratchpad/test_mame_textbuf_wrap"
+        }
+      ]
+    },
+    {
       "name": "verify-gsm-a3a8",
       "prerequisites": [],
       "variables": {},

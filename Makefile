@@ -91,7 +91,8 @@ MAME_PATCHES := patches/mame-nokia-dct3-driver-name.patch \
 	patches/mame-rom6-lab-normals-3.patch \
 	patches/mame-rom6-lab-normals-4.patch \
 	patches/mame-rom6-lab-normals-5.patch \
-	patches/mame-rom6-lab-normals-6.patch
+	patches/mame-rom6-lab-normals-6.patch \
+	patches/mame-textbuf-wrap-carry.patch
 LIB_COMPONENTS := lib/util/gsmfr.cpp lib/util/gsmfr.h
 CPU_COMPONENTS := cpu/tms320c54x/tms320c54x.cpp \
 	cpu/tms320c54x/tms320c54x.h cpu/tms320c54x/tms320c54x_decode.h cpu/tms320c54x/tms320c54x_gates.h \

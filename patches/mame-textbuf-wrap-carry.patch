@@ -1,0 +1,21 @@
+diff --git a/src/emu/debug/textbuf.cpp b/src/emu/debug/textbuf.cpp
+--- a/src/emu/debug/textbuf.cpp
++++ b/src/emu/debug/textbuf.cpp
+@@ -229,9 +229,15 @@
+ 				text.bufstart = text.lineoffs[text.linestart];
+ 			}
+ 
+-			// if we don't have enough room in the buffer for a max line, wrap to the start
++			// if we don't have enough room in the buffer for a max line, wrap to the start,
++			// moving any word-wrapped tail with it so the new line starts inside the buffer
+ 			if (text.bufend + MAX_LINE_LENGTH + 1 >= text.bufsize)
+-				text.bufend = 0;
++			{
++				s32 const carried = overflow ? (overflow - 1) : 0;
++				for (s32 index = 0; index < carried; ++index)
++					text.buffer[index] = text.buffer[text.bufend - carried + index];
++				text.bufend = carried;
++			}
+ 
+ 			// create a new empty line
+ 			text.lineoffs[text.lineend] = text.bufend - (overflow ? (overflow - 1) : 0);

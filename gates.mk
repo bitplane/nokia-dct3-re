@@ -7,7 +7,7 @@
 # flow is not yet modelled by the gate matrix, so it is copied rather than
 # rebuilt. Those are the remaining migration work.
 
-# 876 gates: 654 generated from typed steps, 222 copied verbatim (shell).
+# 877 gates: 655 generated from typed steps, 222 copied verbatim (shell).
 
 # Shell guards shared by gates that rewrite provisioned state.
 #
@@ -201,9 +201,9 @@ DCT3_PRESS_240_350 := NOKIA_DCT3_POST_READY_KEY_DURATION_MS=240 NOKIA_DCT3_POST_
 	verify-7110-bootstrap verify-6210-keypad-controller \
 	verify-3310-native-verifier verify-6210-verifier verify-6210-bootstrap \
 	verify-8210-native-rom6 verify-8210-verifier verify-8210-bootstrap \
-	verify-gsm-fr-codec verify-gsm-tch-f-l1 verify-gsm-a3a8 verify-gsm-a5 \
-	verify-gsm-xcch-l1 verify-gsm-mobility verify-gsm-sms-transport \
-	verify-radio-periodic-location-update \
+	verify-gsm-fr-codec verify-gsm-tch-f-l1 verify-mame-textbuf-wrap \
+	verify-gsm-a3a8 verify-gsm-a5 verify-gsm-xcch-l1 verify-gsm-mobility \
+	verify-gsm-sms-transport verify-radio-periodic-location-update \
 	verify-radio-periodic-location-update-state \
 	verify-3410-radio-periodic-location-update verify-dsp-speech-control-static \
 	verify-6110-static verify-6110-v548-static verify-5110i-boundary \
@@ -1577,6 +1577,11 @@ verify-gsm-tch-f-l1:
 	mkdir -p scratchpad
 	$(CXX) -std=c++17 -O2 -Wall -Wextra -pedantic driver/gsm_tch_f_l1.cpp tests/unit/test_gsm_tch_f_l1.cpp -o scratchpad/test_gsm_tch_f_l1
 	scratchpad/test_gsm_tch_f_l1
+
+verify-mame-textbuf-wrap:
+	mkdir -p scratchpad
+	$(CXX) -std=c++17 -O1 -g -Wall -Wextra -pedantic -fsanitize=address -fno-omit-frame-pointer -Itests/unit/textbuf_stub -I$(MAME_DIR)/src/emu/debug $(MAME_DIR)/src/emu/debug/textbuf.cpp tests/unit/test_mame_textbuf_wrap.cpp -o scratchpad/test_mame_textbuf_wrap
+	scratchpad/test_mame_textbuf_wrap
 
 verify-gsm-a3a8:
 	mkdir -p scratchpad
