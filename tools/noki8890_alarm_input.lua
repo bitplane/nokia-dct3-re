@@ -17,8 +17,10 @@ local input = coroutine.create(function()
     for index = 2, 4 do press(1, 'Scroll Down', 'menu_' .. index) end
     press(1, 'Menu', 'settings')
     press(1, 'Menu', 'alarm')
+    -- The cold-clock seed retains 13:47:20, so 13:48 can pass before the
+    -- alarm is confirmed; 13:49:00 is t=101.
     for index, item in ipairs({{2, 'Keypad 1'}, {4, 'Keypad 3'},
-                              {2, 'Keypad 4'}, {3, 'Keypad 8'}}) do
+                              {2, 'Keypad 4'}, {4, 'Keypad 9'}}) do
         press(item[1], item[2], 'time_' .. index)
     end
     press(1, 'Menu', 'confirm')
@@ -34,9 +36,9 @@ local input = coroutine.create(function()
         machine.screens[':screen']:snapshot('8890_alarm_powered_off.png')
         -- Re-arm debugger-only caps for the independent alarm activation boot.
         machine.debugger:command('do temp6=0;do temp7=0;do temp8=0;do temp9=0')
-        assert(emu.wait(16))
+        assert(emu.wait(57))
     else
-        assert(emu.wait(27))
+        assert(emu.wait(68))
     end
     for index = 1, 4 do
         machine.screens[':screen']:snapshot('8890_alarm_expiry_' .. index .. '.png')
@@ -58,7 +60,7 @@ local input = coroutine.create(function()
     end
     if _G.noki8890_alarm_snooze then
         press(1, 'Names / C', 'snooze')
-        -- Own observed deadline is 13:54 after this 13:48:15 Snooze input.
+        -- Own observed deadline is 13:55 after this 13:49:15 Snooze input.
         assert(emu.wait(359))
         machine.screens[':screen']:snapshot('8890_alarm_repeated.png')
     end
