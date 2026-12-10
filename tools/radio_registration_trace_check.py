@@ -110,6 +110,7 @@ def verify(text: str, profile: str = "nse8", preserved: bool = False, *, configu
            nsm5_pin=False) -> None:
     if profile not in PROFILE_CHECKPOINTS:
         raise ValueError(f"unknown registration profile: {profile}")
+    location_pattern = None
     if configured_carrier and profile != 'nhm3':
         raise ValueError('configured carrier contract is only validated for NHM-3')
     if nsm5_pin and profile != 'nsm5':
@@ -159,13 +160,6 @@ def verify(text: str, profile: str = "nse8", preserved: bool = False, *, configu
         after_accept = tuple((label, re.compile(replacements[label]))
                              if label in replacements else (label, pattern)
                              for label, pattern in after_accept)
-        # The authenticated service path commits LAI before requesting the
-        # release acknowledgement; its final status write remains after it.
-        location = tuple(item for item in after_accept
-                         if item[0] == 'EF_LOCI location update')
-        after_accept = (after_accept[:3] + location
-                        + tuple(item for item in after_accept[3:]
-                                if item[0] != 'EF_LOCI location update'))
         authentication = re.search(
             r'RX enqueue type=80 payload=34 .*data=80[0-9a-f]{18}'
             r'03004d051200[0-9a-f]{32}',
@@ -173,6 +167,17 @@ def verify(text: str, profile: str = "nse8", preserved: bool = False, *, configu
         accept_frame = PROFILE_CHECKPOINTS[profile][0][1].search(text)
         if not authentication or not accept_frame or authenticated.end() >= accept_frame.start():
             raise ValueError('missing or out-of-order NHM-3 authentication exchange')
+
+    # The handset commits the LAI to EF_LOCI once the Accept is in, but that
+    # SIM write and the LAPDm acknowledgement frames around it are independent
+    # firmware actions; their order varies by about a millisecond (the 6250
+    # Toolkit runs write it first). The LAI write is checked against the
+    # Accept and the following EF_LOCI status write (or the RR deconfiguration)
+    # rather than placed between the acknowledgement frames.
+    location_pattern = next((pattern for label, pattern in after_accept
+                             if label == 'EF_LOCI location update'), None)
+    after_accept = tuple(item for item in after_accept
+                         if item[0] != 'EF_LOCI location update')
 
     checkpoints = (
         acquisition + COMMON_CHECKPOINTS_BEFORE_ACCEPT
@@ -186,11 +191,21 @@ def verify(text: str, profile: str = "nse8", preserved: bool = False, *, configu
         + COMMON_POST_ACCEPT_CHECKPOINTS
     )
     cursor = 0
+    matches = {}
     for label, pattern in checkpoints:
         match = pattern.search(text, cursor)
         if not match:
             raise ValueError(f"missing or out-of-order registration checkpoint: {label}")
+        matches.setdefault(label, match)
         cursor = match.end()
+    if location_pattern is not None:
+        accept = PROFILE_CHECKPOINTS[profile][0][1].search(text)
+        status = (matches.get('EF_LOCI status update') or
+                  matches.get('RR channel deconfiguration'))
+        location = location_pattern.search(text, accept.end()) if accept else None
+        if not location or not status or location.start() > status.start():
+            raise ValueError(
+                "missing or out-of-order registration checkpoint: EF_LOCI location update")
 
     requests = re.findall(
         r"TX packet type=1b .*data=0080013f[0-9a-f]*"
