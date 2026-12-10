@@ -69,7 +69,8 @@ def main() -> int:
     parser.add_argument("frame", type=Path)
     parser.add_argument("--mask", default="0,0,0,0", help="ignored x,y,width,height rectangle")
     parser.add_argument("--crop", help="hash only this x,y,width,height rectangle")
-    parser.add_argument("--sha256", required=True)
+    parser.add_argument("--sha256", required=True,
+                        help="accepted digest; a comma-separated list accepts any (e.g. blink phases)")
     args = parser.parse_args()
     mask = tuple(int(value, 0) for value in args.mask.split(","))
     if len(mask) != 4:
@@ -82,7 +83,7 @@ def main() -> int:
     print(f"frame       : {args.frame}")
     print(f"stable sha256: {digest}")
     print(f"oracle       : {args.sha256}")
-    if digest != args.sha256:
+    if digest not in args.sha256.split(","):
         print("MISMATCH - stable LCD regions diverged")
         return 1
     print("OK - stable LCD regions reproduced")
