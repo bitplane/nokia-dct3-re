@@ -709,9 +709,11 @@ def main():
                 with Image.open(run / 'snap/6210_after_incoming_call.png') as frame:
                     check_frame(frame, OPERATOR_SHA256, 'registered idle after host call')
                 with Image.open(run / 'snap/6210_incoming_ringing.png') as frame:
+                    # The caller text only: the signal (x 0-3) and battery
+                    # (x 94-95) bars follow measurement timing.
                     if frame.size != (96, 60) or hashlib.sha256(
-                            frame.convert('L').crop((0, 8, 96, 40)).tobytes()).hexdigest() != (
-                            'edde96356123c9684d846f94418f1d2e6eedc7fd331a3dab41d92cd38f5006ca'):
+                            frame.convert('L').crop((6, 8, 92, 40)).tobytes()).hexdigest() != (
+                            '2e3f133598732d53f84c719613f756bc0b685c138a7469a38b07f7ea649449d5'):
                         raise ValueError('missing reviewed host caller 5551234')
         elif args.scenario in ('outgoing-sms', 'host-outgoing-sms', 'host-sms-status', 'host-rejected-sms', 'host-silent-sms'):
             from tools.noki6210_outgoing_sms_check import verify as check_submission
