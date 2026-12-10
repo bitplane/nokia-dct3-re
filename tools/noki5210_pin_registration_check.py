@@ -76,6 +76,7 @@ def verify_pin_sms(text, card, state=False):
 def verify_pin_outgoing_sms(text, rejected=False, silent=False, local_silence=False):
     from tools.radio_outgoing_sms_product_trace_check import CHECKPOINTS
     from tools.radio_call_lifecycle_common import require_ordered
+    from tools.noki8850_outgoing_sms_check import sim_submit
     checkpoints = list(CHECKPOINTS)
     if local_silence:
         checkpoints[2] = ('local RP-silence SMS-SUBMIT', re.compile(
@@ -107,7 +108,9 @@ def verify_pin_outgoing_sms(text, rejected=False, silent=False, local_silence=Fa
         '5210_pin_physical: key=Keypad 2',) + (menu,) * 2 + tuple(
         '5210_pin_physical: key=Keypad ' + digit for digit in '5551234') + (
         menu,
-        'GSM service uplink sapi=3 pd=09 message=01 length=27 data=390118000100069121436587090d11010781551532f40000a70161',
+        # TP-MR is one past the SIM's EF_SMSS (0887e750); a fresh SIM gives 00.
+        'GSM service uplink sapi=3 pd=09 message=01 length=27 data=' + sim_submit(
+            text, '390118000100069121436587090d11010781551532f40000a70161'),
         f'gsm_sms_submit: cp=39 rp=01 smsc=1234567890 destination=5551234 alphabet=0 user_length=1 outcome={3 if local_silence else 0} status_report=0',
     ))
     if text.count('gsm_sms_submit:') != 1:
