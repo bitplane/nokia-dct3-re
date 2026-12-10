@@ -18,8 +18,8 @@ FRAMES = {
     'off': '7d9978ed11e23fdb98a9251da90ed9a3c299066e104d69c32f161a9b86d119b9',
     'security': '377d72ab8f14506d541afd5cb32873c0e18c4492c52a2c18574e1af0067eebf0',
     'security_6': 'e6b40b0c8e7d3dbddd20d27db699b60044e946cde97a94f73ce809750f379810',
-    'ringing': '1672d5a5cf0bacdb3338a17ce2768e7aa5832860b9bb807d5cf34bfa67231078',
-    'stopped': '61452d14f7c581b28ebfd720920333752c3d86e0f7cc51fde46fd3ca679b4973',
+    'ringing': 'a8e3fbe937881404baa409517ade5f0bb7c276cad32d421c58bb48b5010afc18',
+    'stopped': 'e6e64fca1f7b3c51ec17419401a4c18d647b2a78d83423c26505a26df6eff1b3',
 }
 
 
@@ -32,10 +32,10 @@ def check_wake(text):
     rails = re.findall(r'ccont_power: event=(off|wake)(?: cause=([0-9a-f]+))? t=([0-9.]+)', text)
     if len(rails) != 2 or rails[0][0] != 'off' or not 38 < float(rails[0][2]) < 45:
         raise ValueError('expected one physical power-off before RTC wake')
-    if rails[1] != ('wake', '80', '60.000000000'):
-        raise ValueError('expected one natural alarm-only RTC wake at second 60')
-    deadline = re.search(r'event=second time=13:49:00 day=0 [^\n]*t=([0-9.]+)', text)
-    if deadline is None or float(deadline[1]) != 60:
+    if rails[1] != ('wake', '80', '81.000000000'):
+        raise ValueError('expected one natural alarm-only RTC wake at second 81')
+    deadline = re.search(r'event=second time=13:50:00 day=0 [^\n]*t=([0-9.]+)', text)
+    if deadline is None or float(deadline[1]) != 81:
         raise ValueError('alarm wake did not coincide with its programmed RTC minute')
     compare = '8890_changed_code: event=compare result=00000000 stored=d87d3698 input=d87d3698'
     if re.findall(r'8890_changed_code: event=input bytes=([^\r\n]+)', text) != ['353433323100'] * 2:
@@ -45,7 +45,7 @@ def check_wake(text):
         raise ValueError('both cold and alarm-wake validators must match')
     cursor = 0
     for event in [compare, '8890_alarm_wake_physical: action=confirm\n',
-                  'event=alarm_write reg=0b data=31 armed=1 ',
+                  'event=alarm_write reg=0b data=32 armed=1 ',
                   'event=alarm_write reg=0c data=0d armed=1 ',
                   '8890_alarm_wake_physical: action=power_off\n',
                   '8890_alarm_wake_physical: action=power_release\n',
@@ -122,7 +122,7 @@ def main():
                    '-sound', 'none', '-nothrottle', '-autoboot_delay', '0',
                    '-autoboot_script', str(root / 'tools' / (
                        'noki8890_alarm_wake_restore.lua' if args.restore_off else 'noki8890_alarm_wake_input.lua')),
-                   '-seconds_to_run', '100']
+                   '-seconds_to_run', '125']
         with (alarm / 'console.log').open('w') as output:
             subprocess.run(command, cwd=alarm, stdout=output, stderr=subprocess.STDOUT,
                            check=True, timeout=180)

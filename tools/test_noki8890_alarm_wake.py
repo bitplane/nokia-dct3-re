@@ -10,12 +10,12 @@ class AlarmWakeTest(unittest.TestCase):
         actions = ['menu', 'menu_2', 'menu_3', 'menu_4', 'settings', 'alarm']
         actions += [f'time_{i}' for i in range(1, 5)] + ['confirm']
         text += ''.join(f'8890_alarm_wake_physical: action={a}\n' for a in actions)
-        text += 'event=alarm_write reg=0b data=31 armed=1 \n'
+        text += 'event=alarm_write reg=0b data=32 armed=1 \n'
         text += 'event=alarm_write reg=0c data=0d armed=1 \n'
         text += ''.join(f'8890_alarm_wake_physical: action={a}\n' for a in ['idle', 'power_off', 'power_release'])
         text += 'ccont_power: event=off t=40.452288231\n'
-        text += 'ccont_power: event=wake cause=80 t=60.000000000\n'
-        text += 'event=second time=13:49:00 day=0 t=60.000000000\n'
+        text += 'ccont_power: event=wake cause=80 t=81.000000000\n'
+        text += 'event=second time=13:50:00 day=0 t=81.000000000\n'
         text += 'event=cause_read data=b3 \nevent=status_ack data=a0 \nbuzzer: enabled=1 \n'
         text += ''.join(f'8890_alarm_wake_physical: action=security_{i}\n' for i in range(1, 7))
         text += 'buzzer: enabled=0 \n8890_changed_code: event=input bytes=353433323100\n' + compare
@@ -37,7 +37,7 @@ class AlarmWakeTest(unittest.TestCase):
 
     def test_wrong_deadline(self):
         with self.assertRaises(ValueError):
-            check_wake(self.trace().replace('t=60.000000000', 't=61.000000000'))
+            check_wake(self.trace().replace('t=81.000000000', 't=82.000000000'))
 
     def test_rejected_security(self):
         with self.assertRaises(ValueError):

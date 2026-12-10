@@ -17,9 +17,10 @@ local input = coroutine.create(function()
     for index = 2, 4 do press(1, 'Scroll Down', 'menu_' .. index) end
     press(1, 'Menu', 'settings')
     press(1, 'Menu', 'alarm')
-    -- The code-save seed retains 13:48, so select the next minute.
+    -- The code-save seed retains 13:48:40, and 13:49 passes before the alarm
+    -- is confirmed, so select 13:50.
     for index, item in ipairs({{2, 'Keypad 1'}, {4, 'Keypad 3'},
-                              {2, 'Keypad 4'}, {4, 'Keypad 9'}}) do
+                              {3, 'Keypad 5'}, {3, 'Keypad 0'}}) do
         press(item[1], item[2], 'time_' .. index)
     end
     press(1, 'Menu', 'confirm')
@@ -36,7 +37,8 @@ local input = coroutine.create(function()
         _G.noki8890_alarm_restore_checkpoint() or 0
     -- Re-arm only bounded debugger observations for the second native upload.
     machine.debugger:command('do temp6=0;do temp7=0;do temp8=0;do temp9=0')
-    assert(emu.wait(25 - replayed))
+    -- 13:50:00 is t=81; the code entry starts 16.4 s after the wake.
+    assert(emu.wait(46 - replayed))
     machine.screens[':screen']:snapshot('8890_alarm_wake_security.png')
     for index, item in ipairs({{3, 'Keypad 5'}, {2, 'Keypad 4'}, {4, 'Keypad 3'},
                               {3, 'Keypad 2'}, {2, 'Keypad 1'}, {1, 'Menu'}}) do
