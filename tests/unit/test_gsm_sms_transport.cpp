@@ -81,7 +81,7 @@ int main()
 	assert(!parse_submit(submit.data(), submit.size() - 1).valid);
 
 	auto report_submit = submit;
-	report_submit[15] |= 0x20;
+	report_submit[14] |= 0x20; // TP-SRR in the SMS-SUBMIT first octet (index 15 is TP-MR)
 	const auto parsed_report_submit =
 			parse_submit(report_submit.data(), report_submit.size());
 	assert(parsed_report_submit.valid);
