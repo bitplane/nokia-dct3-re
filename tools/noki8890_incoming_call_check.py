@@ -89,14 +89,17 @@ def check_host_frames(directory, caller):
     if caller != '447700900123':
         raise ValueError('reviewed host frames require caller 447700900123')
     expected = {
-        '8890_incoming_ringing.png': '9502fbe9e5032d74c2a087932ea417e3cfa1d1104746ccfbe420ca55efd36cc1',
-        '8890_after_incoming_call.png': '46520fc623a6b562b2aee5f1c59e6943d4a5c1798eff4064091c38e7b3a285de',
+        # 'ruft an' blinks every 0.5 s under the caller: either phase is the
+        # reviewed ringing screen (with and without the text).
+        '8890_incoming_ringing.png': ('9502fbe9e5032d74c2a087932ea417e3cfa1d1104746ccfbe420ca55efd36cc1',
+                                      '6715afc7882b2671c3dc3f3cc72f25ff0ffc0f868addfe9c15260673d7d64c6f'),
+        '8890_after_incoming_call.png': ('46520fc623a6b562b2aee5f1c59e6943d4a5c1798eff4064091c38e7b3a285de',),
     }
     # Exclude only the advancing top-row clock, not caller/softkeys/idle text.
-    for name, digest in expected.items():
+    for name, digests in expected.items():
         with Image.open(directory / name) as frame:
             actual = hashlib.sha256(frame.convert('L').crop((0, 8, 84, 48)).tobytes()).hexdigest()
-            if frame.size != (84, 48) or actual != digest:
+            if frame.size != (84, 48) or actual not in digests:
                 raise ValueError(f'reviewed incoming presentation mismatch: {name}')
 
 
