@@ -870,13 +870,13 @@
       "id": "radio_channel_change_packet_is_state_independent", "status": "disproven",
       "hypothesis": "CHANNEL_CHANGED_CNF type 0x89 can be sent at any point after a candidate appears",
       "conclusion": "Handler 0x284f74 accepts type 0x89 only while controller acceptance byte 0x10dbd7 is 2. Earlier packets are discarded in state 1 and packets after the window closes cannot drive the same transition. The retained peer sends NO_PSW_LEFT before CHANNEL_CHANGED_CNF and the coherent trace observes task-10 0x1393 plus firmware-owned task-11 action 1.",
-      "evidence": ["docs/network_scouting.md", "tools/radio_camp_trace_check.py"]
+      "evidence": ["docs/network_scouting.md"]
     },
     {
       "id": "repeat_si3_after_complete_bitmap_starts_location_update", "status": "disproven",
       "hypothesis": "The finite peer misses a serving-cell suitability transition because SI3 arrives before SI4 completes the required SI bitmap and is not repeated afterwards",
       "conclusion": "A coherent peer run repeated the same standards-shaped SI3 after firmware had accepted SI1-SI4 and recorded bitmap 0x0f. The repeated block was parsed with the complete bitmap but produced no new task-10 or MM event; task 17 completed the same valid 0x09f0 operation pair and entered continuation 2. Continuous BCCH is a fidelity requirement, but one-shot SI ordering is not the missing Location Updating trigger.",
-      "evidence": ["docs/network_scouting.md", "tools/radio_camp_trace_check.py"]
+      "evidence": ["docs/network_scouting.md"]
     },
     {
       "id": "channel_change_directly_publishes_home_plmn", "status": "disproven",
@@ -888,7 +888,7 @@
       "id": "second_sch_before_bcch_completes_serving_identity", "status": "disproven",
       "hypothesis": "A second serving-cell SCH after the initial channel change is required to construct the semantic SCH object and complete serving-cell identity before BCCH",
       "conclusion": "The initial SCH in controller state 2 intentionally becomes acknowledge-only status 0x138e and triggers firmware's CHANNEL_CONFIGURE. A second SCH caused a second configuration request with zero identity fields; answering it made the retained SI3 identity fail the radio-camp gate. The speculative SCH and confirmation were removed. The semantic 0x139e path belongs to a different synchronization lifecycle.",
-      "evidence": ["docs/network_scouting.md", "tools/radio_camp_trace_check.py"]
+      "evidence": ["docs/network_scouting.md"]
     },
     {
       "id": "missing_ef_plmnsel_causes_empty_registration_result_list", "status": "disproven",
@@ -912,7 +912,7 @@
       "id": "radio_fanout_state11_is_hidden_camp_transition", "status": "disproven",
       "hypothesis": "Controller fan-out state 11 is selected transiently by an indirect write during the coherent serving-cell lifecycle and supplies the missing SI-aggregate enable",
       "conclusion": "A complete write-watch of 0x10dc93 through coherent camp observes only states 0, 1 and 2. Reset supplies 0, SEARCH_LIST builder 0x21a16a supplies 1, and mode-0x50 request builder 0x21717a supplies 2. Static direct-writer coverage also finds alternate states 3, 5, 6, 7, 8, 10, 12 and 14, but no state 11. The state-11 arm is a dormant alternate lifecycle, not a hidden transition in ordinary camp.",
-      "evidence": ["docs/network_scouting.md", "tools/radio_camp_trace_check.py"]
+      "evidence": ["docs/network_scouting.md"]
     },
     {
       "id": "status13b3_catalogue_descriptor_is_producer", "status": "disproven",
@@ -960,7 +960,7 @@
       "id": "idle_ra_completion_before_si_causes_empty_selection", "status": "disproven",
       "hypothesis": "The radio peer completes IDLE_RA too early, so task 11 consumes the serving carrier before SI1-SI4 can promote it",
       "conclusion": "This experiment was based on an incorrect packet name. The public NHM-5 trace catalogue identifies DSP type 0x8c as DOWNLINK_SIGNALLING_FAIL, not an IDLE_RA completion. Injecting that failure indication after SI1-SI4 made task 10 construct 0x13a5, but task 11 still rebuilt one tag-0x3c carrier, selected index 0xff and returned result zero. The synthetic IDLE_RA reply has been removed; the retained peer emits type 0x8c only from its TS 45.008 paging-block failure counter.",
-      "evidence": ["docs/network_scouting.md", "tools/radio_camp_trace_check.py"]
+      "evidence": ["docs/network_scouting.md"]
     },
     {
       "id": "no_psw_before_channel_confirmation_causes_empty_selection", "status": "disproven",
@@ -996,7 +996,7 @@
       "id": "mode50_search_is_empty_power_scan", "status": "disproven",
       "hypothesis": "The mode-0x50 SEARCH_LIST issued after home-PLMN publication is an empty maintenance scan that should terminate without exposing the serving cell",
       "conclusion": "Mode 0x50 follows organic task-17 home-PLMN status 0x0433 and source-tuple commit. Supplying the same evidenced serving cell makes firmware request a distinct CHANNEL_CONFIGURE, consume CHANNEL_CHANGED_CNF and RA_INFO, parse a finite SI1-SI4 batch, and reach the selection terminal with tuple 00f110. The search is a selected-PLMN lifecycle, although its final RR/MM result still rejects the selection and leaves the desired tuple unset.",
-      "evidence": ["docs/network_scouting.md", "tools/radio_camp_trace_check.py"]
+      "evidence": ["docs/network_scouting.md"]
     },
     {
       "id": "mode50_terminal_or_ra_info_commits_desired_plmn", "status": "disproven",
