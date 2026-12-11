@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 
 
@@ -81,19 +82,38 @@ def verify(text: str, profile: str = "nse8") -> dict:
         # The network sends its time (MM Information) after the Accept.
         ("MM Information", "032429053247627042210000"),
         ("MM Information acknowledgement", "data=0080036101"),
+        # The handset's frame acknowledging the release, then the peer's note
+        # that it received it. The frame is an RR, or MM STATUS cause 97 in an
+        # I frame whose N(R)=4 acknowledges the release (the 6210, after its
+        # N(S)=0 Authentication Response).
+        ("Release acknowledgement",
+         re.compile(r"data=(?:0080038101|008001(?:80|82)0d05[37]161)")),
         ("Channel Release acknowledgement",
          "LAPDm service Channel Release acknowledged nr=4"),
-        ("Release acknowledgement", "data=0080038101"),
-        ("EF_LOCI location update",
-         "sim_device: update-binary fid=6f7e offset=4 length=5"),
-        ("EF_LOCI status update",
-         "sim_device: update-binary fid=6f7e offset=10 length=1"),
         ("channel deconfiguration", "radio_phase=release_channel_change"),
         ("release confirmation", "RX enqueue type=89 payload=8"),
         ("return to idle PCH", "1506210001f0"),
     )
+    # The SIM's EF_LOCI writes interleave with the post-Accept frames by a
+    # few milliseconds either way; check their own order between the Accept
+    # and the channel deconfiguration.
+    accept = text.find("032245050200f11000011708", text.find(authentication_responses[0]))
+    deconfiguration = text.find("radio_phase=release_channel_change", max(accept, 0))
+    window = text[accept:deconfiguration] if 0 <= accept < deconfiguration else ""
+    location = window.find("sim_device: update-binary fid=6f7e offset=4 length=5")
+    if location < 0:
+        raise ValueError("missing or out-of-order authentication checkpoint: EF_LOCI location update")
+    if window.find("sim_device: update-binary fid=6f7e offset=10 length=1", location) < 0:
+        raise ValueError("missing or out-of-order authentication checkpoint: EF_LOCI status update")
+
     cursor = text.find(authentication_responses[0])
     for label, needle in lifecycle:
+        if isinstance(needle, re.Pattern):
+            match = needle.search(text, cursor)
+            if not match:
+                raise ValueError(f"missing or out-of-order authentication checkpoint: {label}")
+            cursor = match.end()
+            continue
         cursor = text.find(needle, cursor)
         if cursor < 0:
             raise ValueError(f"missing or out-of-order authentication checkpoint: {label}")

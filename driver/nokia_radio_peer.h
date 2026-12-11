@@ -302,6 +302,7 @@ private:
 	bool registration_downlink_acknowledged(
 			nokia_lapdm_link_device::uplink_result result);
 	void trace_layer3_uplink(const char *direction);
+	void complete_service_release();
 	void enter_release_deconfigure();
 	search_request decode_search_request(
 			const nokia_dspif_device::packet &packet);

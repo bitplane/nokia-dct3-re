@@ -1164,6 +1164,32 @@ void nokia_radio_peer_device::trace_layer3_uplink(const char *direction)
 			machine().time().as_double());
 }
 
+void nokia_radio_peer_device::complete_service_release()
+{
+	if (m_host_incoming_sms_active &&
+			m_gsm_session->incoming_service_completed())
+	{
+		m_host_incoming_sms_active = false;
+		m_gsm_network->clear_host_incoming_sms();
+	}
+	if (m_host_incoming_ussd_active &&
+			m_gsm_session->incoming_service_completed())
+	{
+		m_host_incoming_ussd_active = false;
+		m_gsm_network->clear_host_incoming_ussd();
+	}
+	m_registered =
+			m_gsm_session->registered_mobile_identity_length() == 8;
+	// Registration release arms the configured incoming page.  A
+	// completed one-shot service does not repeat; multipart SMS
+	// alone leaves a successor queued and therefore re-arms it.
+	// Outgoing services must preserve an already consumed incoming page.
+	m_page_transmitted =
+			(m_page_transmitted || m_gsm_session->incoming_service_completed()) &&
+			!m_gsm_session->incoming_service_queued();
+	m_pch_fill_delivered = false;
+}
+
 void nokia_radio_peer_device::enter_release_deconfigure()
 {
 	if (m_trace_enabled)
@@ -2332,8 +2358,13 @@ void nokia_radio_peer_device::receive_packet(const nokia_dspif_device::packet &p
 						m_lapdm_link->layer3_sapi()))
 					m_downlink_offset +=
 							nokia_lapdm_link_device::maximum_information_length;
-				else
-					acknowledge_downlink();
+				else if (acknowledge_downlink() ==
+						nokia_gsm_session_device::downlink_kind::release_complete)
+					// An I frame (a phone without MM Information support
+					// sends MM STATUS) can acknowledge the Channel Release
+					// in place of an RR. The release completes as for the
+					// RR; the deconfiguration follows this frame's own RR.
+					complete_service_release();
 			}
 			const auto &information = m_lapdm_link->layer3_information();
 			trace_layer3_uplink("uplink");
@@ -2447,29 +2478,8 @@ void nokia_radio_peer_device::receive_packet(const nokia_dspif_device::packet &p
 			const auto action = acknowledge_downlink();
 			if (action == nokia_gsm_session_device::downlink_kind::release_complete)
 			{
-				if (m_host_incoming_sms_active &&
-						m_gsm_session->incoming_service_completed())
-				{
-					m_host_incoming_sms_active = false;
-					m_gsm_network->clear_host_incoming_sms();
-				}
-				if (m_host_incoming_ussd_active &&
-						m_gsm_session->incoming_service_completed())
-				{
-					m_host_incoming_ussd_active = false;
-					m_gsm_network->clear_host_incoming_ussd();
-				}
-				m_registered =
-						m_gsm_session->registered_mobile_identity_length() == 8;
+				complete_service_release();
 				enter_release_deconfigure();
-				// Registration release arms the configured incoming page.  A
-				// completed one-shot service does not repeat; multipart SMS
-				// alone leaves a successor queued and therefore re-arms it.
-				// Outgoing services must preserve an already consumed incoming page.
-				m_page_transmitted =
-						(m_page_transmitted || m_gsm_session->incoming_service_completed()) &&
-						!m_gsm_session->incoming_service_queued();
-				m_pch_fill_delivered = false;
 			}
 			else if (action != nokia_gsm_session_device::downlink_kind::none)
 			{
