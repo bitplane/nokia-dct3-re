@@ -82,6 +82,7 @@ distinction.
 | `6190_bringup.md` | NSB-3 own provisioning/ROM4 compatibility, physical menus, cold SIM phonebook/SMS/security and permanent PUK-loss controls; native radio, late reset and display-settlement boundaries remain open. |
 | `6110_bootstrap_capture.md` | Physical NSE-3 DSP-bootstrap capture format and acceptance contract. |
 | `structural_regression.md` | Acceptance profiles, semantic predicates, and frame oracles. |
+| `stability_soak.md` | Long SIP-call soaks on native lab handsets: health checks and findings. |
 | `evidence_regime.md` | Normalized topology, hardware, predicate and falsification evidence rules. |
 | `research_cleanup.md` | Repeatable cleanup protocol for hypotheses, naming residue, diagnostics, and evidence retention. |
 | `rtos_tasks.md` | Authoritative ROM-specific task identities, neutral aliases, and naming cautions. |

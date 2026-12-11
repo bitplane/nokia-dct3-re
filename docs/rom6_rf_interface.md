@@ -27,7 +27,8 @@ calls also run against a real SIP party: `make verify-6210-lab-sip-call` and
 window with no research observers or debugger, beside the bridge. One
 session takes any number of calls, one at a time, in either direction
 (`SIP_DESTINATION=` is where dialled calls go); `make verify-6210-lab-sip-soak`
-alternates ten of them in one run. The SIP party plays through the
+alternates six of them in one run; `make soak-lab` runs any lab model for
+`SOAK_MINUTES` (docs/stability_soak.md). The SIP party plays through the
 handset's earpiece to MAME's sound output, and the host microphone feeds
 MIC2.
 
