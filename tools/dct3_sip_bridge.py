@@ -43,10 +43,14 @@ class MediaQueues:
     def take_downlink(self, now):
         # Never burst buffered SIP audio into the emulator's bounded queue or
         # catch up after a stall. The radio keeps its independent air clock.
+        # Frames follow a 20 ms grid while they are taken within half a frame
+        # of it: scheduling from the moment each was taken added the polling
+        # delay to every period (47.9 frames/s, about 2 dropped per second).
         if now < self.next_downlink_at:
             raise queue.Empty
         pcm = self.downlink.get_nowait()
-        self.next_downlink_at = now + 0.020
+        late = now - self.next_downlink_at
+        self.next_downlink_at = (self.next_downlink_at if late < 0.010 else now) + 0.020
         return pcm
 
 
@@ -149,8 +153,16 @@ class SipEndpoint:
         self.media = MediaQueues()
         media = self.media
 
+        # One media port serves every call: it reads the current call's
+        # queues. pjmedia's conference clock thread calls every registered
+        # port each tick, connected or not, and removing a port is only
+        # queued, so a port deleted while that clock runs can be called
+        # after its Python object is freed (a 30-minute soak crashed the
+        # bridge with SIGSEGV this way). The port is therefore never
+        # deleted per call; close() deletes it once the clock has stopped.
         class Port(pj.AudioMediaPort):
             def onFrameRequested(port, frame):
+                media = owner.media
                 try:
                     pcm = media.uplink.get_nowait()
                     media.transmitted += 1
@@ -161,6 +173,7 @@ class SipEndpoint:
 
             def onFrameReceived(port, frame):
                 if frame.type == pj.PJMEDIA_TYPE_AUDIO and frame.buf.size() == 320:
+                    media = owner.media
                     pcm = bytearray(320)
                     frame.buf.copy_to_bytearray(pcm)
                     media.put(media.downlink, bytes(pcm))
@@ -179,9 +192,9 @@ class SipEndpoint:
                     owner.events.append((identity, 'disconnected', info.lastStatusCode))
 
             def onCallMediaState(call, _):
-                # Native callbacks can arrive after release/replacement. The
-                # port and its captured queues belong to this exact dialog,
-                # not merely to a possibly reused epoch/request identity.
+                # Native callbacks can arrive after release/replacement. Only
+                # this exact dialog connects its audio to the shared port, not
+                # merely a possibly reused epoch/request identity.
                 if owner.call is not call:
                     return
                 info = call.getInfo()
@@ -200,7 +213,6 @@ class SipEndpoint:
                         audio.startTransmit(owner.media_port)
                         owner.media_port.startTransmit(audio)
 
-        self.media_port = None
         self.call = Call(self.account, call_id)
 
     def dial(self, destination, identity):
@@ -216,7 +228,6 @@ class SipEndpoint:
     def release(self, identity):
         if identity == self.call_identity:
             self.call = None
-            self.media_port = None
             self.call_identity = None
 
     def hangup(self):
@@ -226,10 +237,17 @@ class SipEndpoint:
     def poll(self):
         self.endpoint.libHandleEvents(0)
 
-    def close(self):
+    def close(self, idle=1.5):
         self.hangup()
         # PJSUA2 wrappers unregister native ports/call data in their destructors.
-        # Destroy them while the endpoint is still alive, not after libDestroy.
+        # Destroy them while the endpoint is still alive, not after libDestroy,
+        # and only once the media clock has stopped: the null sound device
+        # closes after a second without calls, and the port's callbacks run
+        # on that clock's thread.
+        if self.media_port is not None:
+            deadline = time.monotonic() + idle
+            while time.monotonic() < deadline:
+                self.endpoint.libHandleEvents(10)
         self.call = None
         self.media_port = None
         if self.account:

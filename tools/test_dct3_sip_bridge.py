@@ -24,6 +24,7 @@ class SipDialogMediaOwnershipTest(unittest.TestCase):
         endpoint = SipEndpoint.__new__(SipEndpoint)
         endpoint.account = object()
         endpoint.events = deque()
+        endpoint.media_port = None
         endpoint.pj = SimpleNamespace(Call=Call, AudioMediaPort=Port,
             MediaFormatAudio=SimpleNamespace, PJMEDIA_TYPE_AUDIO=1,
             PJSUA_CALL_MEDIA_ACTIVE=2, PJSIP_INV_STATE_CONFIRMED=3,
@@ -79,16 +80,37 @@ class SipDialogMediaOwnershipTest(unittest.TestCase):
                 self.assertIs(endpoint.media_port, port)
                 port.startTransmit.assert_called_once_with(current.audio)
 
-    def test_released_dialog_cannot_recreate_media_port(self):
+    def test_released_dialog_cannot_reconnect_the_media_port(self):
         endpoint = self.endpoint()
         endpoint._new_call((3, 7))
         call = endpoint.call
         call.onCallMediaState(None)
+        port = endpoint.media_port
         call.getInfo.reset_mock()
         endpoint.release((3, 7))
         call.onCallMediaState(None)
-        self.assertIsNone(endpoint.media_port)
+        # The port outlives the call (deleting it under the media clock is
+        # unsafe), but the released dialog does not reconnect to it.
+        self.assertIs(endpoint.media_port, port)
+        port.startTransmit.assert_called_once_with(call.audio)
         call.getInfo.assert_not_called()
+
+    def test_every_call_shares_one_media_port_with_its_own_queues(self):
+        endpoint = self.endpoint()
+        endpoint._new_call((1, 1))
+        first = endpoint.call
+        first.onCallMediaState(None)
+        port = endpoint.media_port
+        first_media = endpoint.media
+        endpoint.release((1, 1))
+        endpoint._new_call((1, 2))
+        second = endpoint.call
+        second.onCallMediaState(None)
+        self.assertIs(endpoint.media_port, port)
+        port.createPort.assert_called_once()
+        self.assertEqual(port.startTransmit.call_args_list[-1].args, (second.audio,))
+        second.audio.startTransmit.assert_called_once_with(port)
+        self.assertIsNot(endpoint.media, first_media)
 
 
 class SipMediaQueuesTest(unittest.TestCase):
@@ -150,6 +172,26 @@ class SipMediaQueuesTest(unittest.TestCase):
         with self.assertRaises(queue.Empty):
             media.take_downlink(2.0)
         self.assertEqual(media.take_downlink(2.021)[0], 3)
+
+    def test_polled_downlink_keeps_fifty_frames_a_second(self):
+        # A 5 ms poll with a little scheduling delay must not stretch every
+        # period: the SIP side delivers 50 frames/s and the queue holds 8.
+        media = MediaQueues()
+        taken, last, now = [], None, 10.0
+        while now < 20.0:
+            while not media.downlink.full():
+                media.put(media.downlink, bytes(320))
+            try:
+                media.take_downlink(now)
+            except queue.Empty:
+                pass
+            else:
+                if last is not None:
+                    taken.append(now - last)
+                last = now
+            now += 0.0053
+        self.assertGreaterEqual(len(taken), 498)
+        self.assertGreater(min(taken), 0.010)
 
     def test_empty_downlink_does_not_delay_the_next_arrival(self):
         media = MediaQueues()
