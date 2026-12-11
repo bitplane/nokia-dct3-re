@@ -43,6 +43,16 @@ RESET = 'native_dsp_reset_line:'
 # ROM4 normals: the Navi key (Menu) answers, sends a dialled number and hangs up.
 ROM4 = {machine: dict(name=machine[4:], send='Menu', end='Menu', rom4=True)
         for machine in ('noki5110', *ROM4_OUT_OF_BOX)}
+# The 6130, 6190 and 6150 have their own Send and End keys, and OK on a softkey.
+ROM4['noki6130'].update(send='Send', end='End', ok='Left Softkey')
+ROM4['noki6190'].update(send='Send', end='End', ok='Left Softkey / Menu')
+ROM4['noki6150'].update(send='Send', end='End / Mode', ok='Left Softkey')
+# The siblings power up to their phone Security code prompt, which refuses
+# calls: from 14 s they enter the default 12345 and OK, as the lab call does.
+for machine in ROM4_OUT_OF_BOX:
+    ROM4[machine]['security_code'] = True
+# The 6150 on its untuned cell completes Location Updating near 41 s.
+ROM4['noki6150']['sip_delay'] = 35
 MODELS = {**MODELS, **ROM4}
 # Arguments the single-run compositions add that a soak must not have.
 DROPPED = {'-nothrottle': 0, '-verbose': 0, '-seconds_to_run': 1, '-autoboot_script': 1}
@@ -64,9 +74,23 @@ TICK = re.compile(r'lab_soak_tick: t=([\d.]+)')
 def setup_events(model):
     """The product's start-up keys, without the registration run's snapshot."""
     if model.get('rom4'):
-        return []
+        if not model.get('security_code'):
+            return []
+        keys = [f'Keypad {digit}' for digit in '12345'] + [model.get('ok', 'Menu')]
+        return [(14 + index * 0.5, key, 0.22) for index, key in enumerate(keys)]
     events, _ = schedule(model, 'registration')
     return [event for event in events if not event[1].startswith('@')]
+
+
+# The idle comparison leaves out the status edges: the signal and battery
+# bars at the sides and the clock line some products show at the top.
+IDLE_BODY = (8, 8, 76, 48)
+
+
+def idle_digest(path):
+    from PIL import Image
+    with Image.open(path) as image:
+        return hashlib.sha256(image.convert('L').crop(IDLE_BODY).tobytes()).hexdigest()[:16]
 
 
 def resident_kib(pid):
@@ -298,14 +322,13 @@ class Soak:
         snaps = sorted((self.directory / 'snap').glob('idle-*.png'), key=lambda path: int(path.stem.split('-')[1]))
         if len(snaps) != len(self.calls) + 1:
             failures.append(f'{len(snaps)} idle snapshots, expected {len(self.calls) + 1}')
-        digests = [hashlib.sha256(path.read_bytes()).hexdigest()[:16] for path in snaps]
+        digests = [idle_digest(path) for path in snaps]
         if len(set(digests)) > 1:
             failures.append(f'the idle screen differs between calls: {digests}')
         speeds = speed_windows(self.samples, 60)
-        rss = [sample['rss_kib'] for sample in self.samples if sample['rss_kib']]
         # Growth from the first idle after registration, so boot allocation does not count.
         settled = [sample['rss_kib'] for sample in self.samples
-                   if sample['rss_kib'] and sample['wall'] >= self.samples[0]['wall'] + 60] or rss
+                   if sample['rss_kib'] and sample['wall'] >= self.samples[0]['wall'] + 60]
         growth = (settled[-1] - settled[0]) // 1024 if settled else None
         if speeds and min(speeds) < self.args.min_speed:
             failures.append(f'emulation fell to {min(speeds):.3f}x real time (minimum {self.args.min_speed})')

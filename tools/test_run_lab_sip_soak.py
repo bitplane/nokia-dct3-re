@@ -20,11 +20,33 @@ class SoakHelperTest(unittest.TestCase):
     def test_rom6_without_a_code_has_no_setup_keys(self):
         self.assertEqual(soak.setup_events(ROM6_MODELS['npe3']), [])
 
-    def test_rom4_normals_answer_and_hang_up_with_navi(self):
-        for machine in ('noki5110', 'noki6130', 'noki6150'):
-            model = soak.MODELS[machine]
-            self.assertEqual((model['send'], model['end']), ('Menu', 'Menu'))
-            self.assertEqual(soak.setup_events(model), [])
+    def test_the_5110_uses_navi_and_needs_no_setup(self):
+        model = soak.MODELS['noki5110']
+        self.assertEqual((model['send'], model['end']), ('Menu', 'Menu'))
+        self.assertEqual(soak.setup_events(model), [])
+
+    def test_rom4_siblings_enter_their_security_code_and_ok(self):
+        events = soak.setup_events(soak.MODELS['noki6190'])
+        self.assertEqual([name for _, name, _ in events],
+                         ['Keypad 1', 'Keypad 2', 'Keypad 3', 'Keypad 4', 'Keypad 5', 'Left Softkey / Menu'])
+        self.assertEqual([at for at, _, _ in events], [14, 14.5, 15, 15.5, 16, 16.5])
+        self.assertEqual(soak.setup_events(soak.MODELS['noki5130'])[-1][1], 'Menu')
+        self.assertEqual((soak.MODELS['noki6150']['send'], soak.MODELS['noki6150']['end']), ('Send', 'End / Mode'))
+
+    def test_idle_comparison_ignores_the_status_edges(self):
+        import tempfile
+        from pathlib import Path
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as directory:
+            paths = []
+            for index, pixel in enumerate(((80, 2), (2, 30), (40, 30))):
+                image = Image.new('L', (84, 48), 255)
+                image.putpixel(pixel, 0)
+                paths.append(Path(directory) / f'{index}.png')
+                image.save(paths[-1])
+            digests = [soak.idle_digest(path) for path in paths]
+        self.assertEqual(digests[0], digests[1])
+        self.assertNotEqual(digests[0], digests[2])
 
     def test_every_soak_model_names_its_keys(self):
         for key, model in soak.MODELS.items():
