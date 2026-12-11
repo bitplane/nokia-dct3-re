@@ -2737,6 +2737,11 @@ void nokia_radio_peer_device::emit_report()
 		}
 		else if (current_phase() == phase::service_downlink)
 		{
+			// A real downlink uses up the follow-up opportunity an idle uplink
+			// fill armed. Left set, the handset's acknowledgement of this frame
+			// would be taken as an uplink still to be acknowledged, and the
+			// frame sent again.
+			m_followup_downlink_opportunity = false;
 			const auto &message = m_gsm_session->pending_downlink();
 			if (m_trace_enabled && m_downlink_offset == 0 &&
 					message.length >= 2)
