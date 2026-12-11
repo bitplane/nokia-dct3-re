@@ -65,6 +65,52 @@ pairs can run side by side.
 These runs had two or three soaks, and sometimes a gate sweep, sharing the
 host.
 
+### All lab models, 2026-12-11
+
+Every lab-call model soaked for 30 minutes, seven at a time on one host
+(`SOAK_MODELS` in the Makefile, the order of `make soak-lab-all`).
+
+| Model | Calls | Result |
+| --- | ---: | --- |
+| 6210, 8210, 8850, 8250, 5510, 5210, 8855, 5110 | 60 to 62 each | pass |
+| 6250 (`nhm3`), 3330 (`nhm6`) | 62, 60 | pass once the idle check ignores the status edges |
+| 3310 (`nhm5`) | 48 | traffic-channel FACCH stall at call 49 |
+| 3350 (`nhm9`) | 46 | bridge exit at call 47 |
+| 8890 (`nsb6`) | 23 | call never cleared at call 24 |
+| 8290 (`nsb7`) | 16 | received level fell from -64 to -89 dBm; no ring at call 17 |
+| 3410 (`nhm2`) | 0 | FACCH stall on the first call; passes alone |
+| ROM4 siblings | 0 | soak keys wrong (fixed); then muted audio, below |
+
+The 6250 failed only because its first idle snapshot was taken before its
+signal bars had settled, and the 3330 because its idle screen shows a clock.
+The idle comparison now leaves out the screen's status edges
+(`IDLE_BODY` in the soak).
+
+**Traffic-channel FACCH stalls.** The 3310, 3410, 8290 and the 6150 stall
+the same way. The traffic channel starts, then the phone misses every
+downlink FACCH block for seconds at a time: it repeats SABM while the lab
+answers UA, or it never acknowledges an I-frame the lab retransmits every 40
+frames. Speech keeps flowing meanwhile. Shorter misses are common even in
+calls that succeed: the 3310 logged 127 T200 retransmissions in 49 calls and
+the 3350 144 in 46, against 21 in 62 on the 6250. Missed UAs aren't
+retransmitted, so they don't appear in those counts. Run alone, the 3310
+stalled at call 8, so the stalls aren't caused by host load, and on
+neither model do they depend on the traffic channel's starting frame phase.
+The stealing-flag convention matches GSM 05.03 (hu on a block's first four
+bursts), and the phone's uplink FACCH decodes exactly. Separately, the lab
+retransmits on T200 with P=0, where TS 44.006 timer recovery sets P=1.
+Not yet resolved.
+
+**ROM4 siblings have muted audio.** With their keys fixed, the 6130, 6190,
+5190, 5130 and 6150 carry calls, but the lab measures their earpiece tone
+about 35 dB below the 5110's (amplitude 6 to 14 against 856) and their
+uplink tone reaches the remote at 0.4 % to 3 %, below the 50 % the soak
+requires. The 5110i, the only sibling whose lab EEPROM carries the 5110
+profile's tuning and parameter records, measures at the 5110's level and
+passes. As `run_rom4_lab_registration.py` notes for the 5110i, without those
+records the DSP takes erased gain tables. The 6150 also missed its
+traffic-channel FACCH. Their lab gates never checked speech levels.
+
 **The bridge crash.** The bridge deleted its pjsua2 `AudioMediaPort` at the
 end of every call. pjmedia's conference clock thread calls every registered
 port on every tick, connected or not, and in pjproject 2.16 removing a port is
