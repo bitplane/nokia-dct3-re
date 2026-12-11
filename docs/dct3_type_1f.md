@@ -1,5 +1,10 @@
 # DCT3 type-0x1f cross-model boundary
 
+> **Retired 2026-12-11.** The 6110 v4.06 image this gate read is no longer
+> available, so the gate and `tools/dct3_type_1f_static_check.py` were
+> removed. The findings below stand as recorded; restore the checker from git
+> history if the image is re-obtained.
+
 `make verify-dct3-type-1f-static` compares identified Nokia 3210 v6.00,
 3310 v6.39 and 6110 v4.06 images without transferring behavior between
 them. Each image independently constructs a status-2 queue object, declares

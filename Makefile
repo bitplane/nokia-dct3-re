@@ -387,7 +387,7 @@ INTERACTIVE_EXTRA_ARGS ?=
 .PHONY: smoke-5210e
 .PHONY: verify-3330-radio-registration
 .PHONY: verify-radio-periodic-location-update-state verify-3410-radio-periodic-location-update
-.PHONY: verify-cobba-control verify-gsm-a3a8 verify-radio-authentication-boundary verify-3310-radio-authentication-boundary normalize-6110 normalize-6110-v548 verify-6110-static verify-6110-v548-static verify-6110-bootstrap-capture
+.PHONY: verify-cobba-control verify-gsm-a3a8 verify-radio-authentication-boundary verify-3310-radio-authentication-boundary verify-6110-bootstrap-capture
 .PHONY: verify-3330-radio-incoming-call-lifecycle
 .PHONY: verify-3410-radio-incoming-call-lifecycle verify-3410-radio-a5-1-incoming-call verify-3410-radio-physical-duplex verify-3410-radio-outgoing-physical-duplex
 .PHONY: verify-3330-radio-media-resilience verify-3330-radio-physical-duplex verify-3330-radio-outgoing-physical-duplex verify-5210-radio-media-resilience verify-5210-radio-physical-duplex verify-5210-radio-outgoing-physical-duplex
@@ -471,9 +471,6 @@ help:
 	@echo "make verify-gsm-a3a8 verify the explicitly profiled laboratory A3/A8 example"
 	@echo "make verify-radio-authentication-boundary reproduce organic 3210 authenticated registration"
 	@echo "make verify-3310-radio-authentication-boundary reproduce organic 3310 authenticated registration"
-	@echo "make verify-6110-static verify the identified NSE-3 v4.06 static boundary"
-	@echo "make normalize-6110-v548 extract the evidenced NSE-3 v5.48 ROM3/ROM4 PPM-B images"
-	@echo "make verify-6110-v548-static verify distinct NSE-3 v5.48 ROM3/ROM4 bootstrap boundaries"
 	@echo "make verify-6110-bootstrap-capture validate a physical NSE-3 trace (CAPTURE=... RAW_TRACE=...)"
 	@echo "make run-manifest-* reproduce named default/deep-gsm/contact/3330 evidence runs"
 	@echo "make eeprom-profile build the synthetic 3210 24C128 image used by the oracle"
@@ -868,29 +865,6 @@ normalize-5210:
 		--expect-eeprom-sha1 6c1ac58c2b7d80301beec1df4a43616cf381d5a5
 	cp roms/noki3210/boot_rom roms/noki3210/dsp_prom roms/noki3210/dsp_drom \
 		roms/noki3210/dsp_pdrom roms/noki5210/
-
-NOKI6110_V406_DIR ?= /home/gaz/tmp/nokia6110_firmware/v4.06/NSE-3
-NOKI6110_V548_DIR ?= /home/gaz/tmp/nse3-v548-review/pkg_548
-
-normalize-6110:
-	$(PYTHON) tools/extract_dct3_wintesla.py \
-		--mcu "$(NOKI6110_V406_DIR)/NSE32514.060" \
-		--ppm "$(NOKI6110_V406_DIR)/NSE32514.06B" \
-		--flash-output roms/noki6110/6110_nse3_v406_rom3_candidate.fls \
-		--expect-flash-sha1 5025a6ac3b4a13714211fde903f27f92cbb7c9b6
-
-normalize-6110-v548:
-	$(PYTHON) tools/extract_dct3_wintesla.py \
-		--mcu "$(NOKI6110_V548_DIR)/nse3nx_5.480" \
-		--ppm "$(NOKI6110_V548_DIR)/nse3nx_5.48b" \
-		--flash-output roms/noki6110/6110_nse3_v548_rom3_ppmb.fls \
-		--expect-flash-sha1 5768841c9eb39c744f4fa04f0485e4f9ad4553b3
-	$(PYTHON) tools/extract_dct3_wintesla.py \
-		--mcu "$(NOKI6110_V548_DIR)/nse3nx05.480" \
-		--ppm "$(NOKI6110_V548_DIR)/nse3nx05.48b" \
-		--flash-output roms/noki6110/6110_nse3_v548_rom4_ppmb.fls \
-		--expect-flash-sha1 3bcc5c93ec247c63490e134196aab98a4e60c184
-
 
 roms: $(if $(filter noki3210,$(PHONE)),eeprom-profile) $(if $(filter noki5110,$(PHONE)),rom4-dsp-inputs)
 	@set -e; for src in roms/noki*/; do \

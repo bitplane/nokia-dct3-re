@@ -1,5 +1,13 @@
 # Nokia 6110 NSE-3 bring-up
 
+> **Retired 2026-12-11.** The v4.06 and v5.48 firmware archives are no longer on
+> the lab machine, so `normalize-6110`, `normalize-6110-v548`,
+> `verify-6110-static`, `verify-6110-v548-static` and
+> `verify-dct3-type-1f-static` were removed with their checkers. The archive
+> hashes below still identify the inputs; restore the targets and
+> `tools/nse3_v{406,548}_static_check.py` from git history if they are
+> re-obtained. `verify-6110-bootstrap-capture` remains for physical traces.
+
 This is the evidence boundary for the first 6110-family profile. The driver now
 declares the hardware facts established by Nokia documentation, separately from
 contracts that can only be recovered from an identified firmware image. Until

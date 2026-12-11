@@ -709,8 +709,9 @@ an independent 8 KiB serial EEPROM. Internet Archive item
 
 The archive's SHA-1 and MD5 agree with its public metadata. The two members are
 Wintesla record streams. MCU covers `0x200000..0x2bebff`; PPM B covers
-`0x2c0000..0x2fffff`. `make normalize-6110` validates every record and gap,
-then writes the ignored 1 MiB image
+`0x2c0000..0x2fffff`. `make normalize-6110` (retired 2026-12-11 with the firmware; see
+`docs/6110_bringup.md`) validated every record and gap,
+then wrote the ignored 1 MiB image
 `roms/noki6110/6110_nse3_v406_rom3_candidate.fls`:
 
 | Bytes | CRC32 | SHA-1 | SHA-256 |
@@ -745,7 +746,7 @@ For language pack B, the source members and normalized images are:
 | v5.48 ROM3 | `nse3nx_5.480` (782,176, `bff2b8418bdb726acb1450e570bdb00ac3860f5d1375f4f080edb68ea4dfa822`); `nse3nx_5.48b` (262,432, `7d5ba47f879b9f57df3c6fe1847d128b329eed4a565d4273db3ddce1f3cd0395`) | `451cde56`, `5768841c9eb39c744f4fa04f0485e4f9ad4553b3`, `3ad47781485cb776910d30fa20d440a963eae90e847cfe24748b5c4ac2f8e6e3` |
 | v5.48 ROM4 | `nse3nx05.480` (787,040, `5126588116fa441c0fe0586b4dd4866941e9512783dde69581c136a8a19b272a`); `nse3nx05.48b` (262,432, `e07eb7521711c001514eb6ae3868ed28f011b1fd98f72fb6648bdd8ce47bee7c`) | `83f67ad4`, `3bcc5c93ec247c63490e134196aab98a4e60c184`, `2adca0d661af2d8e7bed3e04d2941b6db9572a1eb10b2b1ebc545e33fbdd7c7f` |
 
-`make normalize-6110-v548` validates every Wintesla record and produces both
+`make normalize-6110-v548` (retired 2026-12-11) validated every Wintesla record and produces both
 ignored images. ROM3 embeds `V  5.48`, `08-09-99`, DSP software `40.3.617`
 dated `14-Dec-98`, matching the independent ROM3 handset log. ROM4 embeds
 `V 05.48`, `03-09-99`; it is kept separate and is not assigned ROM3's

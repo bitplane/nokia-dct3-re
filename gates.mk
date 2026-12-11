@@ -7,7 +7,7 @@
 # flow is not yet modelled by the gate matrix, so it is copied rather than
 # rebuilt. Those are the remaining migration work.
 
-# 873 gates: 651 generated from typed steps, 222 copied verbatim (shell).
+# 870 gates: 648 generated from typed steps, 222 copied verbatim (shell).
 
 # Shell guards shared by gates that rewrite provisioned state.
 #
@@ -206,8 +206,7 @@ DCT3_PRESS_240_350 := NOKIA_DCT3_POST_READY_KEY_DURATION_MS=240 NOKIA_DCT3_POST_
 	verify-gsm-sms-transport verify-radio-periodic-location-update \
 	verify-radio-periodic-location-update-state \
 	verify-3410-radio-periodic-location-update verify-dsp-speech-control-static \
-	verify-6110-static verify-6110-v548-static verify-5110i-boundary \
-	verify-5110i-static verify-5110i-native-verifier \
+	verify-5110i-boundary verify-5110i-static verify-5110i-native-verifier \
 	verify-5110i-native-verifier-erased verify-5110i-input-frontier \
 	verify-5110i-nominal-boot verify-5110i-nominal-input \
 	verify-5110i-sim-bootstrap verify-5110i-phonecode-boundary \
@@ -225,15 +224,14 @@ DCT3_PRESS_240_350 := NOKIA_DCT3_POST_READY_KEY_DURATION_MS=240 NOKIA_DCT3_POST_
 	verify-5110i-pin-request-lifecycle verify-5110i-pin2-retry \
 	verify-5110i-pin2-blocked verify-5110i-puk2-recovery verify-5110i-puk2-retry \
 	verify-5110i-puk2-exhaustion verify-6150-static verify-6110-bootstrap-capture \
-	verify-dct3-type-1f-static verify-3210-v501 verify-dsp-memory-upload verify \
-	verify-ccont verify-ccont-watchdog verify-gensio verify-display \
-	verify-dsp-transport verify-cobba-control verify-dsp-bootstrap-3310 \
-	verify-3310-radio-registration verify-3330-radio-registration \
-	verify-3330-radio-registration-preserved verify-3330-radio-registration-state \
-	verify-3330-radio-unsuitable-cells verify-3410-radio-registration \
-	verify-3410-radio-registration-preserved verify-3410-radio-registration-state \
-	verify-3410-radio-unsuitable-cells verify-5210-frontier \
-	verify-5210-radio-registration verify-5210-menu \
+	verify-3210-v501 verify-dsp-memory-upload verify verify-ccont \
+	verify-ccont-watchdog verify-gensio verify-display verify-dsp-transport \
+	verify-cobba-control verify-dsp-bootstrap-3310 verify-3310-radio-registration \
+	verify-3330-radio-registration verify-3330-radio-registration-preserved \
+	verify-3330-radio-registration-state verify-3330-radio-unsuitable-cells \
+	verify-3410-radio-registration verify-3410-radio-registration-preserved \
+	verify-3410-radio-registration-state verify-3410-radio-unsuitable-cells \
+	verify-5210-frontier verify-5210-radio-registration verify-5210-menu \
 	verify-5210-radio-authentication verify-5210-radio-a5-1-degraded-state \
 	verify-5210-radio-a5-1-incoming-call verify-5210-radio-call-state \
 	verify-5210-power-lifecycle verify-5210-charger-wake \
@@ -1624,12 +1622,6 @@ verify-3410-radio-periodic-location-update: normalize-3410
 verify-dsp-speech-control-static:
 	$(VENV)/bin/python tools/dsp_speech_control_static_check.py --v600 roms/3210f600a_swap16.bin --v501 roms/nokia_3210_nse-8_v05_01_full_hu_swap16.bin
 
-verify-6110-static: normalize-6110
-	$(VENV)/bin/python tools/nse3_v406_static_check.py roms/noki6110/6110_nse3_v406_rom3_candidate.fls --nse8-reference roms/3210f600a_swap16.bin --json run_census/nse3_v406_static_boundary.json
-
-verify-6110-v548-static: normalize-6110-v548
-	$(VENV)/bin/python tools/nse3_v548_static_check.py --rom3 roms/noki6110/6110_nse3_v548_rom3_ppmb.fls --rom4 roms/noki6110/6110_nse3_v548_rom4_ppmb.fls --json run_census/nse3_v548_static_boundary.json
-
 verify-5110i-boundary: verify-5110i-static build
 	$(VENV)/bin/python tools/run_nse2_boundary.py $(RUN_DIR) --mame $(MAME_DIR)/mame
 
@@ -1783,9 +1775,6 @@ verify-6150-static:
 verify-6110-bootstrap-capture:
 	@test -n "$(CAPTURE)" || { echo "CAPTURE=<provenance JSON> is required" >&2; exit 2; }
 	$(PYTHON) tools/nse3_bootstrap_capture_check.py "$(CAPTURE)" $(if $(RAW_TRACE),--raw-trace "$(RAW_TRACE)")
-
-verify-dct3-type-1f-static: normalize-6110
-	$(VENV)/bin/python tools/dct3_type_1f_static_check.py --3210 roms/noki3210/3210f600a.fls --3310 roms/noki3310/3310f639e.fls --6110 roms/noki6110/6110_nse3_v406_rom3_candidate.fls --json run_census/dct3_type_1f_static_boundary.json
 
 verify-3210-v501: smoke-3210-v501
 	@$(MAKE) --no-print-directory verify-structure-subset RUN_DIR=$(RUN_DIR) ORACLE_STRUCT=$(ORACLE_V501_STRUCT)

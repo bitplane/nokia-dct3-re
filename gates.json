@@ -2714,62 +2714,6 @@
       ]
     },
     {
-      "name": "verify-6110-static",
-      "prerequisites": [
-        "normalize-6110"
-      ],
-      "variables": {},
-      "steps": [
-        {
-          "step": "check",
-          "silent": false,
-          "interpreter": "$(VENV)/bin/python",
-          "before_script": [],
-          "script": "tools/nse3_v406_static_check.py",
-          "arguments": [
-            "roms/noki6110/6110_nse3_v406_rom3_candidate.fls",
-            "--nse8-reference",
-            "roms/3210f600a_swap16.bin",
-            "--json",
-            "run_census/nse3_v406_static_boundary.json"
-          ],
-          "options": [
-            "--json",
-            "--nse8-reference"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "verify-6110-v548-static",
-      "prerequisites": [
-        "normalize-6110-v548"
-      ],
-      "variables": {},
-      "steps": [
-        {
-          "step": "check",
-          "silent": false,
-          "interpreter": "$(VENV)/bin/python",
-          "before_script": [],
-          "script": "tools/nse3_v548_static_check.py",
-          "arguments": [
-            "--rom3",
-            "roms/noki6110/6110_nse3_v548_rom3_ppmb.fls",
-            "--rom4",
-            "roms/noki6110/6110_nse3_v548_rom4_ppmb.fls",
-            "--json",
-            "run_census/nse3_v548_static_boundary.json"
-          ],
-          "options": [
-            "--json",
-            "--rom3",
-            "--rom4"
-          ]
-        }
-      ]
-    },
-    {
       "name": "verify-5110i-boundary",
       "prerequisites": ["verify-5110i-static", "build"],
       "variables": {},
@@ -3264,38 +3208,6 @@
             "$(if $(RAW_TRACE),--raw-trace \"$(RAW_TRACE)\")"
           ],
           "options": []
-        }
-      ]
-    },
-    {
-      "name": "verify-dct3-type-1f-static",
-      "prerequisites": [
-        "normalize-6110"
-      ],
-      "variables": {},
-      "steps": [
-        {
-          "step": "check",
-          "silent": false,
-          "interpreter": "$(VENV)/bin/python",
-          "before_script": [],
-          "script": "tools/dct3_type_1f_static_check.py",
-          "arguments": [
-            "--3210",
-            "roms/noki3210/3210f600a.fls",
-            "--3310",
-            "roms/noki3310/3310f639e.fls",
-            "--6110",
-            "roms/noki6110/6110_nse3_v406_rom3_candidate.fls",
-            "--json",
-            "run_census/dct3_type_1f_static_boundary.json"
-          ],
-          "options": [
-            "--3210",
-            "--3310",
-            "--6110",
-            "--json"
-          ]
         }
       ]
     },

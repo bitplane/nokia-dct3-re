@@ -961,7 +961,7 @@ absent product is a coverage question, not a drifted gate.
 ### `static`
 
 - **5110i**: `tools/nse2_package_check.py`
-- **6110**: `tools/nse3_v406_static_check.py`
+- **6110**: none (static gates retired 2026-12-11; firmware no longer available)
 - **6150**: `tools/nsm1_v523_static_check.py`
 
 ### `ussd`
