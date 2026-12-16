@@ -195,7 +195,8 @@ def provision_nse2_parameters(image: bytearray, profile: bytes) -> None:
 #                 it to DSP shared RAM 0x0bc at start-up; erased, the DSP
 #                 programs COBBA register 9 as 0xccf, not 0xe00, and the
 #                 microphone is about 35 dB down. The 6130 reads it as the
-#                 last-but-one word of a 148-byte record;
+#                 last-but-one word of a 148-byte record, the 6190 and
+#                 5190 as the last word of theirs;
 #   0x214..0x21b  an 8-byte record read next; erased, the earpiece is about
 #                 35 dB down.
 # Later 5110 records (0x298) make a sibling report a headset at idle, so
@@ -204,6 +205,7 @@ SIBLING_RECORDS = {
     # layout: (ADC records, configuration word, audio record) offsets
     "nsk1": (0x120, 0x212, 0x214),  # 5130: the 5110's own offsets
     "nsk3": (0x120, 0x320, 0x324),  # 6130
+    "nsb3": (0x200, 0x41A, 0x41C),  # 6190, 5190
 }
 
 

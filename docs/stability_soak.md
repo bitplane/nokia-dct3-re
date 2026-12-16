@@ -117,29 +117,30 @@ each layout at its own offsets, and their lab EEPROMs had those records
 erased. Restoring the 5110 records one at a time on the 5130 (which uses the
 5110's own offsets), and leaving each out in turn, isolates three:
 
-| 5110 record | 5130 | 6130 | Erased |
-| --- | --- | --- | --- |
-| 0x120..0x133, `027c027c014a015d...`, apparently ADC calibration pairs | 0x120 | 0x120 | on about two start-ups in three, a one-shot "Battery low" popup at the first idle |
-| DSP configuration word `0xdf29` (record `00e0 df29` at 0x210) | 0x212 | 0x320 | uplink tone about 1 200 instead of 36 000 |
-| 0x214..0x21b, `0105050505000000` | 0x214 | 0x324 | earpiece tone about 20 instead of 1 850 |
+| 5110 record | 5130 | 6130 | 6190, 5190 | Erased |
+| --- | --- | --- | --- | --- |
+| 0x120..0x133, `027c027c014a015d...`, apparently ADC calibration pairs | 0x120 | 0x120 | 0x200 | on about two start-ups in three, a one-shot "Battery low" popup at the first idle |
+| DSP configuration word `0xdf29` (record `00e0 df29` at 0x210) | 0x212 | 0x320 | 0x41a | uplink tone about 1 200 instead of 36 000 |
+| 0x214..0x21b, `0105050505000000` | 0x214 | 0x324 | 0x41c | earpiece tone about 20 instead of 1 850 |
 
 The MCU writes the configuration word to DSP shared RAM 0x0bc at start-up
 (the 5110 writes `df20`, `df21`, then `df29`); erased, the siblings wrote
 `fff6`, `fffe`, `ffff`. With it the DSP programs COBBA register 9 per frame
 (`0xe00` on the 5130, `0x909` on the 5110); without it, once, as `0xccf`.
-The 6130 reads the word as the last-but-one word of the 148-byte record at
-0x290, not the last word, as the 6150's template would suggest. No other record changes either audio level, and the
+The 6130 reads the word as the last-but-one word of its 148-byte record
+(0x290), the 6190 and 5190 as the last word of theirs (0x388); a record
+filled with numbered words, read back at 0x0bc, locates it. No other record changes either audio level, and the
 5110's later records (0x298) make the siblings report a headset at idle, so
 only these three are copied (`SIBLING_RECORDS` in
 `make_5110_eeprom_profile.py`, donor values, not the siblings' own
-calibration). With them the 5130 and 6130 measure at the 5110's level
+calibration). With them all four measure at the 5110's level
 (earpiece about 1 860, remote 0.88) with no popup.
 
-*The 6190 and 5190, still open.* They read the same records at 0x200
-(ADC), in a 148-byte record at 0x388, and at 0x41c (audio). With the ADC
-and audio records copied and the word at 0x418 their earpiece rises from
-about 20 to 90 but the MCU still writes `ffff` to 0x0bc: their word is
-elsewhere in that record. Their defaults are unchanged until it is found.
+The 6190 also holds its post-code start-up screen past the soak's default
+15-second idle, so its soak waits 40 s before the first idle snapshot. One
+5190 run missed an outgoing call (no channel request after the dialled
+number; three earlier calls fine); a six-call rerun passed. Left for the
+flakiness hunt.
 
 **The bridge crash.** The bridge deleted its pjsua2 `AudioMediaPort` at the
 end of every call. pjmedia's conference clock thread calls every registered

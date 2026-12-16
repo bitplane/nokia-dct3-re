@@ -210,6 +210,7 @@ def prepare_nsb3ap5(root, run, mame):
     prepare_nsb3(image, fixture, cold, include_security=True, insert_sim=True, initialize_phone_retry=True)
     eeprom = bytearray((fixture / 'nvram/nsb3r4t/eeprom').read_bytes())
     provision_nsb3_records(eeprom)
+    provision_sibling_records(eeprom, donor_profile(root), 'nsb3')
     (run / 'nvram/nsb3ap5').mkdir(parents=True)
     for name in (fixture / 'nvram/nsb3r4t').iterdir():
         shutil.copyfile(name, run / 'nvram/nsb3ap5' / name.name)
@@ -267,6 +268,7 @@ def prepare_nsb1ap5(root, run, mame):
     inputs = prepare_nsb1(root / 'roms', fixture, capture, insert_sim=True, initialized_retry=True)
     eeprom = bytearray((fixture / 'nvram/nsb1r4t/eeprom').read_bytes())
     provision_nsb3_records(eeprom, NSB1_FLASH_CRC)
+    provision_sibling_records(eeprom, donor_profile(root), 'nsb3')
     roms = run / 'roms/nsb1ap5'
     roms.mkdir(parents=True)
     for name in (inputs / 'nsb1r4t').iterdir():

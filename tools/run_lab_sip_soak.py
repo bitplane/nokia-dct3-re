@@ -53,6 +53,8 @@ for machine in ROM4_OUT_OF_BOX:
     ROM4[machine]['security_code'] = True
 # The 6150 on its untuned cell completes Location Updating near 41 s.
 ROM4['noki6150']['sip_delay'] = 35
+# The 6190 holds its post-code start-up screen past the default 15 s idle.
+ROM4['noki6190']['sip_delay'] = 40
 MODELS = {**MODELS, **ROM4}
 # Arguments the single-run compositions add that a soak must not have.
 DROPPED = {'-nothrottle': 0, '-verbose': 0, '-seconds_to_run': 1, '-autoboot_script': 1}
