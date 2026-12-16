@@ -12,7 +12,7 @@ import tempfile
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.make_5110_eeprom_profile import (NSB1_FLASH_CRC, NSK1_FLASH_CRC, NSM1_FLASH_CRC, build_profile, provision_nsb3_records,
-                                            provision_audio_records, provision_nsk3_records)
+                                            provision_nsk3_records, provision_sibling_records)
 from tools.make_nsk3_record_profile import build as build_nsk3_records
 from tools.nsk3_nominal_input import config as nsk3_config
 from tools.process_runner import run_emulator
@@ -165,6 +165,13 @@ def cold_run(mame, machine, directory, rompath, seconds):
     return (directory / 'nvram' / machine / 'eeprom').read_bytes()
 
 
+def donor_profile(root):
+    """The 5110 profile whose records the siblings borrow; without them their
+    call audio is about 35 dB down (make_5110_eeprom_profile.SIBLING_RECORDS)."""
+    return build_profile((root / 'roms/noki5110/nse-1.bin').read_bytes(),
+                         (root / 'roms/noki5110/5110f530.fls').read_bytes())
+
+
 def prepare_nsk3ap5(root, run, mame):
     """The 6130 on its own DCS 1800 cell, from its documented nominal fixture."""
     rompath = stage_dsp(root, run, ('nsk3r4t', 'nsk3ap5'))
@@ -176,6 +183,7 @@ def prepare_nsk3ap5(root, run, mame):
         raise ValueError('unexpected 6130 phone-code retry byte')
     eeprom[NSK3_RETRY] = 0
     provision_nsk3_records(eeprom)
+    provision_sibling_records(eeprom, donor_profile(root), 'nsk3')
     (run / 'nvram/nsk3ap5').mkdir(parents=True)
     shutil.copyfile(run / 'cold/nvram/nsk3r4t/flash', run / 'nvram/nsk3ap5/flash')
     (run / 'nvram/nsk3ap5/eeprom').write_bytes(eeprom)
@@ -228,9 +236,7 @@ def prepare_nsk1ap5(root, run, mame):
     fixture = run / 'fixture'
     eeprom = bytearray(prepare_nsk1(root / 'roms', fixture, capture, False, True, True, True, True))
     provision_nsk3_records(eeprom, NSK1_FLASH_CRC)
-    # Its DSP configuration and audio records, erased, mute call audio.
-    provision_audio_records(eeprom, build_profile((root / 'roms/noki5110/nse-1.bin').read_bytes(),
-                                                  (root / 'roms/noki5110/5110f530.fls').read_bytes()))
+    provision_sibling_records(eeprom, donor_profile(root), 'nsk1')
     roms = run / 'roms/nsk1ap5'
     roms.mkdir(parents=True)
     for name in (fixture / 'inputs/nsk1r4t').iterdir():

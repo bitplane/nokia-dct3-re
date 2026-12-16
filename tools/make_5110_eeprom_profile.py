@@ -186,18 +186,35 @@ def provision_nse2_parameters(image: bytearray, profile: bytes) -> None:
     image[check:check + 2] = tune_sum.to_bytes(2, "big")
 
 
-# Two 5110 records the 5130 (NSK-1) reads at the 5110's own offsets: the
-# DSP configuration record at 0x210 (0x00e0, then configuration word 0xdf29;
-# the 5110i reads the word at 0x412) and the 8-byte record at 0x214 the MCU
-# reads beside it. Erased, the first leaves the microphone about 35 dB down
-# (the DSP programs COBBA register 9 as 0xccf, not 0xe00), the second the
-# earpiece. Later 5110 records (0x298) make the 5130 report a headset.
-AUDIO_RECORDS = slice(0x210, 0x21C)
+# 5110 records the ROM4 siblings read in the same order, each layout at its
+# own offsets (I2C traces of every phone's start-up reads):
+#   0x120..0x133  three records that look like ADC calibration pairs; erased,
+#                 about two start-ups in three show a one-shot "Battery low";
+#   0x212         the DSP configuration word 0xdf29 (in the 5110's record
+#                 0x00e0 0xdf29 at 0x210; the 5110i's 0x412). The MCU writes
+#                 it to DSP shared RAM 0x0bc at start-up; erased, the DSP
+#                 programs COBBA register 9 as 0xccf, not 0xe00, and the
+#                 microphone is about 35 dB down. The 6130 reads it as the
+#                 last-but-one word of a 148-byte record;
+#   0x214..0x21b  an 8-byte record read next; erased, the earpiece is about
+#                 35 dB down.
+# Later 5110 records (0x298) make a sibling report a headset at idle, so
+# only these are copied (donor values, not the siblings' own calibration).
+SIBLING_RECORDS = {
+    # layout: (ADC records, configuration word, audio record) offsets
+    "nsk1": (0x120, 0x212, 0x214),  # 5130: the 5110's own offsets
+    "nsk3": (0x120, 0x320, 0x324),  # 6130
+}
 
 
-def provision_audio_records(image: bytearray, profile: bytes) -> None:
-    """Copy the 5110 profile's DSP configuration and audio records (donor values)."""
-    image[AUDIO_RECORDS] = profile[AUDIO_RECORDS]
+def provision_sibling_records(image: bytearray, profile: bytes, layout: str) -> None:
+    """Copy the 5110 profile's ADC, DSP configuration and audio records."""
+    adc, word, audio = SIBLING_RECORDS[layout]
+    image[adc:adc + 0x14] = profile[0x120:0x134]
+    if layout == "nsk1":
+        image[0x210:0x212] = profile[0x210:0x212]
+    image[word:word + 2] = profile[0x212:0x214]
+    image[audio:audio + 8] = profile[0x214:0x21C]
 
 
 # Flash checksum the 6190 (NSB-3) MCU sends as DSP security message 13.
