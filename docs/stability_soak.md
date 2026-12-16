@@ -99,7 +99,40 @@ neither model do they depend on the traffic channel's starting frame phase.
 The stealing-flag convention matches GSM 05.03 (hu on a block's first four
 bursts), and the phone's uplink FACCH decodes exactly. Separately, the lab
 retransmits on T200 with P=0, where TS 44.006 timer recovery sets P=1.
-Not yet resolved.
+
+*Fixed: a C54x pipeline bypass (f7be3afb).* Varying the lab's flags located
+it: both flags on a block's last four bursts gave no stalls, and both on its
+first four still stalled, so the phone was missing `hl` (burst bit 60),
+which marks the last four. Tapping the 3310 DSP's data memory showed its
+equalizer decides `hl` and `hu` correctly on every burst (one error in 2 222
+each). The fault was in the code that weights them:
+
+```
+7921  PSHD *AR4            ; hl soft value
+7924  PSHD *AR4+           ; hu soft value
+792d  POPD *AR4            ; hu -> scratch
+7931  MPYA *AR4            ; weight hu
+7933  POPD *AR4            ; hl -> scratch
+7934  MPYA *AR4            ; weight hl: read the scratch word before POPD wrote it
+```
+
+SPRU131G 7.3.2's same-location bypass forwards a pending write to an
+adjacent reader. The core applied it to stores, copies and RMW but not to
+POPD, so the second MPYA weighted the `hu` value again and the DSP never saw
+`hl`. With POPD forwarded (C54x section `popd_read_bypass`), 10-minute soaks
+with standard flags show no T200 expiry at all:
+
+| Model | Calls | T200 | Result |
+| --- | ---: | ---: | --- |
+| 3310 (`nhm5`) | 20 | 0 (34 before) | pass |
+| 3410 (`nhm2`) | 19 | 0 | pass |
+| 3350 (`nhm9`) | 20 | 0 | pass |
+| 8890 (`nsb6`) | 20 | 0 | pass |
+| 8290 (`nsb7`) | 20 | 0 | received level drifted -64 to -74 dBm after call 17 (idle net monitor) |
+| 6150 | 19 | 0 | muted audio, its EEPROM not yet fixed |
+
+Shifting the lab signal by half a symbol, the first hypothesis, changed the
+pattern but did not remove it.
 
 **ROM4 siblings have muted audio.** With their keys fixed, the 6130, 6190,
 5190, 5130 and 6150 carry calls, but the lab measures their earpiece tone
