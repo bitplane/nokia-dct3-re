@@ -519,6 +519,7 @@
   "repeated_popd": 816,
   "mapped_popd": 504,
   "popd_edges": 30,
+  "popd_read_bypass": 6,
   "st1_memory_rules": 272,
   "immediate_store_mvmm": 256,
   "accumulator_store_mvmm": 4096,

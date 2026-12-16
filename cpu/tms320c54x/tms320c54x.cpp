@@ -5062,8 +5062,8 @@ u16 tms320c54x_device::pipeline_read_data(u16 address, unsigned stage)
 		return address == 0x0a || address == 0x0d ? u8(m_slot[5].operand) : m_slot[5].operand;
 	// SPRU131G 7.3.2: a same-location on-chip read can bypass a pending
 	// write through an internal bus. Preserve the real EB write and flags;
-	// This partial model covers retained copies, RMW, ordinary and double stores,
-	// not bank contention or stack instructions' separate read ordering.
+	// This partial model covers retained copies, RMW, POPD, ordinary and double stores,
+	// not bank contention or stack instructions' separate stack-read ordering.
 	if (address >= 0x60 && m_slot[5].valid && staged_dst(m_slot[5].word))
 	{
 		// Both DST words were retained in Read. The real EB writes still
@@ -5079,6 +5079,12 @@ u16 tms320c54x_device::pipeline_read_data(u16 address, unsigned stage)
 		// Forward the sample without another I/O access; preserve the EB write.
 		// Pipelined MVDD iterations retain their separately qualified
 		// Read-before-older-Write ordering rather than using this bypass.
+		return m_slot[5].operand;
+	if (address >= 0x60 && m_slot[5].valid && address == m_slot[5].operand_address &&
+		(m_slot[5].word & 0xff00) == 0x8b00)
+		// POPD retained the popped word in Read; its memory destination is an
+		// ordinary Execute write. The 3310 DSP weights its hl stealing flag with
+		// POPD *AR4; MPYA *AR4, which otherwise multiplied the previous word.
 		return m_slot[5].operand;
 	if (address >= 0x60 && m_slot[5].valid && address == m_slot[5].operand_address &&
 		(staged_ram_stm(m_slot[5].word) || staged_store(m_slot[5].word) || staged_xmem_store(m_slot[5].word) || staged_conditional_store(m_slot[5].word) || staged_parallel_alu(m_slot[5].word) || staged_parallel_product(m_slot[5].word) || staged_parallel_load(m_slot[5].word) || staged_shifted_memory_store(m_slot[5].word, m_slot[5].immediate) || (m_slot[5].word & 0xff00) == 0x7600))
