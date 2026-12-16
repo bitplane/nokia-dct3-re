@@ -111,6 +111,35 @@ passes. As `run_rom4_lab_registration.py` notes for the 5110i, without those
 records the DSP takes erased gain tables. The 6150 also missed its
 traffic-channel FACCH. Their lab gates never checked speech levels.
 
+*The 5130, fixed.* Its MCU reads the 5110's EEPROM layout record for
+record (an I2C trace of both phones' reads shows the same sequence at the
+same offsets), and its lab EEPROM had 0x040..0x29d erased. Restoring the
+5110 records one at a time and leaving each out in turn isolates two of them:
+
+| Record | 5110 bytes | Erased |
+| --- | --- | --- |
+| 0x210, DSP configuration (`0x00e0`, word `0xdf29`; the 5110i's 0x412) | `00e0df29` | uplink tone about 1 200 instead of 36 000; the DSP programs COBBA register 9 as `0xccf`, not `0xe00` |
+| 0x214, 8 bytes read beside it | `0105050505000000` | earpiece tone about 20 instead of 1 850 |
+
+No other record changes either level. The 5110's record at 0x298 makes the
+5130 report a headset at idle ("DCT3 LAB / Headset"), as the 5110i does with
+the 5110's records, so the 5130 takes only the two records above (donor
+values, not NSK-1 calibration). Its traffic-channel gates pass, and in a
+10-minute SIP soak all 20 calls carry audio (87 % at the remote). The soak
+still fails on its idle comparison: on about two runs in three, with any
+EEPROM contents including the old default, the first idle screen after
+start-up is a one-shot "Battery low" popup, never repeated after a call.
+That is a separate, earlier 5130 fault, not yet traced.
+
+*The 6130, 6190 and 5190 differ.* Their MCUs read the same records in the
+same order at other offsets (the 6130's 0x214 record is at 0x324, the 6190's
+at 0x41c), and in place of the 5110's 4-byte record at 0x210 they read two
+32-byte records and a 148-byte record (6130: 0x250, 0x270, 0x290). Copying
+the 5110's records to the matched offsets raises the 6130's earpiece from 16
+to about 90 and its uplink from 1 160 to 3 800, still about 20 dB short;
+the 6150 template's 148-byte record (which ends in `00e0df29`) does not close
+the gap. Not yet resolved.
+
 **The bridge crash.** The bridge deleted its pjsua2 `AudioMediaPort` at the
 end of every call. pjmedia's conference clock thread calls every registered
 port on every tick, connected or not, and in pjproject 2.16 removing a port is

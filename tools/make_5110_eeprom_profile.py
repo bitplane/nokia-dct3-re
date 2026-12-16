@@ -186,6 +186,20 @@ def provision_nse2_parameters(image: bytearray, profile: bytes) -> None:
     image[check:check + 2] = tune_sum.to_bytes(2, "big")
 
 
+# Two 5110 records the 5130 (NSK-1) reads at the 5110's own offsets: the
+# DSP configuration record at 0x210 (0x00e0, then configuration word 0xdf29;
+# the 5110i reads the word at 0x412) and the 8-byte record at 0x214 the MCU
+# reads beside it. Erased, the first leaves the microphone about 35 dB down
+# (the DSP programs COBBA register 9 as 0xccf, not 0xe00), the second the
+# earpiece. Later 5110 records (0x298) make the 5130 report a headset.
+AUDIO_RECORDS = slice(0x210, 0x21C)
+
+
+def provision_audio_records(image: bytearray, profile: bytes) -> None:
+    """Copy the 5110 profile's DSP configuration and audio records (donor values)."""
+    image[AUDIO_RECORDS] = profile[AUDIO_RECORDS]
+
+
 # Flash checksum the 6190 (NSB-3) MCU sends as DSP security message 13.
 NSB3_FLASH_CRC = bytes.fromhex("62b7899b")
 NSB3_LOCK_SLOTS = 9

@@ -3147,7 +3147,7 @@ ROM_START( noki5130 )
 	// Laboratory default: the nsk1ap5 gate's provisioned EEPROM, built
 	// by tools/make_rom4_lab_defaults.py.
 	ROM_LOAD("nsk1_lab_eeprom.bin", 0, 0x800,
-			CRC(161bb02e) SHA1(28c276758869f5afe2939796aa764da024cefdcd))
+			CRC(df307b2b) SHA1(7a9ab07ff6d931701bd216c31056e58515ef816f))
 	ROM_REGION16_BE(0x20000, "dsp_program", ROMREGION_ERASE00)
 	ROM_LOAD("nse1_rom4_dsp_program.bin", 0, 0x1fffe,
 			CRC(886f35e4) SHA1(a05a1e96a8c36ec5a47e1ea059d15afa54ca5739))

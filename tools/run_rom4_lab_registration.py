@@ -12,7 +12,7 @@ import tempfile
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.make_5110_eeprom_profile import (NSB1_FLASH_CRC, NSK1_FLASH_CRC, NSM1_FLASH_CRC, build_profile, provision_nsb3_records,
-                                            provision_nsk3_records)
+                                            provision_audio_records, provision_nsk3_records)
 from tools.make_nsk3_record_profile import build as build_nsk3_records
 from tools.nsk3_nominal_input import config as nsk3_config
 from tools.process_runner import run_emulator
@@ -228,6 +228,9 @@ def prepare_nsk1ap5(root, run, mame):
     fixture = run / 'fixture'
     eeprom = bytearray(prepare_nsk1(root / 'roms', fixture, capture, False, True, True, True, True))
     provision_nsk3_records(eeprom, NSK1_FLASH_CRC)
+    # Its DSP configuration and audio records, erased, mute call audio.
+    provision_audio_records(eeprom, build_profile((root / 'roms/noki5110/nse-1.bin').read_bytes(),
+                                                  (root / 'roms/noki5110/5110f530.fls').read_bytes()))
     roms = run / 'roms/nsk1ap5'
     roms.mkdir(parents=True)
     for name in (fixture / 'inputs/nsk1r4t').iterdir():

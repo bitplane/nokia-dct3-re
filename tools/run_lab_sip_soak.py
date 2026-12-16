@@ -364,6 +364,7 @@ def main():
     parser.add_argument('--sip-port', type=int, default=25200, help="the remote's SIP port; the bridge takes the next one")
     parser.add_argument('--http-port', type=int, default=18121)
     parser.add_argument('--keep', action='store_true', help='keep the evidence even when the soak passes')
+    parser.add_argument('--eeprom', type=Path, help='ROM4: boot from this EEPROM instead of the default')
     args = parser.parse_args()
     args.mame, args.pjsua = args.mame.resolve(), args.pjsua.resolve()
     model = MODELS[args.model]
@@ -377,6 +378,9 @@ def main():
         if args.model in ROM4:
             machine = args.model
             head = without_single_run(rom4_command(ROOT, directory, machine, args.mame))
+            if args.eeprom:
+                # A trial EEPROM in place of the machine's default.
+                shutil.copyfile(args.eeprom, directory / 'nvram' / machine / 'eeprom')
         else:
             machine = prepare(base, args.model, True, args.mame)
             configure_cell_power(directory, machine, 'handset33', incoming_call=True, traffic_assignment=True,
