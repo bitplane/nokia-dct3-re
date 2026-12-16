@@ -201,18 +201,23 @@ def provision_nse2_parameters(image: bytearray, profile: bytes) -> None:
 #                 35 dB down.
 # Later 5110 records (0x298) make a sibling report a headset at idle, so
 # only these are copied (donor values, not the siblings' own calibration).
+# The 6150's template carries its own ADC records (0x168..0x17b, close to the
+# 5110's) and they are kept; its word is read at 0x2da (template 0x0dca, the
+# microphone about 35 dB down) and its audio record at 0x2dc.
 SIBLING_RECORDS = {
     # layout: (ADC records, configuration word, audio record) offsets
     "nsk1": (0x120, 0x212, 0x214),  # 5130: the 5110's own offsets
     "nsk3": (0x120, 0x320, 0x324),  # 6130
     "nsb3": (0x200, 0x41A, 0x41C),  # 6190, 5190
+    "nsm1": (None, 0x2DA, 0x2DC),  # 6150: its own ADC records kept
 }
 
 
 def provision_sibling_records(image: bytearray, profile: bytes, layout: str) -> None:
     """Copy the 5110 profile's ADC, DSP configuration and audio records."""
     adc, word, audio = SIBLING_RECORDS[layout]
-    image[adc:adc + 0x14] = profile[0x120:0x134]
+    if adc is not None:
+        image[adc:adc + 0x14] = profile[0x120:0x134]
     if layout == "nsk1":
         image[0x210:0x212] = profile[0x210:0x212]
     image[word:word + 2] = profile[0x212:0x214]

@@ -26,7 +26,7 @@ DEFAULTS = {
     'noki5190': ('nsb1ap5', 'nsb1_lab_eeprom.bin', 'eeeb649a5744507a79960102039aa95641927e6f'),
     'noki5110i': ('nse2ap5', 'nse2_lab_eeprom.bin', 'f23c1349c6b8aabd4d018ca631249539f5f0393d'),
     'noki5130': ('nsk1ap5', 'nsk1_lab_eeprom.bin', 'befdc7e24bf6c164ec00bc13e0c0620f55f73e09'),
-    'noki6150': ('nsm1ap5', 'nsm1_lab_eeprom.bin', '8d11ecc6942dc5c56f3a95a4950bdb2c113ef132'),
+    'noki6150': ('nsm1ap5', 'nsm1_lab_eeprom.bin', 'bf68d2a03b24ec91cdce09fd81b7f61267089579'),
 }
 # A new normal machine whose own flash lives with its research machine.
 FLASH = {

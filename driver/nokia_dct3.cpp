@@ -3615,7 +3615,7 @@ ROM_START( noki6150 )
 	// Laboratory default: the nsm1ap5 gate's provisioned EEPROM, built
 	// by tools/make_rom4_lab_defaults.py.
 	ROM_LOAD("nsm1_lab_eeprom.bin", 0, 0x4000,
-		CRC(5ae6430b) SHA1(8d11ecc6942dc5c56f3a95a4950bdb2c113ef132))
+		CRC(a9b0f00d) SHA1(bf68d2a03b24ec91cdce09fd81b7f61267089579))
 ROM_END
 
 ROM_START( nsm1r4t )

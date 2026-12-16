@@ -292,7 +292,8 @@ def prepare_nsm1ap5(root, run, mame):
 
     The DSP security records are provisioned in the 6130 layout (its stored
     lock record already carries the 6150's retained-record pad) with the
-    6150's own flash checksum; the own phone-retry byte is initialized and
+    6150's own flash checksum; the own phone-retry byte is initialized,
+    the 5110's DSP configuration word and audio record are copied, and
     ADC2 takes the nominal 554.
     """
     from tools.nsm1_security_contract import inspect as inspect_security
@@ -303,6 +304,7 @@ def prepare_nsm1ap5(root, run, mame):
     provision_nsk3_records(eeprom, NSM1_FLASH_CRC)
     retry = inspect_security((root / 'roms/nsm1r4t/6150-v523-ppm-c.fls').read_bytes())
     eeprom[retry['eeprom_offset']] = retry['initial_value']
+    provision_sibling_records(eeprom, donor_profile(root), 'nsm1')
     rompath = stage_dsp(root, run, ('nsm1r4t', 'nsm1ap5'))
     for name in ('6150-v523-ppm-c.fls', 'nsm1-security-checksum-valid.bin'):
         shutil.copyfile(root / 'roms/nsm1r4t' / name, run / 'roms/nsm1ap5' / name)

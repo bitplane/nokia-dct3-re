@@ -129,7 +129,7 @@ with standard flags show no T200 expiry at all:
 | 3350 (`nhm9`) | 20 | 0 | pass |
 | 8890 (`nsb6`) | 20 | 0 | pass |
 | 8290 (`nsb7`) | 20 | 0 | received level drifted -64 to -74 dBm after call 17 (idle net monitor) |
-| 6150 | 19 | 0 | muted audio, its EEPROM not yet fixed |
+| 6150 | 19 | 0 | muted audio; fixed by the sibling records above (rerun: 19 calls, earpiece about 1 855, remote 0.87 or better) |
 
 Shifting the lab signal by half a symbol, the first hypothesis, changed the
 pattern but did not remove it.
@@ -150,11 +150,11 @@ each layout at its own offsets, and their lab EEPROMs had those records
 erased. Restoring the 5110 records one at a time on the 5130 (which uses the
 5110's own offsets), and leaving each out in turn, isolates three:
 
-| 5110 record | 5130 | 6130 | 6190, 5190 | Erased |
-| --- | --- | --- | --- | --- |
-| 0x120..0x133, `027c027c014a015d...`, apparently ADC calibration pairs | 0x120 | 0x120 | 0x200 | on about two start-ups in three, a one-shot "Battery low" popup at the first idle |
-| DSP configuration word `0xdf29` (record `00e0 df29` at 0x210) | 0x212 | 0x320 | 0x41a | uplink tone about 1 200 instead of 36 000 |
-| 0x214..0x21b, `0105050505000000` | 0x214 | 0x324 | 0x41c | earpiece tone about 20 instead of 1 850 |
+| 5110 record | 5130 | 6130 | 6190, 5190 | 6150 | Erased |
+| --- | --- | --- | --- | --- | --- |
+| 0x120..0x133, `027c027c014a015d...`, apparently ADC calibration pairs | 0x120 | 0x120 | 0x200 | own, kept (0x168) | on about two start-ups in three, a one-shot "Battery low" popup at the first idle |
+| DSP configuration word `0xdf29` (record `00e0 df29` at 0x210) | 0x212 | 0x320 | 0x41a | 0x2da | uplink tone about 1 200 instead of 36 000 |
+| 0x214..0x21b, `0105050505000000` | 0x214 | 0x324 | 0x41c | 0x2dc | earpiece tone about 20 instead of 1 850 |
 
 The MCU writes the configuration word to DSP shared RAM 0x0bc at start-up
 (the 5110 writes `df20`, `df21`, then `df29`); erased, the siblings wrote
@@ -168,6 +168,13 @@ only these three are copied (`SIBLING_RECORDS` in
 `make_5110_eeprom_profile.py`, donor values, not the siblings' own
 calibration). With them all four measure at the 5110's level
 (earpiece about 1 860, remote 0.88) with no popup.
+
+The 6150 reads its records in the same order at other offsets: ADC records
+at 0x168..0x17b (its template's own, close to the 5110's, so kept), the
+word at 0x2da (its template had `0x0dca`, written to 0x0bc in place of
+`df29`; the template's `df29` at 0x388 is never sent) and the audio record at
+0x2dc. With the word alone the remote microphone recovers (0.92) and the
+earpiece stays at about 35; with both, earpiece 1 856 and remote 0.905.
 
 The 6190 also holds its post-code start-up screen past the soak's default
 15-second idle, so its soak waits 40 s before the first idle snapshot. One
