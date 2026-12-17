@@ -51,37 +51,50 @@ PRODUCTS = {
                      'noki8250/8250 virgin eeprom 003d0000.fls', 'a974fb5fddcd0438ac4aaf32b431f1453e8d923c',
                      0x1d0000, 0x10000, 0x10000, 186, 0x8000, '49015420624454'),
     # The 3350 (NHM-9) has no acquired PMM. The Twister archive's journal
-    # sector passes the v5.30 sums; it keeps 12345 in clear at 0110, so the
-    # identity is free and the example is used.
+    # sector passes the v5.30 sums and keeps 12345 in clear at 0110. The
+    # firmware also keeps the code scrambled at 0674: its packed digits XOR
+    # ASCII IMEI digits 11..14 XOR e2163bbc. Boot rebuilds that copy in RAM
+    # from 0110 without storing it, but a network time update reloads 0674,
+    # after which only a code matching the stored copy is accepted. The
+    # sector's d33039dd is 12345 for an IMEI ending 446 with check digit 1,
+    # so the example ends that way. The other products below that keep the
+    # code in clear follow the same rule where the record is confirmed.
     'nhm9': Product('noki3350/3350f530a.fls', '3d0dce9c098bdd619c6f3684f739796f64b66169',
                     'noki3350/3350 virgin eeprom 005f0000.fls', '44b14f396b2d8f42a5621cc4aea8ff8e7f92e834',
-                    0x3f0000, 0, 0x10000, 3, 0x3800),
+                    0x3f0000, 0, 0x10000, 3, 0x3800, '49015420624446'),
     # The 5510 (NPM-5) has no acquired PMM either. Its v3.53 version-3
     # journal at 3e0000 accepts the same Twister sector and its 12345 code.
     'nmp5': Product('nmp5stage/5510f353c.fls', '1c0217fb2b2fe350c455b3b1d71b3f920eeed8ec',
                     'nmp5stage/3350 virgin eeprom 005f0000.fls', '44b14f396b2d8f42a5621cc4aea8ff8e7f92e834',
-                    0x3e0000, 0, 0x10000, 3, 0x3800, size=0x400000),
+                    0x3e0000, 0, 0x10000, 3, 0x3800, '49015420624446', size=0x400000),
     # The 3310 (NHM-5) v6.39 has its own PMM: EEPROM journal at 10000,
-    # version 3, base record 4800 (the 3350's is 3800).
+    # version 3, base record 4800 (the 3350's is 3800). Its scrambled code
+    # at 066c, d4373edc, is 12345 for 331/0.
     'nhm5': Product('noki3310/3310f639e.fls', 'd5da65f417595200314eb0115bf46ca1fbf53128',
                     'noki3310/3310 v2 pmm.bin', '6bfb76a2055617e16016bf1b86efa621859efef6',
-                    0x1d0000, 0x10000, 0x10000, 3, 0x4800, skip_uncommitted=True),
+                    0x1d0000, 0x10000, 0x10000, 3, 0x4800, '49015420629331', skip_uncommitted=True),
     # The 3410 (NHM-2) v5.46E with its own virgin PMM: the active EEPROM
     # journal is the 8 KiB sector at 8c000 (sequence 4; 8e000 holds 3),
-    # version 3, base record 1390.
+    # version 3, base record 1390. (Its 0644 holds d1363ed4, which would read
+    # as 12345 for 621/8, but the 3410 then rejects its code at boot: it is
+    # not this scrambled copy, and the example IMEI stays.)
     'nhm2': Product('noki3410/3410f546e.fls', 'e650b8a289b434f2c8260c68e44e70e84e41b4cc',
                     'noki3410/3410 virgin eeprom 005f0000.fls', 'c1cb3a37efc11ea57b96969d2b01ca0f3b0f6bbe',
                     0x370000, 0x8c000, 0x2000, 3, 0x1390, size=0x400000),
     # The 3330 (NHM-6) v4.50E with its own virgin journal sector: version 3,
-    # base 3800, 12345 in clear at 0110, as on the 3350.
+    # base 3800, 12345 in clear at 0110, as on the 3350. Its 0674 holds
+    # d43537dc (12345 for 318/0), but with that IMEI the clock prompt comes
+    # later and the lab's clock keys miss it, and no gate has met the fault,
+    # so the example IMEI stays.
     'nhm6': Product('noki3330/3330f450e.fls', '7e88caa4963c57ebbd4d919023e38103ff8b528a',
                     'noki3330/3330 virgin eeprom 005f0000.fls', '68481effb39d90a1639e8f261009c66e97d3e668',
                     0x3f0000, 0, 0x10000, 3, 0x3800),
     # The 5210 (NSM-5) v5.40E with its own virgin journal sector: version
-    # 301, base 8000, 12345 in clear at 0110.
+    # 301, base 8000, 12345 in clear at 0110; d5313ad9 at 0680 is 12345 for
+    # 255/5.
     'nsm5': Product('noki5210/5210_5.40_ppm_e.fls', 'f6c11cb013468c1d5e8550a2903f58ffa467a001',
                     'noki5210/5210 virgin eeprom 007f0000.fls', '6c1ac58c2b7d80301beec1df4a43616cf381d5a5',
-                    0x3f0000, 0, 0x10000, 301, 0x8000, skip_uncommitted=True),
+                    0x3f0000, 0, 0x10000, 301, 0x8000, '49015420625255', skip_uncommitted=True),
     # The 8290 (NSB-7) has no acquired PMM: nsb7_rom6_storage builds its own
     # journal (version c8, base 8000) from three cold nsb7n6 boots and the
     # checksum/retry fixtures. The code at 0110 stays erased (12345).

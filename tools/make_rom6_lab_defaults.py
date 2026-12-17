@@ -21,8 +21,8 @@ if __package__ in (None, ''):
 # normal machine: (lab model key, default flash file, flash region size, its SHA-1)
 DEFAULTS = {
     'noki8250': ('nsm3d', 'nsm3d_lab_flash.bin', 0x200000, 'a46d887136cba439fb834fe7f4f7378ec435ccfb'),
-    'noki3350': ('nhm9', 'nhm9_lab_flash.bin', 0x400000, 'fbf14217950a8f3354f676d29e487e7f22fb4ddd'),
-    'noki5510': ('nmp5', 'nmp5_lab_flash.bin', 0x400000, 'b97c0e58f633f831b083bdb443a55eb811b48987'),
+    'noki3350': ('nhm9', 'nhm9_lab_flash.bin', 0x400000, 'c79aa84664df6c68031aa7b30c701e8c0c9eefa1'),
+    'noki5510': ('nmp5', 'nmp5_lab_flash.bin', 0x400000, 'f5364a22beb80da798fc00d19bfac0a1ab6bb2be'),
     'noki8290': ('nsb7', 'nsb7_lab_flash.bin', 0x200000, 'e93b6cc6eb475dcd37f5c78266156d0a6d3625ef'),
     'noki8855': ('nsm4', 'nsm4_lab_flash.bin', 0x400000, 'd6d5def30d837266cdabb74f485b3d9d71df06c8'),
     'noki8850': ('nsm2', 'nsm2_lab_flash.bin', 0x200000, '95a566352d1901c6f6df31a72d73b96b9cde6aff'),
@@ -30,9 +30,9 @@ DEFAULTS = {
     'noki6250': ('nhm3', 'nhm3_lab_flash.bin', 0x400000, 'abbb9b893c7e0973d57589818856b729f18c2a1e'),
     'noki8210': ('nsm3', 'nsm3_lab_flash.bin', 0x200000, 'a356ceaabe943c4a5a0631e41385b027d9ed84d3'),
     'noki3410': ('nhm2', 'nhm2_lab_flash.bin', 0x400000, 'ee0fd54abafc54bd0dd84af4520e24caae45416d'),
-    'noki3310': ('nhm5', 'nhm5_lab_flash.bin', 0x200000, '181f1f56e1cbb6915836555a59a7d206653d50bf'),
+    'noki3310': ('nhm5', 'nhm5_lab_flash.bin', 0x200000, 'c1e9d123673d442fb99a7cd5cf8e89f75953ea98'),
     'noki3330': ('nhm6', 'nhm6_lab_flash.bin', 0x400000, 'c5b581eff55ef7eb09dad88e34b4fa09b8c5f684'),
-    'noki5210': ('nsm5', 'nsm5_lab_flash.bin', 0x400000, '68e4bad810805014a2a294d89fb853753885330a'),
+    'noki5210': ('nsm5', 'nsm5_lab_flash.bin', 0x400000, '84f11479b564b7f67f18a2ff65ea4f7ed66876e1'),
     'noki6210': ('npe3', 'npe3_lab_flash.bin', 0x400000, '0d76652ca7e2864fca7394a2f398febee02624b2'),
 }
 # A new normal machine whose research clones keep their inputs elsewhere:

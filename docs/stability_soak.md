@@ -195,22 +195,50 @@ expected ways, each checked by pixel diff against the old frame:
   icon.
 
 With those re-reviewed, every lab call, state round trip, registration, SIP
-and SMS gate passes except the two 3310/3350 SMS gates below, and
-`make verify-rom6-out-of-box` passes for all 14 products.
+and SMS gate passes, and `make verify-rom6-out-of-box` passes for all 14
+products.
 
 Phones also camp about a second sooner, so registration now overlaps typing
 the security code:
 - The 8850, 8210 and 8855 decline a call that arrives during code entry, so
   their SIP host now calls 30 s after registration, as for the 8290.
-- The 3310 and 3350 SMS gates fail, exposing an older fault. Once these two
-  have taken the lab's registration MM Information, they reject every
-  security code ("Code error"), the correct one included. The fault
-  reproduces on the old air when the code is typed after registration. It
-  is not the date (2003 gives the same result), nor the clock writes the
-  time update makes (frozen, same result), nor a flash write (none). Both
-  runs read the same persistent records until the security-code record
-  (0x578); there the failing run reaches the lookup through an extra caller
-  (0x31def7) and goes down the error path. This is the next item.
+- The 3310 and 3350 show "Date and time updated" while the code is typed,
+  and the note takes the code's OK, so their OK now comes at 16 s, as the
+  3330's already did.
+- The 3310 and 3350 SMS gates then exposed an older fault in the lab
+  storage: once the lab's registration MM Information had arrived, the
+  phone rejected every security code, 12345 included.
+
+**The lab storage's scrambled security code belonged to another IMEI.**
+Besides the clear code at 0110, these journals keep the code scrambled:
+packed digits (length, then BCD) XOR the ASCII IMEI digits 11 to 14 XOR
+e2163bbc, the 3350's table at 45c3ac. The check at 39fa14 scrambles the
+entered code the same way (39f7f8, keyed by the IMEI from 32f8dc) and
+compares it with the RAM copy at 1245ac. Boot rebuilds that copy from the
+clear code without storing it, so the lab call, which carries no MM
+Information, never noticed. A network time update makes the firmware
+reload its settings group, record 0674 included, and the stored value
+returns. The donor journals hold 12345 scrambled for their own IMEIs, and
+the lab provisioned the example IMEI ending 0017:
+
+| product | record | stored | IMEI digits 11-14 for 12345 |
+|---|---|---|---|
+| 3350, 5510 | 0674 | d33039dd | 4461 |
+| 3310 | 066c | d4373edc | 3310 |
+| 5210 | 0680 | d5313ad9 | 2555 |
+
+Each product's example IMEI now ends with those digits, a valid check digit
+included, as the 8850, 8210 and 8250 fixtures already did for their
+acquired codes. Their default flash images and pins changed with it, and
+all their gates pass. The 5510 and 5210 had not met the fault in a gate.
+
+Two products keep the example IMEI. The 3410's 0644 (d1363ed4) and the
+3330's 0674 (d43537dc) would also decode to 12345, for 6218 and 3180, but
+the matching IMEI makes the 3410 reject its code at boot, so its record is
+something else. On the 3330 it moves the clock prompt late enough that the
+lab's clock keys miss it. Neither has shown the fault in a gate. The 3310's
+SIP host now also calls 30 s after registration, since its code entry ends
+later.
 
 **ROM4 siblings have muted audio.** With their keys fixed, the 6130, 6190,
 5190, 5130 and 6150 carry calls, but the lab measures their earpiece tone

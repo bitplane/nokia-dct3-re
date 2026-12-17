@@ -70,7 +70,9 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         frames={  # idle shows the 8250's screen-saver picture
         'idle.png': '2f635210a0811841f8efd34aa2798a5b10d66641190304bf7a7e3c1396a47122',
         'ringing.png': 'e38c72c6ee3b3e22b8b3394a2eea1a6c972cd19e9ed74cb581db228efea0f2eb'}),
-    'nhm9': dict(name='3350', page=44, code=True, send='Send', softkey='Left Softkey / Menu',
+    # A network time update shows "Date and time updated" during code entry,
+    # and that note takes the OK, so it follows the note.
+    'nhm9': dict(name='3350', page=44, code=True, code_ok=16, send='Send', softkey='Left Softkey / Menu',
         # Messages, Write messages; its editor starts lower case, so # first.
         write=['Left Softkey / Menu'] * 3 + ['Keypad #', 'Keypad 2'] + ['Left Softkey / Menu'] * 2,
         sms_outgoing_frames={'sms_sent.png':
@@ -105,8 +107,10 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         'idle.png': 'f8301b6c4314a28056c16234e2561fa6d48eeb2d13e946353eb7d3ccbc28f767',
         'ringing.png': '0e9470eb8c48b63af7f9453161863425a7c627074ad1b69ec4a39ff99b2736da'}),
     # Navi key (Menu) answers and, in a call, hangs up. The synthetic
-    # records bring up the security-code prompt.
-    'nhm5': dict(name='3310', page=44, code=True, send='Menu', end='Menu',
+    # records bring up the security-code prompt; the code's OK follows the
+    # "Date and time updated" note, as on the 3350, so the SIP host calls
+    # after code entry.
+    'nhm5': dict(name='3310', page=44, code=True, code_ok=16, send='Menu', end='Menu', sip_delay=30,
         # Messages, Write message. The PMM's editor is Cyrillic, so Options,
         # Dictionary (item 8), English turns on English T9; 2 then gives "A".
         # Options, Send.

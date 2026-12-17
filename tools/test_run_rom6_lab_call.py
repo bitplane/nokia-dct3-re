@@ -80,6 +80,23 @@ class CallTest(unittest.TestCase):
         # The acquired code d3313bd9 is 12345 only for 454 with check digit 5.
         self.assertTrue(nsm3d.imei14.endswith('454'))
 
+    def test_scrambled_code_is_12345_for_the_example_imei(self):
+        # The code each journal keeps scrambled: packed digits (length, then
+        # BCD) XOR ASCII IMEI digits 11..14 XOR e2163bbc. A time update
+        # reloads it, so it must decode to 12345 for the provisioned IMEI.
+        def check_digit(imei14):
+            total = 0
+            for index, digit in enumerate(map(int, imei14)):
+                if index % 2:
+                    digit = sum(divmod(digit * 2, 10))
+                total += digit
+            return str(-total % 10)
+        stored = {'nhm9': 'd33039dd', 'nmp5': 'd33039dd', 'nhm5': 'd4373edc', 'nsm5': 'd5313ad9'}
+        for model, value in stored.items():
+            imei = PRODUCTS[model].imei14 + check_digit(PRODUCTS[model].imei14)
+            key = bytes(a ^ b for a, b in zip(bytes.fromhex('e2163bbc'), imei[11:15].encode()))
+            self.assertEqual(bytes(a ^ b for a, b in zip(bytes.fromhex(value), key)).hex(), '05123450', model)
+
     def test_3350_uses_its_softkey_and_upper_case(self):
         events, _ = schedule(MODELS['nhm9'], 'sms-outgoing')
         keys = [name for _, name, _ in events]
