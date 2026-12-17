@@ -9,7 +9,7 @@
 // bitfields, PLL lock, gain, settling, RX enable or a serial shift-clock rate.
 struct nokia_hagar_command_state
 {
-	std::uint16_t route = 0, pll = 0, configuration = 0;
+	std::uint16_t route = 0, pll = 0, configuration = 0, gain = 0;
 	std::uint8_t seen = 0;
 	std::uint32_t last_word = 0;
 
@@ -28,6 +28,8 @@ struct nokia_hagar_command_state
 		case 0x4400: pll = word; seen |= 2; break;
 		case 0x4a80: configuration = word; seen |= 4; break;
 		case 0x4680:
+			// Receive gain step (low half); the ROM6 lab scales its air by it.
+			gain = std::uint16_t(word);
 			// Observed interleaved control words. Retain the arithmetic
 			// candidate, but do not pretend this establishes RF readiness.
 			break;

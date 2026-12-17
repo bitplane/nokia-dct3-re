@@ -16,6 +16,7 @@ void nokia_hagar_device::device_start()
 	save_item(NAME(m_state.route));
 	save_item(NAME(m_state.pll));
 	save_item(NAME(m_state.configuration));
+	save_item(NAME(m_state.gain));
 	save_item(NAME(m_state.seen));
 	save_item(NAME(m_state.last_word));
 	save_item(NAME(m_transactions));

@@ -13,6 +13,7 @@
 #include "nokia_rf_lab_bcch.h"
 #include "gsm_rach.h"
 #include "gsm_normal_p27.h"
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <type_traits>
@@ -320,12 +321,24 @@ void dct3_rf_adc_fixture_state::configure_rom6_lab_bts(machine_config &config)
 	m_bcch = m_full_broadcast = true;
 	m_p05_transmit = m_raw_agch = true;
 	subdevice<nokia_mfi_rx_device>("mfi_rx")->set_latched_block_requests(true);
+	// The air follows the receive gain the DSP programs into HAGAR. Without
+	// it the phone's AGC loop is open: any gain step it takes reads as a
+	// level change and is never corrected (the 8290's idle level settled
+	// 10 or 20 dB low after calls).
+	if (!subdevice<nokia_hagar_device>("hagar"))
+	{
+		auto &hagar=NOKIA_HAGAR(config,"hagar",0);
+		subdevice<nokia_dsp_c54x_device>("dsp_c54x")->transfer_compare_cb().set(hagar,FUNC(nokia_hagar_device::compare_output_w));
+	}
+	m_rx_gain_model=true;
 }
 
 void dct3_rf_adc_fixture_state::machine_start()
 {
 	nokia_dct3_state::machine_start();
 	m_candidate_timer=timer_alloc(FUNC(dct3_rf_adc_fixture_state::candidate_receive_start),this);
+	m_hagar=subdevice<nokia_hagar_device>("hagar");
+	if (m_rx_gain_model) m_dsp_data=&subdevice<cpu_device>("dsp_c54x:cpu")->space(AS_DATA);
 	m_transmit_timer=timer_alloc(FUNC(dct3_rf_adc_fixture_state::candidate_transmit_start),this);
 	m_codec_timer=timer_alloc(FUNC(dct3_rf_adc_fixture_state::codec_frame),this);
 	m_call_host_timer=timer_alloc(FUNC(dct3_rf_adc_fixture_state::poll_call_host),this);
@@ -370,7 +383,7 @@ void dct3_rf_adc_fixture_state::machine_start()
 	if (m_p05_transmit) machine().logerror("npe3_tx_candidate: p05_start=1 port_buffer_only=1 network_reply=0 physical_claim=0\n");
 	if (m_raw_agch) machine().logerror("npe3_bts_layout: combined_ccch=1 sdcch4=1 timeslot=0 agch_endings=9,15,19 physical_claim=0\n");
 	save_item(NAME(m_candidate_active));
-	if (m_tuned_air) m_dummy_samples=nokia_rf_lab::gmsk_samples(nokia_rf_lab::dummy_bits());
+	if (m_tuned_air || m_rx_gain_model) m_dummy_samples=nokia_rf_lab::gmsk_samples(nokia_rf_lab::dummy_bits());
 	save_item(NAME(m_synth_low));save_item(NAME(m_rx_arfcn));save_item(NAME(m_capture_arfcn));
 	save_item(NAME(m_candidate_target));
 	if (m_compare_start) machine().logerror("npe3_capture_candidate: p09_start=1 all_captures=1 block_request_latch=1 physical_claim=0 source_epoch_shift=0\n");
@@ -1680,7 +1693,60 @@ void dct3_rf_adc_fixture_state::fault_observe_w(int state)
 		u16(cpu.state_int(tms320c54x_device::STATE_IMR)),u16(cpu.state_int(tms320c54x_device::STATE_IFR)),machine().time().as_double());
 }
 
+float dct3_rf_adc_fixture_state::rx_gain_scale()
+{
+	// The air is a cell of fixed strength: amplitude 1024 at 80.8 dB of
+	// receive gain (the 8290's calibrated step 5, where it reads -64 dBm).
+	// HAGAR's gain word is one of nine steps from the DSP's table at 0x3eea
+	// (0225 0025 004d 8225 8025 804d 80d9 8119 8019); each step's gain is the
+	// phone's own calibration in 1/64 dB, from the table its DSP uses for the
+	// band it is tuned to (DSP 0x263b bit 2 selects 0x474, otherwise 0x49c).
+	// A band without calibration has no receive path: the single-band 8290
+	// hears nothing when its scan tunes GSM900.
+	u16 const word=m_hagar->gain_word();
+	address_space &data=*m_dsp_data;
+	u16 const table=(data.read_word(0x263b)&4) ? 0x474 : 0x49c;
+	if (word!=m_rx_gain_word || table!=m_rx_gain_table)
+	{
+		m_rx_gain_word=word;
+		m_rx_gain_table=table;
+		bool calibrated=false;
+		for (unsigned index=0;index<9;++index)
+			calibrated|=data.read_word(table+index)!=0;
+		// Other words (the window lead-ins 801e and 001e) carry no gain claim.
+		m_rx_gain_scale=calibrated ? 1.0F : 0.0F;
+		// Bit 15 of a step word (bit 0 set) is the 25 dB LNA: every pair of
+		// steps differing only there is 25 dB apart. A word with bit 0 clear
+		// keeps the LNA on. The window-start lead-in is the starting step's
+		// word with bits 15 and 0 cleared (DSP 0x13f1 and 0x18fa), and the
+		// DSP subtracts that step's full calibration from the block it
+		// measures there to choose the burst's step (0x2356..0x238f).
+		u16 const step=BIT(word,0) ? word : u16(word|0x8000);
+		for (unsigned index=0;index<9;++index)
+			if (((data.read_word(0x3eea+index)^step)&0xfffe)==0)
+			{
+				float const db=s16(data.read_word(table+index))/64.0F;
+				if (calibrated) m_rx_gain_scale=std::pow(10.0F,(db-5172/64.0F)/20.0F);
+				break;
+			}
+	}
+	return m_rx_gain_scale;
+}
+
 u16 dct3_rf_adc_fixture_state::sample_r(offs_t component)
+{
+	if (!m_rx_gain_model) return air_sample_r(component);
+	if (component) return u16(m_q_latch);
+	// The serial RF interface carries 12-bit receive samples (NHM-3 system
+	// manual, printed page 15); a gain step that overdrives them clips.
+	float const scale=rx_gain_scale();
+	auto const convert=[scale](s32 value) { return s16(std::clamp<s32>(std::lround(value*scale),-2048,2047)); };
+	s16 const i=convert(s16(air_sample_r(0)));
+	m_q_latch=convert(m_q_latch);
+	return u16(i);
+}
+
+u16 dct3_rf_adc_fixture_state::air_sample_r(offs_t component)
 {
 	// Independently reproducible periodic laboratory oscillator, not a finite
 	// capture wrapped on exhaustion. I/Q conversion is simultaneous; Q stays
@@ -1828,7 +1894,12 @@ u16 dct3_rf_adc_fixture_state::sample_r(offs_t component)
 		return u16(sample[0]);
 	}
 	unsigned const offset=tick%60'000%7'500;
-	if (m_tuned_air && tick%60'000>=7'500 && offset<148*48)
+	// A BCCH carrier never goes quiet: every burst it has nothing else for is
+	// a dummy burst (GSM 05.02 5.2.6). With the receive gain modelled, gaps
+	// would wind the phone's AGC to full gain before each real burst.
+	bool const carrier_fill=m_rx_gain_model &&
+		(tick%60'000>=7'500 || !nokia_rf_lab::fcch_active(tick));
+	if (((m_tuned_air && tick%60'000>=7'500) || carrier_fill) && offset<148*48)
 	{
 		auto const &sample=m_dummy_samples[offset/12];
 		m_q_latch=sample[1];

@@ -48,6 +48,22 @@ class SoakHelperTest(unittest.TestCase):
         self.assertEqual(digests[0], digests[1])
         self.assertNotEqual(digests[0], digests[2])
 
+    def test_the_8290_compares_only_its_softkey_row(self):
+        import tempfile
+        from pathlib import Path
+        from PIL import Image
+        body = soak.MODELS['nsb7']['idle_body']
+        with tempfile.TemporaryDirectory() as directory:
+            paths = []
+            for index, pixel in enumerate(((40, 10), (40, 24), (40, 44))):
+                image = Image.new('L', (84, 48), 255)
+                image.putpixel(pixel, 0)
+                paths.append(Path(directory) / f'{index}.png')
+                image.save(paths[-1])
+            digests = [soak.idle_digest(path, body) for path in paths]
+        self.assertEqual(digests[0], digests[1])
+        self.assertNotEqual(digests[0], digests[2])
+
     def test_every_soak_model_names_its_keys(self):
         for key, model in soak.MODELS.items():
             self.assertIn('send', model, key)

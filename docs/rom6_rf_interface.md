@@ -76,6 +76,13 @@ freeing it; without it, MAME aborted on exit after every PulseAudio run.
 Gains are not recovered. Physical capture timing, carrier tuning and fitted mask/clock
 identity remain separate open contracts; none is promoted by the lab results.
 
+The other ROM6 lab machines (`configure_rom6_lab_bts`) scale their air by the
+receive gain the DSP sends HAGAR: each of the nine step words gains the
+phone's own calibration for the band it is tuned to, samples clip at 12 bits,
+idle timeslots carry dummy bursts and a band without calibration is silent.
+The 6210 keeps its fixed-level air. The firmware evidence is in
+`docs/stability_soak.md` under "The 8290's received level drifted".
+
 The acquired-ROM6 **8210 NSM-3 v5.31** composition `nsm3r6` already issues
 native radio-facing work. Compare-edge serial output and partial HAGAR
 command-state reception are modeled; the separate ADC-pin laboratory source

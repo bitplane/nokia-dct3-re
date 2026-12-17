@@ -8,6 +8,7 @@
 #include "nokia_rf_lab_tx.h"
 #include "nokia_rf_lab_tch.h"
 #include "nokia_cobba.h"
+#include "nokia_hagar.h"
 #include "nokia_gsm_fr_codec.h"
 #include "nokia_lab_call_host.h"
 
@@ -110,6 +111,8 @@ private:
 	void transmit_word_w(u16 data);
 	void rf_reset_w(int released);
 	u16 sample_r(offs_t component);
+	u16 air_sample_r(offs_t component);
+	float rx_gain_scale();
 	void fault_observe_w(int state);
 	TIMER_CALLBACK_MEMBER(candidate_receive_start);
 	TIMER_CALLBACK_MEMBER(candidate_transmit_start);
@@ -158,6 +161,13 @@ private:
 	emu_timer *m_transmit_timer=nullptr;
 	bool m_p05_transmit=false, m_transmit_compare_written=false;
 	bool m_raw_agch=false;
+	// ROM6 lab: scale the air by the HAGAR receive gain in effect, so the
+	// phone's AGC sees its own gain changes (a closed loop, as on air).
+	bool m_rx_gain_model=false;
+	nokia_hagar_device *m_hagar=nullptr;
+	u16 m_rx_gain_word=0, m_rx_gain_table=0;
+	address_space *m_dsp_data=nullptr;
+	float m_rx_gain_scale=1;
 	u64 m_agch_start_frame=~u64(0);
 	std::array<u8,23> m_agch_octets{};
 	std::array<std::array<std::array<s16,2>,148*4>,4> m_agch_samples{};

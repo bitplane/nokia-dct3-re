@@ -87,12 +87,17 @@ def setup_events(model):
 # The idle comparison leaves out the status edges: the signal and battery
 # bars at the sides and the clock line some products show at the top.
 IDLE_BODY = (8, 8, 76, 48)
+# The 8290's lab storage keeps Net monitor test 01 on: its main area shows the
+# live received level and C1/C2, which move by a dB from burst to burst. Only
+# its softkey row (Menu, Names) is compared.
+SOFTKEY_ROW = (8, 39, 76, 48)
+MODELS['nsb7'] = dict(MODELS['nsb7'], idle_body=SOFTKEY_ROW)
 
 
-def idle_digest(path):
+def idle_digest(path, body=IDLE_BODY):
     from PIL import Image
     with Image.open(path) as image:
-        return hashlib.sha256(image.convert('L').crop(IDLE_BODY).tobytes()).hexdigest()[:16]
+        return hashlib.sha256(image.convert('L').crop(body).tobytes()).hexdigest()[:16]
 
 
 def resident_kib(pid):
@@ -324,7 +329,7 @@ class Soak:
         snaps = sorted((self.directory / 'snap').glob('idle-*.png'), key=lambda path: int(path.stem.split('-')[1]))
         if len(snaps) != len(self.calls) + 1:
             failures.append(f'{len(snaps)} idle snapshots, expected {len(self.calls) + 1}')
-        digests = [idle_digest(path) for path in snaps]
+        digests = [idle_digest(path, self.model.get('idle_body', IDLE_BODY)) for path in snaps]
         if len(set(digests)) > 1:
             failures.append(f'the idle screen differs between calls: {digests}')
         speeds = speed_windows(self.samples, 60)

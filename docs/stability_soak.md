@@ -128,11 +128,89 @@ with standard flags show no T200 expiry at all:
 | 3410 (`nhm2`) | 19 | 0 | pass |
 | 3350 (`nhm9`) | 20 | 0 | pass |
 | 8890 (`nsb6`) | 20 | 0 | pass |
-| 8290 (`nsb7`) | 20 | 0 | received level drifted -64 to -74 dBm after call 17 (idle net monitor) |
+| 8290 (`nsb7`) | 20 | 0 | received level drifted -64 to -74 dBm after call 17 (idle net monitor); fixed below |
 | 6150 | 19 | 0 | muted audio; fixed by the sibling records above (rerun: 19 calls, earpiece about 1 855, remote 0.87 or better) |
 
 Shifting the lab signal by half a symbol, the first hypothesis, changed the
 pattern but did not remove it.
+
+**The 8290's received level drifted.** After about 17 calls the 8290's idle
+net monitor read -74 or -84 dBm instead of -64, and once -89, after which
+pages went unanswered. The lab ignored the receive gain the DSP programs into
+HAGAR, so the phone's AGC loop was open: the phone reads level as input minus
+gain, and with the input fixed every gain step it took read as a level change
+that nothing corrected. In a call the dedicated-mode AGC ran to its lowest
+step (-20 dBm); afterwards the idle step settled on 5, 6 or 7 (-64, -74,
+-84 dBm) depending on where the call left it.
+
+*Fixed: the ROM6 air follows HAGAR's receive gain.* The DSP sends HAGAR one of
+nine gain words (`0x4680xxxx`; the low half from its table at 0x3eea, `0225 0025
+004d 8225 8025 804d 80d9 8119 8019`, the same on every ROM6 phone). Each step's
+gain is the phone's own calibration in 1/64 dB, the table its DSP uses for
+the band it is tuned to (DSP 0x0474, or 0x049c when bit 2 of 0x263b is
+clear). On the 8290 the steps are 36.2, 46.2, 56.2, 61.2, 71.2, 80.8, 90.7,
+100.9 and 110.3 dB, which matches the open-loop measurements (+10 dB per idle
+step, step 5 to step 0 about 44 dB). The lab cell is now amplitude 1024 at
+80.8 dB of gain, so the 8290 still reads -64 dBm, and each phone scales it
+by its own calibration. Four further pieces were needed, each read from the
+firmware:
+
+- **Idle timeslots carry dummy bursts.** The ROM6 air was silent outside the
+  bursts it had content for. With gain modelled, the DSP's block AGC
+  (0x24a0..0x2547: one step up below a block power of 4 000, one down above
+  252 382) wound to full gain in every gap and the phone never camped. A
+  BCCH carrier never goes quiet (GSM 05.02 5.2.6), and the ROM6 air now
+  sends the dummy burst there, as the tuned 5110 air already did.
+- **Samples clip at 12 bits.** The serial RF interface carries 12-bit receive
+  samples (NHM-3 system manual, printed page 15), so the scaled air clamps to
+  -2048..2047. The DSP picks each burst's step as the smallest whose gain
+  lifts the level it measured at the window's start to 51.0 dB (0x3e98), which
+  puts bursts at amplitudes of about 390 to 1 240.
+- **A band without calibration has no receive path.** The single-band 8290's
+  GSM900 table is all zeros. With the gaps filled, its untuned scan camped on
+  GSM900 channel 120, where the DSP's step choice degenerates to 1 or 8 and
+  pages failed. The air is now silent in such a band.
+- **The window-start word keeps the LNA on.** Bit 15 of a step word is the
+  25 dB LNA (every pair of steps that differ only there is 25 dB apart). At a
+  window's start the DSP sends its starting step's word (step 4, 0x3e9a) with
+  bits 15 and 0 cleared (`0x0024`, built at 0x13f1 and 0x18fa), measures the
+  first block and subtracts step 4's full calibration (0x2356..0x238f). Words
+  with bit 0 clear therefore keep the LNA on; read as step 1 instead, the
+  phone took the level as 25 dB low and overdrove every burst.
+
+With these, the 8290 soaked 10 minutes with 20 calls, one idle screen, no
+T200 and the idle level at -64 dBm, camped on 561 or 562 (its air is
+untuned). Its displayed level now moves by a dB with burst content (-64 or
+-65; the open loop measured every idle burst at the same step), so its soak
+compares only its softkey row: the 8290's lab storage keeps the net monitor
+on.
+
+Every ROM6 lab gate was rerun on all 13 products. The phones now see a
+level that follows their own gain, so reviewed frames changed in three
+expected ways, each checked by pixel diff against the old frame:
+- signal bars rise to full on the 6250, 3310, 3330, 3350, 5510 and 5210;
+- the 8290 camps on 561 rather than 562, and the 8855's and 8290's net
+  monitor pages show their new level fields;
+- the 8890's "message sent" note is caught at another frame of its animated
+  icon.
+
+With those re-reviewed, every lab call, state round trip, registration, SIP
+and SMS gate passes except the two 3310/3350 SMS gates below, and
+`make verify-rom6-out-of-box` passes for all 14 products.
+
+Phones also camp about a second sooner, so registration now overlaps typing
+the security code:
+- The 8850, 8210 and 8855 decline a call that arrives during code entry, so
+  their SIP host now calls 30 s after registration, as for the 8290.
+- The 3310 and 3350 SMS gates fail, exposing an older fault. Once these two
+  have taken the lab's registration MM Information, they reject every
+  security code ("Code error"), the correct one included. The fault
+  reproduces on the old air when the code is typed after registration. It
+  is not the date (2003 gives the same result), nor the clock writes the
+  time update makes (frozen, same result), nor a flash write (none). Both
+  runs read the same persistent records until the security-code record
+  (0x578); there the failing run reaches the lookup through an extra caller
+  (0x31def7) and goes down the error path. This is the next item.
 
 **ROM4 siblings have muted audio.** With their keys fixed, the 6130, 6190,
 5190, 5130 and 6150 carry calls, but the lab measures their earpiece tone

@@ -32,7 +32,9 @@ from tools.make_rom6_record_profile import PRODUCTS, make_profile  # noqa: E402
 DIALLED = '1234567'
 ROUNDTRIPS = {'ringing': 3.4, 'connected': 8.5, 'clearing': 14.4}  # after the page
 MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call; SMS "hello")
-    'nsm2': dict(name='8850', page=44, code=True, send='Call / Send',
+    # It registers before its security code is entered, and the phone declines
+    # a call that arrives during code entry, so the SIP host calls after it.
+    'nsm2': dict(name='8850', page=44, code=True, send='Call / Send', sip_delay=30,
         sms_incoming_frames={'sms_read_2.png':
                     '6a101291e5215012ec718748cca30958cf55e688c0075678c34bcd30c2c9eea3'},
         sms_outgoing_frames={'sms_sent.png':
@@ -46,9 +48,11 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         sms_outgoing_frames={'sms_sent.png':
                     '6572493289ae45122d886b82085470e74ecd45c5dfe057c83ef14a1dda9b6adb'},
         frames={
-        'idle.png': 'f130f1115e9561b5786c95fc6e8a47ff44b57156640b4b88a0510b170c7efa66',
+        'idle.png': '7c541cfc93c2da8e854421941df0ac81755b73f47c3af98f2f6a40efac181b0b',
         'ringing.png': '7d5d7b6fc9f9562faf52cfa1a7f3b9bfcaf56b1611d0fba626e976174225535d'}),
-    'nsm3': dict(name='8210', page=44, code=True, send='Call / Send',
+    # It registers before its security code is entered, and the phone declines
+    # a call that arrives during code entry, so the SIP host calls after it.
+    'nsm3': dict(name='8210', page=44, code=True, send='Call / Send', sip_delay=30,
         sms_incoming_frames={'sms_read_2.png':
                     '6a101291e5215012ec718748cca30958cf55e688c0075678c34bcd30c2c9eea3'},
         sms_outgoing_frames={'sms_sent.png':
@@ -74,7 +78,7 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         sms_incoming_frames={'sms_read_2.png':
                     '749900b94b7b3992aa617465cc9d563b9d74dca733b908255d7f00f505240a4e'},
         frames={
-        'idle.png': '522bbcb9c73ae342a5d233564bbd4dd2deee25b4f8bde3e4dd9f4dd7079a9921',
+        'idle.png': '0d5b2b51e31f95a0dd1af4b66e7b6d84119850c1ef08927ef8c3d31e8aeb4a32',
         'ringing.png': '4b87e10a39d3dd99ab98e2a254b2e0c0739c5a2943ea3a5fdf9711804fa99b5c'}),
     # MU4 HLE keys: the Navi key (Menu) answers, and in a call its softkey
     # is Auflegen (hang up).
@@ -87,7 +91,7 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         sms_outgoing_frames={'sms_sent.png':
                     '50d71b475010b1b260fa883e099c8a63a7174479408a51c6f73fe1ea91e7b93f'},
         frames={
-        'idle.png': 'bce0c2160280f76fe8848c84defe17170d6489a8488f063535518727b3190481',
+        'idle.png': '84d33a9aeeaf7342bddcb032bd5cbefe2528f2a5f0e32d13f62347170f26cfea',
         'ringing.png': '951e97c646789b3dba82e9e35d811aa1a82bd8dff7baabf2ee5878da950cafcd'}),
     # The 3410 runs its ping-pong upload with DSP execution on register-2
     # bit 0; the default soft-key SMS path is its own.
@@ -113,7 +117,7 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         sms_outgoing_frames={'sms_sent.png':
                     'e588d555e926ccc1ecbefe611a1996773d0811251b555191a3fbb65de1cb2dfd'},
         frames={
-        'idle.png': '75afe3765ded98bcd1d84e40007127bf4ba2ce4d72964e974a9e97314b40bcd3',
+        'idle.png': '5871dd93badb1fa410dd22a6b7a12cf2d3b8f938e1514e989858dd45a2b35b74',
         'ringing.png': '192bcfd254b3042d6517f267c577f0b86a28db937bc0eb082c6d44a305a6b928'}),
     # The 3330's own journal asks for the clock after the code: 12:00, then
     # 01.01.2003; idle follows at about 42 s, so the page waits until 48.
@@ -126,7 +130,7 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
                     '24a37b8bddc4a462c5efd64f1337c9744bdc16f0c7d98ddf720ffa4d8b81b44c'},
         setup=[(23, 'Keypad 1'), (23.5, 'Keypad 2'), (24, 'Keypad 0'), (24.5, 'Keypad 0'), (26.5, 'Menu'), (31.0, 'Keypad 0'), (31.5, 'Keypad 1'), (32.0, 'Keypad 0'), (32.5, 'Keypad 1'), (33.0, 'Keypad 2'), (33.5, 'Keypad 0'), (34.0, 'Keypad 0'), (34.5, 'Keypad 3'), (37, 'Menu')],
         frames={
-        'idle.png': '538c3b06515263aafb16c097c36a11cb18251e6516906a3133d78bc2ddfccb87',
+        'idle.png': '04ee0e57cce0070de4651e58e7a8a4e3e6a559ee6496c47483d1fa2fcff00339',
         'ringing.png': '239c621371242d8175bdcb62d583da68962bf88e2dc60e920ab098edd6e71a52'}),
     'nsm5': dict(name='5210', page=44, code=True, send='Send', softkey='Left Softkey / Menu',
         # Messages, Write messages; the editor starts lower case, so # first.
@@ -136,7 +140,7 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         sms_outgoing_frames={'sms_sent.png':
                     '1eda22f78cde69cd4f9add1c90732b07254f3742ade7aede18cb818219712a78'},
         frames={  # ringing matches the 5210 HLE oracle (ORACLE_5210_RINGING_SHA)
-        'idle.png': '0fb8783d8ddbf57f2c90071aa21d60b3e258b2f62e46203f82616d33f9228be3',
+        'idle.png': '08737c08772c99df2b41fc8560587820c2c209f5f74c12893a657bd6f623e555',
         'ringing.png': 'e718b473da96dd768aab2cc5f27277618810b2853273706314851d13100b950b'}),
     # PCS1900 cell (carrier 600); the storage is built by nsb7_rom6_storage
     # with the 8890's band table and audio items (rom6_donor_calibration).
@@ -150,11 +154,13 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         write=['Left Softkey / Menu'] * 2 + ['Scroll Down'] * 2 + ['Left Softkey / Menu', 'Keypad 2'] +
               ['Left Softkey / Menu'] * 2,
         frames={
-        'idle.png': '7fe64db714520c13a717ee3bd18856266e0561955fd23fc999ee12926a216e2a',
-        'ringing.png': '690e0d5e015755d4a7c2484dc265a4690711e9b002a5e1f4b2e0af78908c3603'}),
+        'idle.png': 'f8a88849bea23d39f80331c1b2e4547e0c537cd49fd2cb6c555daf08a93dae79',
+        'ringing.png': '5d312354873ecefef9eb22301721bd29a6256f5ba670f597e156f952a9346326'}),
     # The storage is built by nsm4_rom6_storage with the 5210's band tables
     # and audio items (rom6_donor_calibration).
-    'nsm4': dict(name='8855', page=44, code=True, send='Call / Send',
+    # It registers before its security code is entered, and the phone declines
+    # a call that arrives during code entry, so the SIP host calls after it.
+    'nsm4': dict(name='8855', page=44, code=True, send='Call / Send', sip_delay=30,
         sms_incoming_frames={'sms_read_2.png':
                     '6a101291e5215012ec718748cca30958cf55e688c0075678c34bcd30c2c9eea3'},
         sms_outgoing_frames={'sms_sent.png':
@@ -163,8 +169,8 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         # first. Options 1 is Send.
         write=['Menu', 'Menu', 'Menu', 'Keypad #', 'Keypad 2', 'Menu', 'Menu'],
         frames={
-        'idle.png': '3a47185b190f024f69fa35276c0c60c99910b5d031b1209f190206aa96c754ce',
-        'ringing.png': '28d0cec18b7308cf9340f27e1b686203202c4c79f728e7ed7df97a4e1947402e'}),
+        'idle.png': '63649dfec35c7fa1afa7cd2fab2f1bd2f06660b542f3536ee869450591202e61',
+        'ringing.png': '0e9a60d818461c986219b4fb1513315c199906036eb36349286ecfe43f436d2b'}),
     # The 6210's early incoming call (its own runners page at 18 s).
     'npe3': dict(name='6210', page=18, code=False, send='Send', frames={
         'idle.png': '9b3fe27be727ece0d99040211b125ac319ee93f6c7ce6a0599b9ebe27ab84d37',
@@ -173,7 +179,7 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         sms_incoming_frames={'sms_read_2.png':
                     '2e2f140c3d6784a75a5c2488c202ddbd4fcb4980f28e618ce7b3610f150b7dde'},
         sms_outgoing_frames={'sms_sent.png':
-                    '2c5c80f7003469d6269bf63e497fd96f1a5c1578c7cad35881e113e5294cb560'},
+                    '2ccdd8c6966a93b036fdb7776152e19d9d374661abbe986610e65bafcd28d8f8'},
         frames={
         'idle.png': 'c36fbbdd8756ea5f1964222761b2c92624d46a7182f089157171a0808ed884bc',
         'ringing.png': 'a8fe20ecce53006a7ccd8b52c038d468bd7a9f81bff40f540a7872f9610cdc93'}),

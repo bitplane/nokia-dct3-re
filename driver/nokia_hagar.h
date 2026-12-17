@@ -17,6 +17,7 @@ public:
 	bool rx_candidate(u16 &key, u64 &frequency) const { return m_state.rx_candidate(key, frequency); }
 	u64 transactions() const { return m_transactions; }
 	u32 last_word() const { return m_state.last_word; }
+	u16 gain_word() const { return m_state.gain; }
 
 protected:
 	void device_start() override;
