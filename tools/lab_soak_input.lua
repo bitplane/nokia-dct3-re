@@ -4,8 +4,11 @@
 -- the controller appends lines to, run in order as they arrive:
 --   "key FIELD SECONDS"  hold an input ("A+B" holds A while B is pressed)
 --   "snap NAME"          LCD snapshot NAME.png
+--   "save NAME"          save state NAME (in the state directory)
+--   "wait SECONDS"       pause before the next command
 -- Every LAB_SOAK_TICK emulated seconds (default 5) the script logs
 -- "lab_soak_tick: t=..." so the controller can measure emulation speed.
+-- LAB_SOAK_KEYTRACE=1 logs MCU accesses to the keypad and IRQ registers.
 local machine=manager.machine
 local path=assert(os.getenv('LAB_SOAK_COMMANDS'))
 local tick=tonumber(os.getenv('LAB_SOAK_TICK') or '5')
@@ -26,6 +29,32 @@ local function press(name,seconds)
     if not emu.wait(seconds) then release();return false end
     release()
     return emu.wait(0.15)
+end
+if os.getenv('LAB_SOAK_KEYTRACE')=='1' then
+    -- ROM4 KBGPIO: row direction 2f, columns 30, rows 31, column IRQ mask 33;
+    -- MAD2 IRQ status 09 writes that touch the keypad line (bit 0). The 32-bit
+    -- bus is big-endian, so byte 0 of a word is the top lane.
+    local cpu=machine.devices[':maincpu']
+    local space=cpu.spaces['program']
+    local names={[0x09]='irqst',[0x2f]='rowdir',[0x30]='col',[0x31]='row',[0x33]='colmask'}
+    local function tap(kind)
+        return function(offset,data,mask)
+            for byte=0,3 do
+                local shift=8*(3-byte)
+                local reg=(offset&0xfc)+byte
+                local value=(data>>shift)&0xff
+                if (mask>>shift)&0xff~=0 and names[reg] and (reg~=0x09 or value&1~=0) then
+                    machine:logerror(string.format('keytrace: %s %s=%02x pc=%08x t=%.6f\n',kind,names[reg],value,
+                        cpu.state['PC'].value,machine.time:as_double()))
+                end
+            end
+        end
+    end
+    _G.lab_soak_keytaps={
+        space:install_write_tap(0x20008,0x2000b,'kt_w1',tap('W')),
+        space:install_write_tap(0x2002c,0x20033,'kt_w2',tap('W')),
+        space:install_read_tap(0x20030,0x20033,'kt_r2',tap('R')),
+    }
 end
 local setup={}
 for time,name,seconds in (os.getenv('LAB_SOAK_SETUP') or ''):gmatch('([%d.]+)|([^|;]+)|([%d.]+)') do
@@ -58,6 +87,10 @@ _G.lab_soak_inputs=coroutine.create(function()
                 local kind,rest=line:match('^(%S+) (.*)$')
                 if kind=='snap' then
                     machine.screens[':screen']:snapshot(rest..'.png')
+                elseif kind=='save' then
+                    machine:save(rest)
+                elseif kind=='wait' then
+                    if not emu.wait(assert(tonumber(rest))) then return end
                 elseif kind=='key' then
                     local name,seconds=rest:match('^(.-) ([%d.]+)$')
                     if not press(name,tonumber(seconds)) then return end

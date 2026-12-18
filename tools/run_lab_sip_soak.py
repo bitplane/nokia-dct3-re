@@ -239,6 +239,8 @@ class Soak:
         remote = await self.remote(call, '--auto-answer=200')
         try:
             await asyncio.sleep(1)
+            # A state to replay the dial from if this call fails.
+            self.send('save pre-dial', 'wait 0.5')
             for digit in DIALLED:
                 self.key(f'Keypad {digit}')
             self.key(self.model['send'])
@@ -288,7 +290,13 @@ class Soak:
                     call += 1
                     ended = self.bridge_count('SIP bridge ended')
                     direction = 'incoming' if call % 2 else 'outgoing'
-                    await getattr(self, direction)(call, ended)
+                    try:
+                        await getattr(self, direction)(call, ended)
+                    except RuntimeError:
+                        # Keep the handset's screen and state at the failure.
+                        self.send(f'snap fail-{call}', f'save fail-{call}')
+                        await asyncio.sleep(3)
+                        raise
                     counts = json.loads(re.findall(r'SIP bridge ended (\{[^\n]+\})',
                                                    self.bridge_log.read_text(errors='replace'))[-1])
                     self.calls.append(dict(call=call, direction=direction, **counts))
