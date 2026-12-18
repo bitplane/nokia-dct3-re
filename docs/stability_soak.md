@@ -371,3 +371,27 @@ warning, and the four rounds run that way before the fix all failed at that
 call. Since the fix that call passes. Two lanes of two 30-minute rounds on the
 fixed build (about 120 outgoing calls) missed none; at the old random rate
 about one miss would be expected, so that count alone proves little.
+
+### Sweep with the charged battery, 2026-12-18
+
+One 30-minute round of every lab-call model, two at a time. All passed.
+The 5110, 5110i and 5190 rounds ran on the first fix, which already gave
+those three (and the 5110's own profile) a charged pack; the other ROM4
+rounds ran on the final build.
+
+| Model | Calls | Model | Calls |
+| --- | ---: | --- | ---: |
+| 5110 | 62 | 6210 | 62 |
+| 5110i | 61 | 8210 | 61 |
+| 5190 | 61 | 8850 | 61 |
+| 5130 | 61 | 8890 | 61 |
+| 6130 | 61 | 6250 | 61 |
+| 6190 | 61 | 8250 | 61 |
+| 6150 | 60 | 3350 | 61 |
+| | | 5510 | 61 |
+| | | 3410 | 61 |
+| | | 3310 | 61 |
+| | | 3330 | 60 |
+| | | 5210 | 61 |
+| | | 8290 | 61 |
+| | | 8855 | 61 |
