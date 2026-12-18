@@ -2771,15 +2771,23 @@ void nokia_dct3_state::nse2r4t(machine_config &config)
 	m_dsp_c54x->tone_update_cb().set(FUNC(nokia_dct3_state::dsp_tone_update_w));
 }
 
+// ROM4 converts CCONT ADC2 at 1500/232 mV per bit. A charged 3.6 V-rated
+// pack rests near 4.1 V: 4100 * 232 / 1500 = 634. The rated 3.6 V (554)
+// reads as one bar, and the once-a-minute battery-low message (0x4729)
+// arriving while a digit key is held makes the number editor swallow the
+// next Call press; that was the 5190 soak's missed outgoing call.
+static constexpr u16 ROM4_CHARGED_VBATT = 634;
+
 void nokia_dct3_state::nse2r4v(machine_config &config)
 {
 	noki5110i(config);
 	// Own source-7 map selects ADC2 and converts it with 1500/232 before
-	// validating 1800..5500. Test the independently derived nominal input:
-	// NSE-1's 3.6 V pack / CCONT's typical 6.5 mV per bit = 554.
+	// validating 1800..5500. 3.6 V is the pack's rated voltage, which this
+	// firmware shows as one bar with a battery-low warning every minute; a
+	// charged pack rests near 4.1 V: 4100 * 232 / 1500 = 634 (four bars).
 	// This is an explicit cross-product battery hypothesis, not NSE-2 calibration.
 	nokia_product_config research = PRODUCT_5110I;
-	research.ccont_board.channel_defaults[2] = 554;
+	research.ccont_board.channel_defaults[2] = ROM4_CHARGED_VBATT;
 	research.synthetic_sim_card = true; // Physical removed input defaults high.
 	apply_product_config(research);
 	config.device_remove("dsp_hle");
@@ -2795,11 +2803,11 @@ void nokia_dct3_state::nsb1r4t(machine_config &config)
 {
 	noki5190(config);
 	// Explicit nominal-input experiment, not measured NSB-1 board calibration:
-	// own source-7 acquisition uses ADC2; the 5190 manual specifies 3.6 V,
-	// and CCONT's typical VBAT transfer is 6.5 mV/bit, hence raw 554.
+	// own source-7 acquisition uses ADC2 at 1500/232 mV per bit, as NSE-2.
+	// The manual's 3.6 V is the rated voltage; use the charged-pack input.
 	// Keep the ordinary silent machine and all other channels unchanged.
 	nokia_product_config research = PRODUCT_5190;
-	research.ccont_board.channel_defaults[2] = 554;
+	research.ccont_board.channel_defaults[2] = ROM4_CHARGED_VBATT;
 	research.synthetic_sim_card = true;
 	apply_product_config(research);
 	// Compatibility instrument only: NSE-1 resident ROM4 is acquired,

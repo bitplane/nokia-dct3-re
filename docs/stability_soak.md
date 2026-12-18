@@ -52,6 +52,13 @@ cell already takes calls in both directions. Pass `SOAK_ARGS=--keep` to keep
 the evidence after a pass. Soaks on different `--sip-port`/`--http-port`
 pairs can run side by side.
 
+Before each outgoing call the handset saves state `pre-dial`. When a call
+fails, the soak also saves `fail-N.png` and state `fail-N`, and keeps the
+evidence. Replaying the dial from `pre-dial` with the same key times
+reproduces the failure, since MAME is deterministic. `LAB_SOAK_KEYTRACE=1`
+logs the MCU's keypad register accesses (`keytrace:` lines in `error.log`,
+ROM4 register layout).
+
 ## Findings, 2026-12-11
 
 | Model | Minutes | Calls | Slowest minute | Memory growth | Result |
@@ -285,8 +292,8 @@ earpiece stays at about 35; with both, earpiece 1 856 and remote 0.905.
 The 6190 also holds its post-code start-up screen past the soak's default
 15-second idle, so its soak waits 40 s before the first idle snapshot. One
 5190 run missed an outgoing call (no channel request after the dialled
-number; three earlier calls fine); a six-call rerun passed. Left for the
-flakiness hunt.
+number; three earlier calls fine); a six-call rerun passed. The cause was the
+lab battery voltage: see the 2026-12-18 findings.
 
 **The bridge crash.** The bridge deleted its pjsua2 `AudioMediaPort` at the
 end of every call. pjmedia's conference clock thread calls every registered
@@ -318,3 +325,40 @@ answers and starts sending before the GSM call connects, so the bridge's
 8-frame downlink queue overflows with audio the handset can't hear yet. In
 the short-call soaks (8 s calls, before the pacing fix) the counts were about
 45 per outgoing call and 10 per incoming call.
+
+## Findings, 2026-12-18: the 5190's missed outgoing calls
+
+Nineteen 30-minute 5190 rounds on five lanes (about 30 outgoing calls a
+round) lost four outgoing calls at random points, about one in 100. Each
+call never left the handset. The screen showed the dialled number and the Call softkey. The
+keypad wasn't the cause: a key-register trace showed the Menu (Call) press and
+release scanned and dispatched as usual, and pressing Call again on the saved
+failure state worked.
+
+Replaying from the `pre-dial` state of one failure, with the original key
+times, failed every time. Moving the digits 50 ms later, or Call two seconds
+later, made it pass. The MMI's message queue showed the difference. In the
+failing replay a battery-low warning (message 0x4729, sent by the charging
+monitor once every 60 s) arrived while the seventh digit was held. The editor
+then handled the Call press as an editor key instead of sending the dial
+request (0xa2e), and call control was never reached. Skipping that one send in
+the failing replay placed the call.
+
+The warning came from the lab battery input. The 5190 and 5110i read CCONT
+ADC2 at 1500/232 mV per bit, and the lab fed both 554, the pack's rated
+3.6 V. The firmware shows that as one bar and warns every minute. A charged
+pack rests near 4.1 V, which is 634. At 600 (3.88 V) the phone shows two bars;
+at 634 and above, four bars and no warning. Both now get 634. The 8290 also
+gets 554, but its ROM6 conversion already shows four bars there, so it is
+unchanged.
+
+A real phone on a low battery would interrupt dialling the same way, so the
+firmware behaviour isn't a bug; the emulator's mistake was a flat battery.
+With ADC2 raised, the failing replay places its call.
+
+The soak change confirmed the timing. The 0.5 s pause after the `pre-dial`
+save happened to put the first outgoing call's seventh digit on the first
+warning, and the four rounds run that way before the fix all failed at that
+call. Since the fix that call passes. Two lanes of two 30-minute rounds on the
+fixed build (about 120 outgoing calls) missed none; at the old random rate
+about one miss would be expected, so that count alone proves little.
