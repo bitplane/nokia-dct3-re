@@ -55,23 +55,23 @@ PAGE_AT = {'nsm1ap5': 48}
 # accepted frame, then that in-call frame, then the final camped idle.
 CODE_ACCEPTED_LCD_SHA256 = '1a3706318d65988764d0ffe84f613b0b815b218209dcf3916e9e8396f6009146'
 SIBLING_CALL_LCD_SHA256 = {
-    'nsk1ap5': ('45afd94e81528849788b8fc899c5038e955fd880487e019e141f184abb234155',
-                '0f2d7b2cb93cc9b0f817e4b9b9907f82d04f54c76f2a7dfed983da31d46cc864'),
-    'nsk3ap5': ('4b51675b8d2ff6cf2c24dd3eb532a59def46893e9083599f73db4076b97e3cdf',
-                '45508d937476fe7cf165e997c1c6af1bbb3e780453e3a65d3cdabf44fbb03373'),
-    'nsb3ap5': ('9bb873b7b0df3d5153562e8ea2590bce75c5ffbf063ed77ca5599988a2cba768',
-                '2d7d03ab4bbe8859adf926d4d1e90937e75289325eba505276bfc39b4c38328d'),
-    'nsb1ap5': ('51316f361a0f60e993680314b2c78cb8cda9f944030a1e31eb39689bf0a171a3',
-                '63845c10057f9666481bc3b54c7f627fa9502533b9eee41f1c202750eaa15dc0')}
+    'nsk1ap5': ('1dbc9df3ffe55d082df6a23554657407fb7052c74a4fb89d6bc62277fd4c711e',
+                '159a58a7989c644ee7950e2d0e835d21b5d92092d485f4890302f36f3444e67d'),
+    'nsk3ap5': ('f2b504e6d75a1b78fc3ce54358d43cbacb354fed123abda4e680974cfc422f84',
+                '3fca54dca0c86ce88a130665ae4f372d77f3755af7f0a8c21cdde8429a955930'),
+    'nsb3ap5': ('9e5c078e2425b16f313c55801b7cdeebfd6642fb1da30235ec6d6da7e4ed2910',
+                '2d49a6bc35ab5eb9d097620efa1c5e73f123dfd02fe484852fbe91e5889335ac'),
+    'nsb1ap5': ('5f0e677f109eac9b2fb06bc7f614bb0f9bce1721ded50bed6fccb7f7d8a86712',
+                '58dcb2281438f039ca5d54546dcc63e7fa8f3c59de7818a5bcc9e16d783e8452')}
 # The 5110i: Code accepted, '5551234 calling', 'Call 1', then its camped idle.
-NSE2_CALL_LCD_SHA256 = ('61616d47cf3dddee6d0b0abfbe03f8b11392049fdf695e218f379ccfe90d280e',
-                        '422dc0f7e8ac3d990456c465e11266ca8122e25f6af992233a29e4dc1c8e7a54',
-                        '61a89f22e15de128bbb741b544e1a1cad8c8d1d682a9538845d62cceb1eee923')
+NSE2_CALL_LCD_SHA256 = ('12fbdc9400c3ca1fc46e4769c9eac25eb40f97ec79f766bc3c2383515a00952c',
+                        'd74c752eb952af734ca6ab0243080daf1bc1a86b370d852da7205e3c611313ff',
+                        '377631960815d6cffd94ca5a2991ababca1d763050a1766d1579450e808599af')
 # The 6150: Code accepted, '5551234 calling', 'Call 1' (Options/Hold), then
 # its 'DCT3 LAB' idle.
-NSM1_CALL_LCD_SHA256 = ('23d48d8a0f0406176229ba04beae33f90cd0b2c0b9fde4a37814aaafa55b50eb',
-                        '91e84cc00bd2202669198f0f37b27f23a450a7fdc5d44a79a015d5a8afac8a2a',
-                        '2d1a1aabf468a630fdf7751d4ba66cee4f329497a28198b7c28bddf7f4a1ee69')
+NSM1_CALL_LCD_SHA256 = ('f318c0e307de1a28dfe95ba625835a91d8fedb748d512119afdc0329078f3f11',
+                        'a2a91d42d356b303cd917d0c5f5c8c4704f6a1ff2f3d2c8a349fa4f44060c981',
+                        'bb3c08d352cb97bdd40c8be2c370723035e0c285f0f6a3df5e7b9ce573e1f117')
 
 
 def sibling_call_inputs(machine):
@@ -172,6 +172,21 @@ def donor_profile(root):
                          (root / 'roms/noki5110/5110f530.fls').read_bytes())
 
 
+# The research fixtures' nominal ADC2 (554) is the pack's rated 3.6 V, which
+# ROM4 shows as one bar with a battery-low warning every minute; the warning
+# can swallow a Call press. The lab phones take a charged pack, as the
+# normal machines' defaults do.
+LAB_VBATT = 634
+
+
+def charge_battery(path):
+    """Replace the research config's nominal ADC2 with the lab's charged pack."""
+    text = path.read_text()
+    if text.count('value="554"') != 1 or ':RESEARCH_ADC2' not in text:
+        raise ValueError(f'{path.name} has no single nominal ADC2 entry')
+    path.write_text(text.replace('value="554"', f'value="{LAB_VBATT}"'))
+
+
 def prepare_nsk3ap5(root, run, mame):
     """The 6130 on its own DCS 1800 cell, from its documented nominal fixture."""
     rompath = stage_dsp(root, run, ('nsk3r4t', 'nsk3ap5'))
@@ -191,6 +206,7 @@ def prepare_nsk3ap5(root, run, mame):
     tree = nsk3_config(True)
     tree.getroot().find('system').set('name', 'nsk3ap5')
     tree.write(run / 'cfg/nsk3ap5.cfg', encoding='utf-8', xml_declaration=True)
+    charge_battery(run / 'cfg/nsk3ap5.cfg')
     return [str(mame), 'nsk3ap5', '-rompath', rompath, '-nvram_directory', str(run / 'nvram'),
             '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
 
@@ -217,6 +233,7 @@ def prepare_nsb3ap5(root, run, mame):
     (run / 'nvram/nsb3ap5/eeprom').write_bytes(eeprom)
     (run / 'cfg').mkdir()
     (run / 'cfg/nsb3ap5.cfg').write_text((fixture / 'cfg/nsb3r4t.cfg').read_text().replace('"nsb3r4t"', '"nsb3ap5"'))
+    charge_battery(run / 'cfg/nsb3ap5.cfg')
     return [str(mame), 'nsb3ap5', '-rompath', rompath, '-nvram_directory', str(run / 'nvram'),
             '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
 
@@ -246,6 +263,7 @@ def prepare_nsk1ap5(root, run, mame):
     (run / 'nvram/nsk1ap5/eeprom').write_bytes(eeprom)
     (run / 'cfg').mkdir()
     (run / 'cfg/nsk1ap5.cfg').write_text((fixture / 'cfg/nsk1r4t.cfg').read_text().replace('"nsk1r4t"', '"nsk1ap5"'))
+    charge_battery(run / 'cfg/nsk1ap5.cfg')
     return [str(mame), 'nsk1ap5', '-bios', '561a', '-rompath', str(run / 'roms'), '-nvram_directory', str(run / 'nvram'),
             '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
 
@@ -281,8 +299,8 @@ def prepare_nsb1ap5(root, run, mame):
             str(run / 'nvram'), '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
 
 
-# The 6150's checksum-valid repair template (its own NokiX source), and the
-# research nominal ADC2 its graphical boot needs.
+# The 6150's checksum-valid repair template (its own NokiX source). Its
+# graphical boot needs a real ADC2 input, not the saturated research default.
 NSM1_TEMPLATE = 'roms/nsm1r4t/nsm1-security-checksum-valid.bin'
 NSM1_TEMPLATE_SHA1 = '07335e492f72ba9da9c3436890c9eb4af67fd9a9'
 
@@ -294,7 +312,7 @@ def prepare_nsm1ap5(root, run, mame):
     lock record already carries the 6150's retained-record pad) with the
     6150's own flash checksum; the own phone-retry byte is initialized,
     the 5110's DSP configuration word and audio record are copied, and
-    ADC2 takes the nominal 554.
+    ADC2 takes the lab's charged pack.
     """
     from tools.nsm1_security_contract import inspect as inspect_security
     template = (root / NSM1_TEMPLATE).read_bytes()
@@ -314,6 +332,7 @@ def prepare_nsm1ap5(root, run, mame):
     config = run / 'cfg/nsm1ap5.cfg'
     config.write_text(config.read_text().replace(
         '</input>', '<port tag=":RESEARCH_ADC2" type="CONFIG" mask="1023" defvalue="1023" value="554" /></input>'))
+    charge_battery(config)
     return [str(mame), 'nsm1ap5', '-rompath', rompath, '-nvram_directory', str(run / 'nvram'),
             '-cfg_directory', str(run / 'cfg'), '-seconds_to_run', '70', *HEADLESS]
 

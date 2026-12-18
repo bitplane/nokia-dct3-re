@@ -105,6 +105,7 @@ private:
 	void configure_rom6_lab_bts(machine_config &config);
 	enum class lab_band { gsm900, dcs1800, pcs1900 };
 	void configure_nse1_lab_bts(machine_config &config, lab_band band = lab_band::gsm900);
+	void configure_charged_vbatt();
 	void control_w(offs_t port, u16 data);
 	void synth_compare_w(u64 tuple);
 	void tune(u32 word);

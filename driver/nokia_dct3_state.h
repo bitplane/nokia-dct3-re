@@ -176,6 +176,7 @@ public:
 protected:
 	virtual void machine_start() override ATTR_COLD;
 	virtual void machine_reset() override ATTR_COLD;
+	void set_ccont_adc_default(unsigned channel, u16 raw);
 private:
 	void post_load();
 	void apply_product_config(nokia_product_config const &product);

@@ -29,6 +29,13 @@ inline constexpr nokia_ccont_board_profile ADC_DEFAULT = {
 	5, 0x03ff
 };
 
+// ROM4 converts CCONT ADC2 at 1500/232 mV per bit. A charged 3.6 V-rated
+// pack rests near 4.1 V: 4100 * 232 / 1500 = 634. The rated 3.6 V (554)
+// reads as one bar, and the once-a-minute battery-low message (0x4729)
+// arriving while a digit key is held makes the number editor swallow the
+// next Call press: the 5190 and 5130 soaks' missed outgoing calls.
+inline constexpr u16 ROM4_CHARGED_VBATT = 634;
+
 // NSE-6's schematic connects BVOLT directly to CCONT VBAT. The original
 // manual gives a nominal 3.6 V pack; CCONT's documented typical VBAT scale
 // is 6.5 mV/bit (NSE-8/9 Table 30), hence round(3600 / 6.5) = 554.

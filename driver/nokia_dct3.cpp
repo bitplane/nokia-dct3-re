@@ -2205,7 +2205,7 @@ static INPUT_PORTS_START( nsb3_raw_bts )
 INPUT_PORTS_END
 
 // The promoted normal machines boot with the laboratory card inserted and,
-// where the lab gate sets it, the nominal 554 ADC2 input.
+// where the lab gate sets it, a charged pack's ADC2 input (four bars).
 static INPUT_PORTS_START( dct3_lab_sim_inserted )
 	PORT_MODIFY("SIM_REMOVED")
 	PORT_BIT(0x01, IP_ACTIVE_HIGH, IPT_OTHER) PORT_NAME("Remove SIM card") PORT_TOGGLE
@@ -2214,9 +2214,10 @@ INPUT_PORTS_END
 
 static INPUT_PORTS_START( dct3_lab_adc2_nominal )
 	PORT_MODIFY("RESEARCH_ADC2")
-	PORT_CONFNAME(0x03ff, 554, "Research CCONT ADC2 source")
+	PORT_CONFNAME(0x03ff, ROM4_CHARGED_VBATT, "Research CCONT ADC2 source")
 	PORT_CONFSETTING(0x03ff, "Saturated control (1023)")
-	PORT_CONFSETTING(554, "Nominal input hypothesis (554)")
+	PORT_CONFSETTING(ROM4_CHARGED_VBATT, "Charged pack, 4.1 V (634)")
+	PORT_CONFSETTING(554, "Rated 3.6 V, battery low (554)")
 INPUT_PORTS_END
 
 static INPUT_PORTS_START( nsk3_lab )

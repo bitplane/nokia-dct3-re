@@ -330,10 +330,10 @@ the short-call soaks (8 s calls, before the pacing fix) the counts were about
 
 Nineteen 30-minute 5190 rounds on five lanes (about 30 outgoing calls a
 round) lost four outgoing calls at random points, about one in 100. Each
-call never left the handset. The screen showed the dialled number and the Call softkey. The
-keypad wasn't the cause: a key-register trace showed the Menu (Call) press and
-release scanned and dispatched as usual, and pressing Call again on the saved
-failure state worked.
+call never left the handset. The screen showed the dialled number and the
+Call softkey. The keypad wasn't the cause: a key-register trace showed the
+Menu (Call) press and release scanned and dispatched as usual, and pressing
+Call again on the saved failure state worked.
 
 Replaying from the `pre-dial` state of one failure, with the original key
 times, failed every time. Moving the digits 50 ms later, or Call two seconds
@@ -344,13 +344,22 @@ then handled the Call press as an editor key instead of sending the dial
 request (0xa2e), and call control was never reached. Skipping that one send in
 the failing replay placed the call.
 
-The warning came from the lab battery input. The 5190 and 5110i read CCONT
-ADC2 at 1500/232 mV per bit, and the lab fed both 554, the pack's rated
-3.6 V. The firmware shows that as one bar and warns every minute. A charged
-pack rests near 4.1 V, which is 634. At 600 (3.88 V) the phone shows two bars;
-at 634 and above, four bars and no warning. Both now get 634. The 8290 also
-gets 554, but its ROM6 conversion already shows four bars there, so it is
-unchanged.
+The warning came from the lab battery input. ROM4 reads CCONT ADC2 at
+1500/232 mV per bit, and the lab fed 554, the pack's rated 3.6 V. The
+firmware shows that as one bar and warns every minute. A charged pack rests
+near 4.1 V, which is 634. At 600 (3.88 V) the phone shows two bars; at 634
+and above, four bars and no warning. The 8290 also gets 554, but its ROM6
+conversion already shows four bars there, so it is unchanged.
+
+The first fix covered the 5190 and 5110i. A sweep of every ROM4 model (one
+30-minute round each) then lost the 5130's first outgoing call the same way:
+the 6130, 6190, 5130 and 6150 lab machines took 554 from a shared input
+default. Replaying that dial at 554 failed every time and placed the call at
+634. All six ROM4 lab phones now default to 634 (`ROM4_CHARGED_VBATT`), and
+the lab gates set it on their research machines too. The research fixtures
+themselves keep 554, which their own checks expect. The lab-call gates'
+in-call screens changed only in the battery bars: each old frame, with its
+bars cleared above the first, matches the old hash.
 
 A real phone on a low battery would interrupt dialling the same way, so the
 firmware behaviour isn't a bug; the emulator's mistake was a flat battery.
