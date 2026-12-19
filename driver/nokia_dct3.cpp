@@ -18,6 +18,7 @@
 #include "nokia_dct3_state.h"
 #include "nokia_dct3_research.h"
 
+#include <algorithm>
 #include <array>
 #include <optional>
 #include <unordered_map>
@@ -209,11 +210,27 @@ void nokia_dct3_state::machine_start()
 	save_item(NAME(m_baseband_powered));
 	save_item(NAME(m_mad2_regs));
 	save_item(NAME(m_mcuif_regs));
+	// The MU-4 HLE (5510 keyboard) and the AccIF logger: without these a
+	// restored 5510 drops every key until the phone sends another frame.
+	save_item(NAME(m_mu4_fbus_saved));
+	save_item(NAME(m_mu4_fbus_saved_count));
+	save_item(NAME(m_mu4_fbus_seq));
+	save_item(NAME(m_mu4_powerup_sent));
+	machine().save().register_presave(save_prepost_delegate(FUNC(nokia_dct3_state::pre_save), this));
 	machine().save().register_postload(save_prepost_delegate(FUNC(nokia_dct3_state::post_load), this));
+}
+
+void nokia_dct3_state::pre_save()
+{
+	if (m_mu4_fbus_in.size() > m_mu4_fbus_saved.size())
+		logerror("mu4_fbus: %u-byte partial frame truncated in save\n", unsigned(m_mu4_fbus_in.size()));
+	m_mu4_fbus_saved_count = std::min(m_mu4_fbus_in.size(), m_mu4_fbus_saved.size());
+	std::copy_n(m_mu4_fbus_in.begin(), m_mu4_fbus_saved_count, m_mu4_fbus_saved.begin());
 }
 
 void nokia_dct3_state::post_load()
 {
+	m_mu4_fbus_in.assign(m_mu4_fbus_saved.begin(), m_mu4_fbus_saved.begin() + m_mu4_fbus_saved_count);
 	dsp_tone_update_w(1);
 }
 

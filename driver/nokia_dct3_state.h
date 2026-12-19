@@ -260,8 +260,12 @@ private:
 	void mu4_fbus_frame(const std::vector<u8> &frame);
 	void mu4_fbus_send(u8 type, const std::vector<u8> &body, bool sequenced = true);
 	std::vector<u8> m_mu4_fbus_in;
+	// The partial FBUS frame, carried through a save image (pre_save).
+	std::array<u8, 512> m_mu4_fbus_saved{};
+	u16 m_mu4_fbus_saved_count = 0;
 	u8 m_mu4_fbus_seq = 0;
 	bool m_mu4_powerup_sent = false;
+	void pre_save();
 	// Observation-only helpers implemented in nokia_dct3_trace.inc.
 #if DCT3_RESEARCH_TRACES
 	uint16_t fw_word(offs_t address) const;
