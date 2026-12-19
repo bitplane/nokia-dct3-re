@@ -564,6 +564,8 @@ help:
 	@echo "make verify-6210-lab-sip-soak       six SIP calls, alternating direction, in one lean 6210 session (about 4 min)"
 	@echo "make soak-lab SOAK_MODEL=nsm3 SOAK_MINUTES=30 SIP calls on one native lab handset, with health checks"
 	@echo "make soak-lab-all SOAK_MINUTES=30  soak-lab on every promoted lab-call model in turn"
+	@echo "make stress-state SOAK_MODEL=nmp5   restore random saves of a lab call run; every later save must match byte for byte"
+	@echo "make stress-state-all              stress-state on every promoted lab-call model in turn"
 	@echo "make verify-6210-lab-sms            native SMS on the 6210 lab cell: receive \"hello\", send \"A\" (about 1 min)"
 	@echo "make verify-6210-lab-traffic-state save, replay and reload the 6210's lab call while ringing, connected and clearing"
 	@echo "make verify-6210-lab-degraded-call  impair the 6210's traffic call both ways; native RXQUAL rises and speech recovers"
@@ -2097,6 +2099,19 @@ SOAK_MODELS ?= npe3 nsm3 nsm2 nsb6 nhm3 nsm3d nhm9 nmp5 nhm2 nhm5 nhm6 nsm5 nsb7
 soak-lab: build
 	$(VENV)/bin/python tools/run_lab_sip_soak.py $(SOAK_MODEL) --minutes $(SOAK_MINUTES) --mame $(MAME_DIR)/mame \
 		--pjsua "$(SIP_PJSUA_BIN)" --pjsua2 "$(SIP_PYTHON_PATH)" $(SOAK_ARGS)
+
+# Save-state stress: forks restored from random saves must reproduce the
+# reference run's saves byte for byte (docs/stability_soak.md).
+.PHONY: stress-state stress-state-all
+stress-state: build
+	$(VENV)/bin/python tools/run_state_stress.py $(SOAK_MODEL) --mame $(MAME_DIR)/mame $(STRESS_ARGS)
+
+stress-state-all: build
+	@failed=""; for model in $(SOAK_MODELS); do \
+		echo "== state stress $$model"; \
+		$(MAKE) --no-print-directory stress-state -o build SOAK_MODEL=$$model || failed="$$failed $$model"; \
+	done; \
+	if [ -n "$$failed" ]; then echo "state stress failures:$$failed"; exit 1; fi; echo "all state stress runs passed"
 
 soak-lab-all: build
 	@failed=""; for model in $(SOAK_MODELS); do \

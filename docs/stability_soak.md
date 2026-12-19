@@ -395,3 +395,48 @@ rounds ran on the final build.
 | | | 5210 | 61 |
 | | | 8290 | 61 |
 | | | 8855 | 61 |
+
+## Save-state stress
+
+```sh
+make stress-state SOAK_MODEL=nmp5   # one model, about 3 minutes
+make stress-state-all               # every lab-call model
+```
+
+`tools/run_state_stress.py` checks that a save holds the whole machine. A
+reference run boots the lab phone with nothing outside the emulator (no SIP
+bridge: the lab cell is in the emulator), registers, then dials three calls
+from 60 s and ends each after 12 s. It saves every emulated second. Twelve
+forks then start fresh MAME processes from randomly chosen saves and replay
+the same timeline for 10 s. Every save a fork makes must be byte-identical,
+decompressed, to the reference's save at the same instant. On a difference
+the tool names the save items that differ (`tools/save_layout.lua` maps the
+image from MAME's own item lists) and keeps the evidence in
+`tmp/state-stress/`.
+
+The timeline (`tools/state_stress.lua`) avoids three things that differ
+between runs without being emulation state:
+
+- It runs from the per-frame callback, not `emu.wait()`: Lua's wait timers
+  sit in the scheduler's timer table, which is in every save.
+- The reference loads each save back on the next frame. MAME's Lua engine
+  resets its own timer on every load, so the reference passes through the
+  same loads the forks start with.
+- Input levels are not in a save. A fork holds the keys the timeline holds
+  at its save, for one frame before it loads, so a key with a change
+  callback sees no fresh press after the load.
+
+### Findings, 2026-12-19
+
+The 5510's MU-4 keyboard HLE kept its FBUS state out of the save: whether
+the power-up indication had been sent, the frame sequence number and any
+partly received frame. A restored 5510 therefore dropped every key until
+the phone sent another frame: its forks diverged at the first key after the
+fork, in the DSP's AccIF receive queue. The state is now saved (the partial
+frame through a fixed buffer filled before each save).
+
+With that, all 21 lab-call models pass with 12 forks each, covering boot,
+registration, dialling, calls, clearing and idle. As a check of the check,
+removing one of the new save items again makes the 5510's fork from 54 s
+fail at its first save after a key press, naming that item and the AccIF
+queue.
