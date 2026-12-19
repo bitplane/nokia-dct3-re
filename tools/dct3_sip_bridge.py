@@ -30,6 +30,8 @@ class MediaQueues:
         self.dropped = 0
         self.transmitted = 0
         self.received = 0
+        self.early = 0
+        self.downlink_open = False
         self.next_downlink_at = 0.0
 
     def put(self, destination, pcm):
@@ -39,6 +41,20 @@ class MediaQueues:
             destination.put_nowait(pcm)
         except queue.Full:
             self.dropped += 1
+
+    def receive_downlink(self, pcm):
+        # The remote can answer and send audio before the GSM call connects
+        # (an outgoing call confirms about 0.75 s before CONNECT). The handset
+        # has no speech path yet, so that audio is discarded, not queued: the
+        # queue would fill with stale frames, drop the newer ones, and stay
+        # full for the whole call, adding 160 ms of latency.
+        if len(pcm) != 320:
+            return
+        self.received += 1
+        if self.downlink_open:
+            self.put(self.downlink, pcm)
+        else:
+            self.early += 1
 
     def take_downlink(self, now):
         # Never burst buffered SIP audio into the emulator's bounded queue or
@@ -176,8 +192,7 @@ class SipEndpoint:
                     media = owner.media
                     pcm = bytearray(320)
                     frame.buf.copy_to_bytearray(pcm)
-                    media.put(media.downlink, bytes(pcm))
-                    media.received += 1
+                    media.receive_downlink(bytes(pcm))
 
         class Call(pj.Call):
             def onCallState(call, _):
@@ -380,6 +395,7 @@ async def bridge(args, pj):
                                 elif incoming_identity == identity and kind == f'{direction}_call_state':
                                     if event.get('phase') == 'connected':
                                         connected = True
+                                        endpoint.media.downlink_open = True
                                         downlink_sequence = event['media_downlink_sequence']
                                         if direction == 'incoming' and not decision:
                                             endpoint.answer(200)
@@ -389,11 +405,13 @@ async def bridge(args, pj):
                                         print(f'SIP handset alerting identity={identity}', flush=True)
                                     elif event.get('phase') == 'media_closed':
                                         connected = False
+                                        endpoint.media.downlink_open = False
                                     elif event.get('phase') in ('ended', 'expired'):
                                         endpoint.hangup()
                                         counts.update(pcm_transmitted=endpoint.media.transmitted,
                                                       pcm_received=endpoint.media.received,
-                                                      dropped=endpoint.media.dropped)
+                                                      dropped=endpoint.media.dropped,
+                                                      early=endpoint.media.early)
                                         print(f'SIP bridge ended {json.dumps(counts)}', flush=True)
                                         completed_calls += 1
                                         if min(counts[name] for name in (

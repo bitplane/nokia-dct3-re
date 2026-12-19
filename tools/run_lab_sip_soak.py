@@ -357,6 +357,7 @@ class Soak:
                        rss_mib_first=settled[0] // 1024 if settled else None,
                        rss_mib_last=settled[-1] // 1024 if settled else None, rss_growth_mib=growth,
                        dropped_total=sum(entry.get('dropped', 0) for entry in self.calls),
+                       early_total=sum(entry.get('early', 0) for entry in self.calls),
                        failures=failures, call_details=self.calls, samples=self.samples)
         (self.base / 'summary.json').write_text(json.dumps(summary, indent=1) + '\n')
         return summary

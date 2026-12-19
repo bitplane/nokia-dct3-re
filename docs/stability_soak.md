@@ -320,11 +320,17 @@ grid after a longer stall; it still never bursts or catches up. The same calls
 now drop 0 frames (incoming) and 28 (outgoing), and the handset receives all
 30 000.
 
-The drops that remain come at call start. On an outgoing call the remote
-answers and starts sending before the GSM call connects, so the bridge's
-8-frame downlink queue overflows with audio the handset can't hear yet. In
-the short-call soaks (8 s calls, before the pacing fix) the counts were about
-45 per outgoing call and 10 per incoming call.
+The drops that remained came at call start. On an outgoing call the remote
+answers and starts sending about 0.75 s before the GSM call connects (SIP 200
+OK, then the network's CONNECT). The bridge queued that audio, so its 8-frame
+downlink queue filled with the oldest frames and dropped about 29 newer
+ones. After connect the handset played those 160 ms of stale audio first, and
+the queue stayed full for the rest of the call. That kept 160 ms of extra
+downlink latency and dropped a frame on any jitter. The bridge now discards
+downlink audio until the handset reports the call connected, and counts it as
+`early` (about 37 frames per outgoing call), not as a drop. Four-call 6210
+and 6130 soaks drop 0 frames in either direction (previously 30 per outgoing
+call).
 
 ## Findings, 2026-12-18: the 5190's missed outgoing calls
 

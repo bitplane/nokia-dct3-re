@@ -159,6 +159,20 @@ class SipMediaQueuesTest(unittest.TestCase):
         media.put(media.downlink, bytes(320))
         self.assertEqual(media.downlink.qsize(), 1)
 
+    def test_downlink_before_connect_is_discarded_not_queued(self):
+        # An outgoing call's remote sends about 0.75 s of audio before the
+        # GSM call connects. Queued, it would fill the queue with stale
+        # frames, drop the fresh ones and leave 160 ms of standing latency.
+        media = MediaQueues()
+        for index in range(37):
+            media.receive_downlink(bytes([index]) * 320)
+        self.assertTrue(media.downlink.empty())
+        self.assertEqual((media.received, media.early, media.dropped), (37, 37, 0))
+        media.downlink_open = True
+        media.receive_downlink(bytes([99]) * 320)
+        self.assertEqual(media.take_downlink(1.0)[0], 99)
+        self.assertEqual((media.received, media.early, media.dropped), (38, 37, 0))
+
     def test_downlink_backlog_is_paced_without_catchup_bursts(self):
         media = MediaQueues()
         for index in range(8):
