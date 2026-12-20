@@ -101,6 +101,22 @@ approximately 1.042 ms per character. Although the synthetic ATR advertises TA1
 A bounded v6.00 trace observes consecutive ATR and PPS receive-register reads
 approximately 1.065 ms apart, with RX count one for each character.
 
+Transmit is not serialized: TX-empty follows a flush after one character time
+whatever the chunk length, so a five-byte header costs one character instead
+of five. A prototype that delayed TX-empty by one character per queued byte
+(2026-12-20) passed the device test, the SIM restore fixture and every lab call,
+but failed 46 of 270 SIM, PIN/PUK and Toolkit gates. The transport itself stayed
+clean (per-byte trace: every transaction completed and the firmware stopped the
+SIM clock normally). The firmware's own ordering moved instead. Boot SIM reads
+finish 0.5-0.9 s later, so on the 6210 Toolkit profile the cell decision at
+10.3 s takes a different branch (DSP packets `57`/`11` instead of `46`/`02`)
+and the phone camps but never sends a location update. On the 8210 the location
+update now lands in the middle of the phonebook load, and the idle STATUS poll
+that should follow 20 s later never comes. A real card is slower still (12 etu
+at 372 clocks each), so a real phone must tolerate this, and these gates are
+leaning on some other boot timing that is too fast or too slow relative to the
+SIM. The change is shelved until that is found; the patch is not in the tree.
+
 The card accepts a checksum-valid T=0 PTS request only before its first APDU.
 `ff 00 ff` retains default F/D; explicit default `ff 10 11 fe` is echoed.
 Unsupported F/D requests receive the default-parameter response, not an echo
