@@ -77,9 +77,14 @@ dependencies, not missing implementations that can be filled by guessing.
    into the transport.
 2. Review C54x execution/addressing/pipeline/peripheral cohesion before any
    further source split. A file-size target is not a hardware boundary; retain
-   the frozen test inventory and independent execution oracles.
+   the frozen test inventory and independent execution oracles. Reviewed
+   2026-12-20 in [C54x cohesion review](c54x_cohesion_review.md): no split is
+   justified yet; behaviour-neutral fixes come first.
 3. Recover MAD2's remaining divider, transition, ninth-IRQ ownership, and rail
-   contracts before extracting additional uncertain register windows.
+   contracts before extracting additional uncertain register windows. The
+   firmware has no ninth-IRQ consumer beyond its acknowledgement
+   ([MAD2 fidelity](mad2_fidelity.md)), so its owner, like the divider source
+   and rail timing, needs board evidence.
 4. Replace calibrated HLE timing only with measured hardware behavior or
    cross-ROM protocol evidence; declared calibration is preferable to invented
    precision.

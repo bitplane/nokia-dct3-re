@@ -128,6 +128,16 @@ both errors. No recovered component asserts IRQ line 8, and no ordinary or
 focused run observes it, so this establishes register semantics but not the
 physical source, ownership, or delivery timing.
 
+That dispatcher arm is the firmware's whole consumer (checked 2026-12-20).
+In both ROMs it reads `0x0c`, acknowledges with `0x40` when bit 5 is set,
+and branches straight back to the dispatch loop: no handler call, no other
+register access, no RAM state. Every other IRQ line calls a service routine
+(v6.00 `0x2b3084`, `0x2afbd2`, `0x2b5732`, `0x291068`, `0x2b5e50`,
+`0x2b5da0`) or acknowledges a specific bit in `0x09`. The firmware therefore
+carries no evidence of the source; only a board trace or a capture can name
+it, and an emulated source would have no observable effect beyond the
+acknowledgement.
+
 ## Extraction gate
 
 The CTSI core was extracted only after satisfying this gate. It does not imply
