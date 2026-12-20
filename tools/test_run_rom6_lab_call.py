@@ -91,7 +91,8 @@ class CallTest(unittest.TestCase):
                     digit = sum(divmod(digit * 2, 10))
                 total += digit
             return str(-total % 10)
-        stored = {'nhm9': 'd33039dd', 'nmp5': 'd33039dd', 'nhm5': 'd4373edc', 'nsm5': 'd5313ad9'}
+        stored = {'nhm9': 'd33039dd', 'nmp5': 'd33039dd', 'nhm5': 'd4373edc', 'nsm5': 'd5313ad9',
+                  'nhm2': 'd1363ed4', 'nhm6': 'd43537dc'}
         for model, value in stored.items():
             imei = PRODUCTS[model].imei14 + check_digit(PRODUCTS[model].imei14)
             key = bytes(a ^ b for a, b in zip(bytes.fromhex('e2163bbc'), imei[11:15].encode()))
@@ -156,8 +157,8 @@ class CallTest(unittest.TestCase):
         events, _ = schedule(MODELS['nhm6'], 'lab')
         timed = [(at, name) for at, name, _ in events]
         self.assertEqual(timed[5], (16, 'Menu'))  # OK two seconds after the last digit
-        self.assertIn((26.5, 'Menu'), timed)  # Time 12:00
-        self.assertIn((37, 'Menu'), timed)  # Date 01.01.2003
+        self.assertIn((28.5, 'Menu'), timed)  # Time 12:00
+        self.assertIn((39, 'Menu'), timed)  # Date 01.01.2003
         self.assertIn((48, 'Laboratory BTS page'), timed)
 
     def test_5210_later_low_writes_carry_the_synthetic_records(self):

@@ -124,7 +124,9 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         'idle.png': '5871dd93badb1fa410dd22a6b7a12cf2d3b8f938e1514e989858dd45a2b35b74',
         'ringing.png': '192bcfd254b3042d6517f267c577f0b86a28db937bc0eb082c6d44a305a6b928'}),
     # The 3330's own journal asks for the clock after the code: 12:00, then
-    # 01.01.2003; idle follows at about 42 s, so the page waits until 48.
+    # 01.01.2003. The time prompt appears at about 23.5 s and the date prompt
+    # at about 30.5 s; registration timing moves them by a second, so the
+    # keys follow each by 1.5 s or more. Idle follows at about 44.5 s.
     'nhm6': dict(name='3330', page=48, code=True, code_ok=16, send='Menu', end='Menu', sip_delay=27,
         # Messages, Write messages; the T9 editor starts lower case, so # first.
         write=['Menu', 'Scroll Down', 'Menu', 'Menu', 'Keypad #', 'Keypad 2', 'Menu', 'Menu'],
@@ -132,7 +134,7 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
                     '0035a18b0387de3369612f67d781b97ed4119f0da38c049f737ed880115a42d2'},
         sms_outgoing_frames={'sms_sent.png':
                     '24a37b8bddc4a462c5efd64f1337c9744bdc16f0c7d98ddf720ffa4d8b81b44c'},
-        setup=[(23, 'Keypad 1'), (23.5, 'Keypad 2'), (24, 'Keypad 0'), (24.5, 'Keypad 0'), (26.5, 'Menu'), (31.0, 'Keypad 0'), (31.5, 'Keypad 1'), (32.0, 'Keypad 0'), (32.5, 'Keypad 1'), (33.0, 'Keypad 2'), (33.5, 'Keypad 0'), (34.0, 'Keypad 0'), (34.5, 'Keypad 3'), (37, 'Menu')],
+        setup=[(25, 'Keypad 1'), (25.5, 'Keypad 2'), (26, 'Keypad 0'), (26.5, 'Keypad 0'), (28.5, 'Menu'), (33.0, 'Keypad 0'), (33.5, 'Keypad 1'), (34.0, 'Keypad 0'), (34.5, 'Keypad 1'), (35.0, 'Keypad 2'), (35.5, 'Keypad 0'), (36.0, 'Keypad 0'), (36.5, 'Keypad 3'), (39, 'Menu')],
         frames={
         'idle.png': '04ee0e57cce0070de4651e58e7a8a4e3e6a559ee6496c47483d1fa2fcff00339',
         'ringing.png': '239c621371242d8175bdcb62d583da68962bf88e2dc60e920ab098edd6e71a52'}),

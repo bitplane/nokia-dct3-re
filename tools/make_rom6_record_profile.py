@@ -75,20 +75,18 @@ PRODUCTS = {
                     0x1d0000, 0x10000, 0x10000, 3, 0x4800, '49015420629331', skip_uncommitted=True),
     # The 3410 (NHM-2) v5.46E with its own virgin PMM: the active EEPROM
     # journal is the 8 KiB sector at 8c000 (sequence 4; 8e000 holds 3),
-    # version 3, base record 1390. (Its 0644 holds d1363ed4, which would read
-    # as 12345 for 621/8, but the 3410 then rejects its code at boot: it is
-    # not this scrambled copy, and the example IMEI stays.)
+    # version 3, base record 1390. Its 0644 is the scrambled code (item 0701,
+    # checked at 3d8d32 against RAM 12eb54): d1363ed4 is 12345 for 621/8.
     'nhm2': Product('noki3410/3410f546e.fls', 'e650b8a289b434f2c8260c68e44e70e84e41b4cc',
                     'noki3410/3410 virgin eeprom 005f0000.fls', 'c1cb3a37efc11ea57b96969d2b01ca0f3b0f6bbe',
-                    0x370000, 0x8c000, 0x2000, 3, 0x1390, size=0x400000),
+                    0x370000, 0x8c000, 0x2000, 3, 0x1390, '49015420625621', size=0x400000),
     # The 3330 (NHM-6) v4.50E with its own virgin journal sector: version 3,
-    # base 3800, 12345 in clear at 0110, as on the 3350. Its 0674 holds
-    # d43537dc (12345 for 318/0), but with that IMEI the clock prompt comes
-    # later and the lab's clock keys miss it, and no gate has met the fault,
-    # so the example IMEI stays.
+    # base 3800, 12345 in clear at 0110, as on the 3350. Its 0674 is the
+    # scrambled code (item 0701, checked at 3894b0 against RAM 1265d0):
+    # d43537dc is 12345 for 318/0.
     'nhm6': Product('noki3330/3330f450e.fls', '7e88caa4963c57ebbd4d919023e38103ff8b528a',
                     'noki3330/3330 virgin eeprom 005f0000.fls', '68481effb39d90a1639e8f261009c66e97d3e668',
-                    0x3f0000, 0, 0x10000, 3, 0x3800),
+                    0x3f0000, 0, 0x10000, 3, 0x3800, '49015420626318'),
     # The 5210 (NSM-5) v5.40E with its own virgin journal sector: version
     # 301, base 8000, 12345 in clear at 0110; d5313ad9 at 0680 is 12345 for
     # 255/5.

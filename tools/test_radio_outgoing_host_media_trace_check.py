@@ -26,6 +26,17 @@ class HostMediaTraceCheckTest(unittest.TestCase):
             "gsm_call_adapter: media direction=downlink id=1 sequence=200 "
             "result=rejected\n", ""), 2, standalone=True)
 
+    def test_accepts_return_to_pch_before_late_media(self):
+        late = ("gsm_call_adapter: media direction=downlink id=1 sequence=200 "
+                "result=rejected\n")
+        check(TRACE.replace(late, "") + late, 2)
+
+    def test_rejects_pch_only_before_release(self):
+        trace = "PCH no-identity fill\n" + TRACE.replace(
+            "PCH no-identity fill\n", "")
+        with self.assertRaises(ValueError):
+            check(trace, 2)
+
     def test_rejects_sequence_gap(self):
         with self.assertRaises(ValueError):
             check(TRACE.replace("sequence=1", "sequence=2"), 2)

@@ -239,13 +239,36 @@ included, as the 8850, 8210 and 8250 fixtures already did for their
 acquired codes. Their default flash images and pins changed with it, and
 all their gates pass. The 5510 and 5210 had not met the fault in a gate.
 
-Two products keep the example IMEI. The 3410's 0644 (d1363ed4) and the
-3330's 0674 (d43537dc) would also decode to 12345, for 6218 and 3180, but
-the matching IMEI makes the 3410 reject its code at boot, so its record is
-something else. On the 3330 it moves the clock prompt late enough that the
-lab's clock keys miss it. Neither has shown the fault in a gate. The 3310's
-SIP host now also calls 30 s after registration, since its code entry ends
-later.
+The 3310's SIP host now also calls 30 s after registration, since its code
+entry ends later.
+
+*Follow-up, 2026-12-20: the 3410 and 3330.* Both were first left on the
+example IMEI. Their firmware has the same check as the 3350 (3410: 3d8d32
+against RAM 12eb54; 3330: 3894b0 against RAM 1265d0; both item 0701 and key
+e2163bbc), so their 0644 (d1363ed4) and 0674 (d43537dc) are the scrambled
+code, 12345 for 621/8 and 318/0. Both now get those IMEIs. The two problems
+the matching IMEIs seemed to cause were timing:
+
+- **3330.** The IMEI changes the phone's random access, so with it the first
+  access succeeds and registration ends about 0.9 s earlier, overlapping the
+  code's OK. Everything after moves by a second, and the lab's first time
+  digit came before the Time prompt. The prompt had been only 0.5 s ahead of
+  that key even on the old IMEI. The clock keys now come 2 s later, at least
+  1.5 s after each prompt.
+- **3410.** It did not reject its code. It hung in its flash erase loop
+  (RAM 17d344..17d3ca) and never acknowledged the Location Update Accept,
+  until the CCONT watchdog reset it 43 s later. The loop polls SR7 and
+  suspends the erase (B0h) whenever an IRQ or FIQ is pending. Here a FIQ0
+  that the DSP raised at 14.142067 s reached the ARM at 14.142095 s, after the
+  erase had completed at 14.142095: the ARM had run ahead to the flash timer,
+  and the C54x caught up only then. Suspending a finished erase returns the
+  ST part to Read Array (M28W640EC Table 32, Erase complete, B0h), and the
+  poll then reads the array byte at 3fff01 (60) forever. On the phone the FIQ
+  comes 28 us before completion, a normal suspend. The ST flash now asks the
+  scheduler for a 1 us interleave while an operation runs
+  (`patches/mame-intelfsh-st-interleave.patch`), within an ARM7's own
+  interrupt latency, so the FIQ reaches the ARM within a microsecond of the
+  DSP raising it. Only the 3410 uses this part.
 
 **ROM4 siblings have muted audio.** With their keys fixed, the 6130, 6190,
 5190, 5130 and 6150 carry calls, but the lab measures their earpiece tone

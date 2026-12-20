@@ -43,14 +43,14 @@ def check(text: str, frames: int = 8, standalone: bool = False) -> None:
         ("network Disconnect", NETWORK_DISCONNECT),
         ("RR Channel Release", RR_RELEASE),
     ]
+    released = require_ordered(text, checkpoints, "host GSM-FR media")
+    # The host's late frame and the phone's return to paging are independent
+    # after the channel release: either may come first.
+    after_release = [("return to PCH", PCH)]
     if not standalone:
-        checkpoints.append(("late media rejection", LATE_MEDIA))
-    checkpoints.append(("return to PCH", PCH))
-    require_ordered(
-        text,
-        checkpoints,
-        "host GSM-FR media",
-    )
+        after_release.append(("late media rejection", LATE_MEDIA))
+    for checkpoint in after_release:
+        require_ordered(text, [checkpoint], "host GSM-FR media", released)
     sequences = [int(match.group("seq")) for match in DOWNLINK.finditer(text)]
     expected = list(range(len(sequences) if standalone else frames))
     if sequences != expected or (standalone and len(sequences) < frames):

@@ -148,6 +148,15 @@ not evidence that a handset's authentic factory OTP has been recovered.
   unmodeled; the physical handset VPP/RP# connections remain unproved.
 - Suspend completes immediately in the command abstraction. Electrical latency
   and board-specific timing are unmeasured.
+- While a program or erase runs, the part asks the scheduler for a 1 us
+  interleave until it completes (`mame-intelfsh-st-interleave.patch`; the
+  window's end is saved and restored on load). Perfect interleave is not
+  used: on a machine without a CPU its quantum is 1 ps, and `sttest` never
+  finished an erase. Firmware that suspends for
+  each pending interrupt needs them on time: at the default interleave a DSP
+  FIQ could reach the ARM only at the operation's completion, and the 3410
+  then suspended a finished erase and polled array data forever (see
+  `docs/stability_soak.md`, 2026-12-20).
 - Reset cancels pending timers without committing their data. Retaining prior
   cells is an emulator policy: physical interrupted cells are unspecified and
   may require erasure before reuse.

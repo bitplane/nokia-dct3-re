@@ -1,0 +1,99 @@
+diff --git a/src/devices/machine/intelfsh.h b/src/devices/machine/intelfsh.h
+--- a/src/devices/machine/intelfsh.h
++++ b/src/devices/machine/intelfsh.h
+@@ -269,6 +269,7 @@
+ protected:
+ 	virtual void device_start() override ATTR_COLD;
+ 	virtual void device_reset() override ATTR_COLD;
++	virtual void device_post_load() override;
+ 	virtual void nvram_default() override;
+ 	virtual bool nvram_read(util::read_stream &file) override;
+ 	virtual bool nvram_write(util::write_stream &file) override;
+@@ -290,6 +291,7 @@
+ 	bool check_vpp();
+ 	void start_program(unsigned words);
+ 	void start_otp_program(uint32_t address, uint16_t data);
++	void arm_operation(const attotime &duration);
+ 	TIMER_CALLBACK_MEMBER(operation_complete);
+ 
+ 	std::array<uint8_t, 71> m_st_locks{};
+@@ -308,6 +310,7 @@
+ 	uint32_t m_erase_address = 0;
+ 	attotime m_program_remaining;
+ 	attotime m_erase_remaining;
++	attotime m_interleave_until; // end of the interleave boost arm_operation requested
+ 	emu_timer *m_operation_timer = nullptr;
+ };
+ 
+diff --git a/src/devices/machine/intelfsh.cpp b/src/devices/machine/intelfsh.cpp
+--- a/src/devices/machine/intelfsh.cpp
++++ b/src/devices/machine/intelfsh.cpp
+@@ -326,6 +326,14 @@
+ 	save_item(NAME(m_erase_address));
+ 	save_item(NAME(m_program_remaining));
+ 	save_item(NAME(m_erase_remaining));
++	save_item(NAME(m_interleave_until));
++}
++
++void st_m28w320ect_device::device_post_load()
++{
++	// The scheduler's quantum list is not in the save image.
++	if (m_interleave_until > machine().time())
++		machine().scheduler().add_quantum(attotime::from_usec(1), m_interleave_until - machine().time());
+ }
+ 
+ void st_m28w320ect_device::device_reset()
+@@ -491,10 +499,25 @@
+ 	m_program_suspended = false;
+ 	// ST Table 8 typical word/page programming interval, not measured.
+ 	m_program_remaining = attotime::from_usec(10);
+-	m_operation_timer->adjust(m_program_remaining);
++	arm_operation(m_program_remaining);
+ 	update_status();
+ }
+ 
++void st_m28w320ect_device::arm_operation(const attotime &duration)
++{
++	// Firmware that suspends an erase for each interrupt (NHM-2 v5.46 polls
++	// SR7 and writes B0h whenever an IRQ/FIQ is pending) needs interrupts
++	// delivered when they are raised. At the default interleave another CPU
++	// can raise one during the slice that this timer ends; the CPU then sees
++	// it only after completion, suspends a finished erase, and per Table 32
++	// reads array data instead of status, which never shows SR7. A 1 us
++	// slice is within an ARM7's own interrupt latency at 13 MHz; a
++	// CPU-less machine's perfect quantum (1 ps) would never finish an erase.
++	m_operation_timer->adjust(duration);
++	m_interleave_until = std::max(m_interleave_until, machine().time() + duration);
++	machine().scheduler().add_quantum(attotime::from_usec(1), duration);
++}
++
+ TIMER_CALLBACK_MEMBER(st_m28w320ect_device::operation_complete)
+ {
+ 	if (m_program_active && !m_program_suspended)
+@@ -560,7 +583,7 @@
+ 	// Protection programming has no separately specified typical duration;
+ 	// use the nominal word-program interval, not a measured OTP pulse model.
+ 	m_program_remaining = attotime::from_usec(10);
+-	m_operation_timer->adjust(m_program_remaining);
++	arm_operation(m_program_remaining);
+ 	update_status();
+ }
+ 
+@@ -619,7 +642,7 @@
+ 			// Full datasheet Table 8; no cell-pulse model.
+ 			m_erase_remaining = block(address) >= 63
+ 					? attotime::from_msec(400) : attotime::from_seconds(1);
+-			m_operation_timer->adjust(m_erase_remaining);
++			arm_operation(m_erase_remaining);
+ 		}
+ 		update_status();
+ 		return;
+@@ -662,7 +685,7 @@
+ 		const attotime remaining = m_program_suspended ? m_program_remaining : m_erase_remaining;
+ 		if (m_program_suspended) m_program_suspended = false;
+ 		else m_erase_suspended = false;
+-		m_operation_timer->adjust(std::max(attotime::from_nsec(1), remaining));
++		arm_operation(std::max(attotime::from_nsec(1), remaining));
+ 		m_flash_mode = FM_READSTATUS;
+ 		update_status();
+ 		return;

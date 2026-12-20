@@ -29,9 +29,9 @@ DEFAULTS = {
     'noki8890': ('nsb6', 'nsb6_lab_flash.bin', 0x200000, 'fbf609d6498de4f6b87d8be58e817c8edbb4da7d'),
     'noki6250': ('nhm3', 'nhm3_lab_flash.bin', 0x400000, 'abbb9b893c7e0973d57589818856b729f18c2a1e'),
     'noki8210': ('nsm3', 'nsm3_lab_flash.bin', 0x200000, 'a356ceaabe943c4a5a0631e41385b027d9ed84d3'),
-    'noki3410': ('nhm2', 'nhm2_lab_flash.bin', 0x400000, 'ee0fd54abafc54bd0dd84af4520e24caae45416d'),
+    'noki3410': ('nhm2', 'nhm2_lab_flash.bin', 0x400000, '6b0d56fd1e83ea99979b62c40f0e36598ceda9bb'),
     'noki3310': ('nhm5', 'nhm5_lab_flash.bin', 0x200000, 'c1e9d123673d442fb99a7cd5cf8e89f75953ea98'),
-    'noki3330': ('nhm6', 'nhm6_lab_flash.bin', 0x400000, 'c5b581eff55ef7eb09dad88e34b4fa09b8c5f684'),
+    'noki3330': ('nhm6', 'nhm6_lab_flash.bin', 0x400000, '5ef140f5280a11a230ca5301e0f272da8a98fc25'),
     'noki5210': ('nsm5', 'nsm5_lab_flash.bin', 0x400000, '84f11479b564b7f67f18a2ff65ea4f7ed66876e1'),
     'noki6210': ('npe3', 'npe3_lab_flash.bin', 0x400000, '0d76652ca7e2864fca7394a2f398febee02624b2'),
 }
