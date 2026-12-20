@@ -467,6 +467,8 @@ host noise of several per cent. Removing the redundant writes drops only a
 fifth of the slices. The connected minimums for no quantum and 2 us differ by
 about 0.6 s over 4.2 M slices, or 0.15 us a slice, so slice overhead is about
 3 % of the call in all. The redundant writes stay.
+The resulting ARM/DSP timing error is measured in
+[the DSP interface](dsp_interface.md#armdsp-timing-error).
 
 ### Restructurings that did not pay (2026-11-23)
 

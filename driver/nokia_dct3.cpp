@@ -193,6 +193,8 @@ void nokia_dct3_state::machine_start()
 	// Passive research logging uses MAME's standard -verbose switch.  Product
 	// composition and hardware timing are configured by machine_config.
 	m_trace_enabled = machine().options().verbose();
+	if (m_trace_enabled && m_dsp_c54x)
+		machine().add_notifier(MACHINE_NOTIFY_EXIT, machine_notify_delegate(&nokia_dct3_state::xcpu_report, this));
 	m_pup->set_trace(m_trace_enabled);
 	m_kbgpio->set_trace(m_trace_enabled);
 	// A BIOS-specific override replaces the whole bootstrap contract rather
@@ -787,22 +789,76 @@ void nokia_dct3_state::sim_detect_w(int state)
 	}
 }
 
+void nokia_dct3_state::xcpu_note(xcpu_signal signal)
+{
+	// DSP->ARM signals: how far the ARM's clock has already run past the
+	// DSP's. ARM->DSP signals: how far the ARM is ahead of the DSP that will
+	// see them. Both are bounded by the scheduler slice (MAD2 timer 0 ends one
+	// every 30.25 us), not by anything the silicon does.
+	if (!m_trace_enabled || !m_dsp_c54x)
+		return;
+	device_execute_interface &arm = *m_maincpu;
+	device_execute_interface &dsp = *subdevice<cpu_device>("dsp_c54x:cpu");
+	const bool late = signal <= XCPU_SERVICE_IRQ;
+	const attotime ahead = late ? arm.local_time() : machine().time();
+	const attotime behind = late ? machine().time() : dsp.local_time();
+	const double us = ahead > behind ? (ahead - behind).as_double() * 1e6 : 0.0;
+	static constexpr double edges_us[6] = { 0.001, 1, 10, 100, 577, 4615 };
+	unsigned bucket = 0;
+	while (bucket < 6 && us >= edges_us[bucket])
+		bucket++;
+	xcpu_stat &stat = m_xcpu[signal];
+	stat.count++;
+	stat.bucket[bucket]++;
+	stat.sum_us += us;
+	if (us > stat.max_us)
+	{
+		stat.max_us = us;
+		stat.max_at = machine().time().as_double();
+	}
+}
+
+void nokia_dct3_state::xcpu_report()
+{
+	static char const *const names[XCPU_SIGNALS] = { "fiq0", "fiq1", "service_irq", "doorbell", "mailbox", "dsp_reset" };
+	for (unsigned signal = 0; signal < XCPU_SIGNALS; signal++)
+	{
+		xcpu_stat const &stat = m_xcpu[signal];
+		if (stat.count)
+			osd_printf_info("xcpu_latency: signal=%s direction=%s count=%u mean_us=%.3f max_us=%.3f max_at=%.6f "
+					"buckets_us=<0.001:%u,<1:%u,<10:%u,<100:%u,<577:%u,<4615:%u,more:%u\n",
+					names[signal], signal <= XCPU_SERVICE_IRQ ? "dsp_to_arm_late" : "arm_to_dsp_early",
+					unsigned(stat.count), stat.sum_us / stat.count, stat.max_us, stat.max_at,
+					unsigned(stat.bucket[0]), unsigned(stat.bucket[1]), unsigned(stat.bucket[2]), unsigned(stat.bucket[3]),
+					unsigned(stat.bucket[4]), unsigned(stat.bucket[5]), unsigned(stat.bucket[6]));
+	}
+}
+
 void nokia_dct3_state::dsp_fiq0_w(int state)
 {
 	if (state)
+	{
+		xcpu_note(XCPU_FIQ0);
 		m_mad2->assert_fiq(0);
+	}
 }
 
 void nokia_dct3_state::dsp_fiq1_w(int state)
 {
 	if (state)
+	{
+		xcpu_note(XCPU_FIQ1);
 		m_mad2->assert_fiq(1);
+	}
 }
 
 void nokia_dct3_state::dsp_service_irq_w(int state)
 {
 	if (state)
+	{
+		xcpu_note(XCPU_SERVICE_IRQ);
 		m_mad2->assert_irq(4);
+	}
 }
 
 void nokia_dct3_state::dsp_tx_commit_w(int state)
@@ -817,11 +873,13 @@ void nokia_dct3_state::dsp_service_pending_w(int state)
 
 void nokia_dct3_state::dsp_doorbell_w(int state)
 {
+	xcpu_note(XCPU_DOORBELL);
 	m_dsp_backend->doorbell_w(state);
 }
 
 void nokia_dct3_state::dsp_reset_w(int state)
 {
+	xcpu_note(XCPU_DSP_RESET);
 	m_dsp_backend->reset_line_w(state);
 	if (state && m_dsp_c54x)
 	{
@@ -999,6 +1057,8 @@ void nokia_dct3_state::dsp_ram_w(offs_t offset, uint16_t data, uint16_t mem_mask
 				m_maincpu->state_int(arm7_cpu_device::ARM7_R14),
 				machine().time().as_double());
 	m_dsp_backend->mcu_shared_write(byte_offset);
+	if (byte_offset == 0x0fe || byte_offset == 0x100)
+		xcpu_note(XCPU_MAILBOX);
 	if (m_dsp_c54x && (byte_offset == 0x0fe || byte_offset == 0x100))
 	{
 		// These are the alternating ownership mailboxes used by the ROM4

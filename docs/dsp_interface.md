@@ -1130,6 +1130,48 @@ endpoint transmits nothing rather than manufacturing a measurement report.
 Meaningful measurement-report/system-information payload production and
 consumption remain to be connected to their Layer-3 owners.
 
+## ARM/DSP timing error
+
+MAME runs the ARM through each scheduler timeslice before the C54x catches
+up. A signal the DSP raises therefore reaches the ARM late by however far
+the ARM's clock has already run, and a signal the ARM raises reaches the
+DSP early by the same gap. The DSP also sees every ARM write from that
+slice at once, including writes made after the doorbell. MAD2 timer 0
+(33,055 Hz) ends a slice at least every 30.25 us, which bounds the error.
+Real silicon takes an ARM7 FIQ within about 2 us.
+
+`-verbose` runs of native-DSP machines print one `xcpu_latency:` line per
+signal at exit: count, mean, maximum and when it happened, and a histogram.
+DSP-to-ARM signals (FIQ0, FIQ1, service IRQ) report lateness; ARM-to-DSP
+signals (doorbell, ROM4 upload mailboxes, DSP reset) report earliness.
+Measured 2026-12-20 on whole lab calls:
+
+| Lab call | FIQ0 count | FIQ0 mean | FIQ0 max | Doorbell mean | Doorbell max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 3410 (NHM-2, ROM6) | 127,620 | 7.4 us | 30.4 us | 10.2 us | 30.2 us |
+| 8210 (NSM-3, ROM6) | 135,077 | 8.5 us | 30.4 us | 10.6 us | 30.1 us |
+| 6130 (NSK-3, ROM4) | 41,234 | 11.2 us | 30.4 us | 4.6 us | 11.1 us |
+
+A machine-wide scheduler quantum would shrink the error, at this cost in
+lab-call wall time (all calls passed):
+
+| Maximum slice | 3410 | 8210 | 6130 | Worst FIQ0 lateness (3410) |
+| --- | ---: | ---: | ---: | ---: |
+| 30 us (today) | 25.4 s | 24.0 s | 19.8 s | 30.4 us |
+| 10 us | +1.6 % | | | 10.6 us |
+| 3 us | +5 % | +5 % | +3 % | 3.2 us |
+| 1 us | +10 % | +13 % | +6 % | 1.6 us |
+
+Decision (2026-12-20): keep today's timing, because real-time calls matter
+more than an error no gate observes. Tighten the interleave only where
+firmware demonstrably depends on it, for as long as it does. Two places do so
+today: the ROM4 upload mailboxes and the reset release (`perfect_quantum` for
+100 us), and the ST flash while it programs or erases (1 us; the NHM-2
+erase-suspend hang in [flash storage](flash_storage.md)). When a failure looks
+timing-related, run it with `-verbose` and compare the time of the
+`xcpu_latency` maximum with the failure. See also the speed trade-off in
+[C54x pipeline speed](c54x_pipeline_speed.md).
+
 ## Remaining map coverage
 
 - Primitives not exercised by a named scenario retain static-only status;

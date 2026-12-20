@@ -243,6 +243,14 @@ private:
 	void mbus_tx_w(u8 data);
 	void dsp_fiq0_w(int state);
 	void dsp_fiq1_w(int state);
+	// Cross-processor timing error (-verbose only): the ARM runs each
+	// timeslice before the C54x catches up, so DSP signals reach the ARM late
+	// and ARM signals reach the DSP early. See docs/dsp_interface.md.
+	enum xcpu_signal : unsigned { XCPU_FIQ0, XCPU_FIQ1, XCPU_SERVICE_IRQ, XCPU_DOORBELL, XCPU_MAILBOX, XCPU_DSP_RESET, XCPU_SIGNALS };
+	struct xcpu_stat { u64 count = 0; u64 bucket[7] = {}; double sum_us = 0, max_us = 0, max_at = 0; };
+	xcpu_stat m_xcpu[XCPU_SIGNALS];
+	void xcpu_note(xcpu_signal signal);
+	void xcpu_report();
 	void dsp_service_irq_w(int state);
 	void dsp_tx_commit_w(int state);
 	void dsp_service_pending_w(int state);
