@@ -356,6 +356,7 @@ private:
 	downlink_kind apply_outgoing_termination();
 	void publish_call_alerting_output();
 	void publish_call_active_output();
+	void publish_handover_output();
 	void publish_release_waiting_output();
 	void clear_dedicated_cipher();
 	downlink_kind queue_downlink(
@@ -368,6 +369,7 @@ private:
 	output_finder<> m_call_alerting_output;
 	output_finder<> m_call_active_output;
 	output_finder<> m_release_waiting_output;
+	output_finder<> m_handover_output;
 	devcb_write_line m_reset_cb;
 	bool m_authentication_required = false;
 	bool m_authentication_for_service = false;

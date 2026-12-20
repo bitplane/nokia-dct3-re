@@ -15,6 +15,8 @@ local call_active_output =
 local call_release_waiting_output =
 		machine.devices[":gsm_session"]:output(
 				"nokia_gsm_call_release_waiting_handset")
+local handover_on_target_output =
+		machine.devices[":gsm_session"]:output("nokia_gsm_handover_on_target")
 local output_dir = os.getenv("NOKIA_DCT3_SNAPSHOT_DIR") or ".."
 local boot_summary_path = os.getenv("NOKIA_DCT3_BOOT_SUMMARY")
 local ram_dump_path = os.getenv("NOKIA_DCT3_RAM_DUMP")
@@ -151,6 +153,9 @@ local state_roundtrip_end_delay = env_number(
 		"NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS", -1) / 1000
 local state_roundtrip_end_key =
 		os.getenv("NOKIA_DCT3_STATE_ROUNDTRIP_END_KEY") or "enter"
+local state_roundtrip_event = os.getenv("NOKIA_DCT3_STATE_ROUNDTRIP_EVENT") or ""
+local state_roundtrip_event_delay = env_number(
+		"NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS", 0) / 1000
 local state_roundtrip_replay = env_number(
 		"NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS", 0) / 1000
 local state_roundtrip_keys = {}
@@ -1143,6 +1148,32 @@ end
 if state_roundtrip_at >= 0 then
 	local state_timer = coroutine.create(function()
 		if not wait_for(state_roundtrip_at) then return end
+		if state_roundtrip_event ~= "" then
+			-- Act a fixed delay after a lab-network event rather than at an
+			-- absolute time, so registration timing changes cannot move the
+			-- round trip out of the procedure under test.
+			local outputs = {
+				handover = handover_on_target_output,
+				alerting = call_alerting_output,
+				active = call_active_output,
+			}
+			local output = outputs[state_roundtrip_event]
+			if not output then
+				machine:logerror("state_roundtrip: unknown event " ..
+						state_roundtrip_event .. "\n")
+				return
+			end
+			local deadline = emulation_seconds() + 60
+			repeat if not wait_for(0.001) then return end until
+					output:get() ~= 0 or emulation_seconds() >= deadline
+			if output:get() == 0 then
+				machine:logerror("state_roundtrip: " .. state_roundtrip_event ..
+						" wait timeout\n")
+				return
+			end
+			if state_roundtrip_event_delay > 0 and
+					not wait_for(state_roundtrip_event_delay) then return end
+		end
 		if state_roundtrip_wait_release then
 			local deadline = emulation_seconds() + 60
 			repeat if not wait_for(0.001) then return end until

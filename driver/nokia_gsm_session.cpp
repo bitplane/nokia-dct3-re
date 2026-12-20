@@ -19,6 +19,7 @@ nokia_gsm_session_device::nokia_gsm_session_device(
 	m_call_alerting_output(*this, "nokia_gsm_call_alerting"),
 	m_call_active_output(*this, "nokia_gsm_call_active"),
 	m_release_waiting_output(*this, "nokia_gsm_call_release_waiting_handset"),
+	m_handover_output(*this, "nokia_gsm_handover_on_target"),
 	m_reset_cb(*this)
 {
 }
@@ -179,6 +180,7 @@ void nokia_gsm_session_device::device_reset()
 			u8(nokia_gsm_network_device::outgoing_call_outcome::connect);
 	publish_call_alerting_output();
 	publish_call_active_output();
+	publish_handover_output();
 	publish_release_waiting_output();
 	m_incoming_service = u8(incoming_service::none);
 	m_sms_delivery_index = 0;
@@ -720,6 +722,7 @@ nokia_gsm_session_device::downlink_acknowledged()
 		clear_pending_downlink();
 		m_state = u8(state::incoming_call_active);
 		publish_call_active_output();
+		publish_handover_output();
 		return downlink_kind::none;
 	}
 
@@ -846,6 +849,7 @@ nokia_gsm_session_device::downlink_acknowledged()
 		clear_pending_downlink();
 		m_state = u8(state::incoming_call_active);
 		publish_call_active_output();
+		publish_handover_output();
 		return downlink_kind::none;
 	}
 
@@ -883,6 +887,7 @@ nokia_gsm_session_device::downlink_acknowledged()
 				clear_pending_downlink();
 				m_state = u8(state::incoming_call_active);
 				publish_call_active_output();
+				publish_handover_output();
 				return downlink_kind::none;
 			}
 		}
@@ -991,6 +996,7 @@ nokia_gsm_session_device::downlink_acknowledged()
 		}
 		m_state = u8(state::idle);
 		publish_call_active_output();
+		publish_handover_output();
 		clear_dedicated_cipher();
 		return downlink_kind::release_complete;
 	}
@@ -1015,6 +1021,7 @@ nokia_gsm_session_device::receive_layer3(
 		m_handover_target_arfcn = 0;
 		m_handover_reference = 0;
 		m_state = u8(state::incoming_call_active);
+		publish_handover_output();
 		LOGMASKED(LOG_GSM_SESSION,
 				"gsm_session: handover complete serving=%u t=%.6f\n",
 				m_serving_arfcn, machine().time().as_double());
@@ -1708,6 +1715,7 @@ nokia_gsm_session_device::receive_layer3(
 		}
 		m_state = u8(state::incoming_call_active);
 		publish_call_active_output();
+		publish_handover_output();
 		return downlink_kind::none;
 	}
 
@@ -1725,6 +1733,7 @@ nokia_gsm_session_device::receive_layer3(
 		if (leg >= 0)
 			set_call_leg_state(unsigned(leg), call_leg_state::active);
 		publish_call_active_output();
+		publish_handover_output();
 		if (m_outgoing_termination_accepted)
 			return apply_outgoing_termination();
 		return downlink_kind::none;
@@ -1763,6 +1772,7 @@ nokia_gsm_session_device::receive_layer3(
 		m_incoming_call_digits_length = 0;
 		m_state = u8(state::idle);
 		publish_call_active_output();
+		publish_handover_output();
 		clear_dedicated_cipher();
 		return downlink_kind::release_complete;
 	}
@@ -2156,6 +2166,15 @@ void nokia_gsm_session_device::publish_release_waiting_output()
 	m_release_waiting_output = m_release_waiting;
 }
 
+void nokia_gsm_session_device::publish_handover_output()
+{
+	// High from the handset's acceptance of Handover Command (its channel
+	// configuration) until completion or rollback: the window a harness can
+	// act in while the handset is on the target channel.
+	m_handover_output = m_state == u8(state::awaiting_handover_result) &&
+			m_pending_downlink.kind != u8(downlink_kind::handover_command);
+}
+
 bool nokia_gsm_session_device::begin_traffic_assignment()
 {
 	if (m_state != u8(state::awaiting_traffic_assignment))
@@ -2199,6 +2218,7 @@ bool nokia_gsm_session_device::handover_channel_configured(
 	// does not complete the RR procedure. Channel configuration is the first
 	// observable handset acceptance; completion still belongs to the target.
 	clear_pending_downlink();
+	publish_handover_output();
 	return true;
 }
 
@@ -2213,6 +2233,7 @@ bool nokia_gsm_session_device::handover_rollback_completed(
 	m_handover_target_arfcn = 0;
 	m_handover_reference = 0;
 	m_state = u8(state::incoming_call_active);
+	publish_handover_output();
 	LOGMASKED(LOG_GSM_SESSION,
 			"gsm_session: handover rollback serving=%u t=%.6f\n",
 			m_serving_arfcn, machine().time().as_double());

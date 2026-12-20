@@ -884,7 +884,13 @@ weaker than the serving carrier so idle reselection does not pre-empt handover.
 `make verify-radio-handover` protects command, retune, Physical Information,
 SABM/UA, organic Handover Complete, continued media and call teardown.
 `make verify-radio-handover-failure-state` protects the timed cell-B-to-cell-A
-rollback and a mid-procedure machine-state round trip.  These fixtures are a
+rollback and a mid-procedure machine-state round trip.  The round trip runs
+150 ms after the lab network's `nokia_gsm_handover_on_target` output rises
+(the handset configured the target channel; it falls at completion or
+rollback), selected by `NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=handover` and
+`NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS`, so registration timing changes
+cannot move it out of the procedure.  `alerting` and `active` select the call
+outputs the same way.  These fixtures are a
 bounded laboratory-network composition, not a general RF propagation model.
 The corresponding NHM-5 gates are `make verify-3310-radio-handover` and
 `make verify-3310-radio-handover-failure-state`.
