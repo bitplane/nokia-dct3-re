@@ -445,6 +445,15 @@ Measured on the lean call (30 emulated seconds, about 500 M DSP clocks):
   needs an explicit scheduler quantum, so the coupling stops being
   incidental.
 
+### Current figure (2026-12-20)
+
+`make bench-6210-call` on an ordinary (non-PGO) build of da7f5567, unpinned,
+with the host lightly loaded: boot to answer 6.81 CPU s, connected 10 s
+10.93 CPU s, 0.91x real time. That is inside November's 0.90-0.94x for
+non-PGO builds, so December's fidelity fixes cost no measurable speed.
+More would need the pipeline restructuring described above. `perf` is not
+available to ordinary users on the current host (`perf_event_paranoid`).
+
 ### An explicit ARM/DSP sync interval does not pay (2026-11-24)
 
 A prototype sent only real FIQ and IRQ changes and added a fixed scheduler
