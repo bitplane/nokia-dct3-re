@@ -117,6 +117,29 @@ at 372 clocks each), so a real phone must tolerate this, and these gates are
 leaning on some other boot timing that is too fast or too slow relative to the
 SIM. The change is shelved until that is found; the patch is not in the tree.
 
+The 6210 branch was traced to its source (2026-12-21). Both builds receive the
+same CHANNEL_CHANGED_CNF (`89`) at 10.33 s; what differs is whether MM has
+selected the PLMN yet. MM's `15ae` → `09c8` → `07d4` → `03ec` chain runs
+after about 0.57 s of CPU-bound boot UI construction (a widget-tree search at
+`499198`, reached from the task loop at `4fd6b7`). That UI work starts after a
+particular SMS record request, which slower SIM reads push from 9.27 s to
+10.11 s. With `03ec` before the CNF, RR camps (`46`/`02`) and registers. With
+it after, RR starts a background PLMN search (`57 03050000`). The peer answers
+with one `8b` scan report (search state 4, counts 1,0,0). The firmware then asks
+for mode-4 synchronisation to the scanned serving carrier (TX `11`, ARFCN 1),
+which the peer ignores because ARFCN 1 is on no neighbour list, so the search
+never ends. The late-PIN gate takes the same search but on an isolated cell,
+where no sync request follows. A real DSP always answers a sync request.
+An experiment (patch in `tmp/peer-scan-sync-experiment.patch`) that answered it
+with an `88` success (status 0, F=0, P=0) and accepted the next mode-2 RSSI
+request moved the firmware further (`38afea` consumed the result), but
+registration still did not follow, and the `2d0f28` controller dispatch never
+ran. So the remaining gap is the rest of the PLMN-search contract (`88` F/P
+values, then whatever ends the search: `8f`, a `09` list or SCH content).
+That is DSP-protocol work, not SIM work. Any boot timing change that delays
+MM's PLMN selection past the first CNF will trip it, with or without this SIMI
+change.
+
 The card accepts a checksum-valid T=0 PTS request only before its first APDU.
 `ff 00 ff` retains default F/D; explicit default `ff 10 11 fe` is echoed.
 Unsupported F/D requests receive the default-parameter response, not an echo
