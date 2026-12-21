@@ -20,6 +20,7 @@ nokia_gsm_session_device::nokia_gsm_session_device(
 	m_call_active_output(*this, "nokia_gsm_call_active"),
 	m_release_waiting_output(*this, "nokia_gsm_call_release_waiting_handset"),
 	m_handover_output(*this, "nokia_gsm_handover_on_target"),
+	m_location_update_output(*this, "nokia_gsm_location_update_accept_pending"),
 	m_reset_cb(*this)
 {
 }
@@ -2263,6 +2264,7 @@ nokia_gsm_session_device::queue_downlink(
 	m_pending_downlink.length = length;
 	if (length != 0)
 		std::copy_n(information, length, m_pending_downlink.data.begin());
+	publish_location_update_output();
 	return kind;
 }
 
@@ -2272,6 +2274,15 @@ void nokia_gsm_session_device::clear_pending_downlink()
 	m_pending_downlink.sapi = 0;
 	m_pending_downlink.length = 0;
 	m_pending_downlink.data.fill(0);
+	publish_location_update_output();
+}
+
+void nokia_gsm_session_device::publish_location_update_output()
+{
+	// High while a Location Updating Accept waits for the handset's
+	// acknowledgement: a harness can act inside the registration procedure.
+	m_location_update_output =
+			m_pending_downlink.kind == u8(downlink_kind::location_update_accept);
 }
 
 int nokia_gsm_session_device::call_leg_index(u8 transaction) const

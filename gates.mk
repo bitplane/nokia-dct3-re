@@ -2233,11 +2233,11 @@ verify-radio-reselection-state:
 	@for boundary in camped candidate location-update; do \
 		if test "$$boundary" = camped; then at=18.00; replay=500; \
 		elif test "$$boundary" = candidate; then at=23.20; replay=1000; \
-		else at=24.20; replay=100; fi; \
+		else at=20.00; replay=100; event=location_update; fi; \
 		$(MAKE) --no-print-directory run $(DCT3_RUN_3210) \
 			RUN_DIR=$(RUN_DIR)_$$boundary SECONDS=70 RUN_VERBOSE=1 \
 			RUN_EXTRA_ARGS='$(RADIO_RESELECTION_DIFFERENT_LAC_ARGS)' \
-			RUN_ENV="NOKIA_DCT3_STATE_ROUNDTRIP_AT=$$at NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=$$replay" || exit; \
+			RUN_ENV="NOKIA_DCT3_STATE_ROUNDTRIP_AT=$$at NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=$$replay NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=$$event" || exit; \
 		test -f $(RUN_DIR)_$$boundary/error.log || exit; \
 		$(PYTHON) tools/radio_reselection_state_roundtrip_trace_check.py \
 			$(RUN_DIR)_$$boundary/error.log --profile different-lac || exit; \

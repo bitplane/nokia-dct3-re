@@ -5831,11 +5831,11 @@
         "\t@for boundary in camped candidate location-update; do \\",
         "\t\tif test \"$$boundary\" = camped; then at=18.00; replay=500; \\",
         "\t\telif test \"$$boundary\" = candidate; then at=23.20; replay=1000; \\",
-        "\t\telse at=24.20; replay=100; fi; \\",
+        "\t\telse at=20.00; replay=100; event=location_update; fi; \\",
         "\t\t$(MAKE) --no-print-directory run $(DCT3_RUN_3210) \\",
         "\t\t\tRUN_DIR=$(RUN_DIR)_$$boundary SECONDS=70 RUN_VERBOSE=1 \\",
         "\t\t\tRUN_EXTRA_ARGS='$(RADIO_RESELECTION_DIFFERENT_LAC_ARGS)' \\",
-        "\t\t\tRUN_ENV=\"NOKIA_DCT3_STATE_ROUNDTRIP_AT=$$at NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=$$replay\" || exit; \\",
+        "\t\t\tRUN_ENV=\"NOKIA_DCT3_STATE_ROUNDTRIP_AT=$$at NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=$$replay NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=$$event\" || exit; \\",
         "\t\ttest -f $(RUN_DIR)_$$boundary/error.log || exit; \\",
         "\t\t$(PYTHON) tools/radio_reselection_state_roundtrip_trace_check.py \\",
         "\t\t\t$(RUN_DIR)_$$boundary/error.log --profile different-lac || exit; \\",
@@ -8495,7 +8495,7 @@
         "\t$(MAKE) --no-print-directory run RUN_DIR=$(RUN_DIR) SECONDS=30 \\",
         "\t\tERASED_IDENTITY_SECURITY_CODE=12345 RUN_VERBOSE=1 \\",
         "\t\tRUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_handover_failure' \\",
-        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=$(NOKI3210_INCOMING_READY_KEYS),enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=18.85 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=4000'; \\",
+        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=$(NOKI3210_INCOMING_READY_KEYS),enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=1 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=handover NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS=150 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=4000'; \\",
         "\ttest -f $(RUN_DIR)/error.log; \\",
         "\t$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)/error.log --outcome failure --require-state"
       ]
@@ -8526,7 +8526,7 @@
         "\t@set -e; \\",
         "\t$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR) SECONDS=25 RUN_VERBOSE=1 \\",
         "\t\tRUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_handover_failure' \\",
-        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=navi NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 $(DCT3_PRESS_200_200) NOKIA_DCT3_STATE_ROUNDTRIP_AT=16.85 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=4000'; \\",
+        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=navi NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 $(DCT3_PRESS_200_200) NOKIA_DCT3_STATE_ROUNDTRIP_AT=1 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=handover NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS=150 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=4000'; \\",
         "\ttest -f $(RUN_DIR)/error.log; \\",
         "\t$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)/error.log --outcome failure --require-state --serving-arfcn 88 --target-arfcn 89"
       ]
@@ -8560,7 +8560,7 @@
         "\t\tRUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'; \\",
         "\t$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_call SECONDS=18 RUN_VERBOSE=1 PRESERVE_NVRAM=1 \\",
         "\t\tRUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_handover_failure' \\",
-        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=12.45 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000'; \\",
+        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=1 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=handover NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS=150 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000'; \\",
         "\ttest -f $(RUN_DIR)_call/error.log; \\",
         "\t$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)_call/error.log --outcome failure --require-state --serving-arfcn 823 --target-arfcn 824"
       ]
@@ -8590,7 +8590,7 @@
         "\t@set -e; \\",
         "\t$(MAKE) --no-print-directory run $(DCT3_RUN_3410) RUN_DIR=$(RUN_DIR) SECONDS=18 RUN_VERBOSE=1 \\",
         "\t\tRUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_handover_failure' \\",
-        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=end,waitalerting,send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=1000 $(DCT3_PRESS_200_300) NOKIA_DCT3_STATE_ROUNDTRIP_AT=14.60 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000'; \\",
+        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=end,waitalerting,send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=1000 $(DCT3_PRESS_200_300) NOKIA_DCT3_STATE_ROUNDTRIP_AT=1 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=handover NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS=150 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000'; \\",
         "\ttest -f $(RUN_DIR)/error.log; \\",
         "\t$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)/error.log --outcome failure --require-state --serving-arfcn 1 --target-arfcn 2"
       ]
@@ -8623,7 +8623,7 @@
         "\t$(DCT3_EEPROM_GUARD) \\",
         "\t$(MAKE) --no-print-directory run RUN_DIR=$(RUN_DIR) SECONDS=30 ERASED_IDENTITY_SECURITY_CODE=12345 RUN_VERBOSE=1 \\",
         "\t\tRUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_handover_failure' \\",
-        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=$(NOKI3210_INCOMING_READY_KEYS),enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=19.55 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=4000'; \\",
+        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=$(NOKI3210_INCOMING_READY_KEYS),enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=1 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=handover NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS=150 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=4000'; \\",
         "\ttest -f $(RUN_DIR)/error.log; \\",
         "\t$(PYTHON) tools/radio_a5_trace_check.py $(RUN_DIR)/error.log; \\",
         "\t$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)/error.log --outcome failure --require-state --require-a5-1"
@@ -8656,7 +8656,7 @@
         "\t@set -e; \\",
         "\t$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR) SECONDS=25 RUN_VERBOSE=1 \\",
         "\t\tRUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_handover_failure' \\",
-        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=navi NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 $(DCT3_PRESS_200_200) NOKIA_DCT3_STATE_ROUNDTRIP_AT=17.25 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=4000'; \\",
+        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=navi NOKIA_DCT3_POST_READY_KEY_DELAY_MS=18000 $(DCT3_PRESS_200_200) NOKIA_DCT3_STATE_ROUNDTRIP_AT=1 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=handover NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS=150 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=4000'; \\",
         "\ttest -f $(RUN_DIR)/error.log; \\",
         "\t$(PYTHON) tools/radio_a5_trace_check.py $(RUN_DIR)/error.log; \\",
         "\t$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)/error.log --outcome failure --require-state --require-a5-1 --serving-arfcn 88 --target-arfcn 89"
@@ -8692,7 +8692,7 @@
         "\t\tRUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'; \\",
         "\t$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_call SECONDS=18 RUN_VERBOSE=1 PRESERVE_NVRAM=1 \\",
         "\t\tRUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_handover_failure' \\",
-        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=12.90 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000'; \\",
+        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=1 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=handover NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS=150 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000'; \\",
         "\ttest -f $(RUN_DIR)_call/error.log; \\",
         "\t$(PYTHON) tools/radio_a5_trace_check.py $(RUN_DIR)_call/error.log; \\",
         "\t$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)_call/error.log --outcome failure --require-state --require-a5-1 --serving-arfcn 823 --target-arfcn 824"
@@ -8724,7 +8724,7 @@
         "\t@set -e; \\",
         "\t$(MAKE) --no-print-directory run $(DCT3_RUN_3410) RUN_DIR=$(RUN_DIR) SECONDS=19 RUN_VERBOSE=1 \\",
         "\t\tRUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_handover_failure' \\",
-        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=end,waitalerting,send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=1000 $(DCT3_PRESS_200_300) NOKIA_DCT3_STATE_ROUNDTRIP_AT=15.18 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000'; \\",
+        "\t\tRUN_ENV='NOKIA_DCT3_POST_READY_KEYS=end,waitalerting,send NOKIA_DCT3_POST_READY_KEY_DELAY_MS=1000 $(DCT3_PRESS_200_300) NOKIA_DCT3_STATE_ROUNDTRIP_AT=1 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=handover NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS=150 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000'; \\",
         "\ttest -f $(RUN_DIR)/error.log; \\",
         "\t$(PYTHON) tools/radio_a5_trace_check.py $(RUN_DIR)/error.log; \\",
         "\t$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)/error.log --outcome failure --require-state --require-a5-1 --serving-arfcn 1 --target-arfcn 2"

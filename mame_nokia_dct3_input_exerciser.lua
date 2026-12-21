@@ -17,6 +17,8 @@ local call_release_waiting_output =
 				"nokia_gsm_call_release_waiting_handset")
 local handover_on_target_output =
 		machine.devices[":gsm_session"]:output("nokia_gsm_handover_on_target")
+local location_update_output =
+		machine.devices[":gsm_session"]:output("nokia_gsm_location_update_accept_pending")
 local output_dir = os.getenv("NOKIA_DCT3_SNAPSHOT_DIR") or ".."
 local boot_summary_path = os.getenv("NOKIA_DCT3_BOOT_SUMMARY")
 local ram_dump_path = os.getenv("NOKIA_DCT3_RAM_DUMP")
@@ -1154,6 +1156,7 @@ if state_roundtrip_at >= 0 then
 			-- round trip out of the procedure under test.
 			local outputs = {
 				handover = handover_on_target_output,
+				location_update = location_update_output,
 				alerting = call_alerting_output,
 				active = call_active_output,
 			}
