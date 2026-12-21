@@ -151,6 +151,12 @@ void nokia_radio_peer_device::device_start()
 	save_item(NAME(m_neighbour_bcch_arfcn));
 	save_item(NAME(m_neighbour_timing_failure_pending));
 	save_item(NAME(m_neighbour_timing_failure_arfcn));
+	save_item(NAME(m_scanned_arfcns));
+	save_item(NAME(m_scanned_arfcn_count));
+	save_item(NAME(m_scan_sync_arfcn));
+	save_item(NAME(m_scan_sync_timing_pending));
+	save_item(NAME(m_scan_sync_sch_pending));
+	save_item(NAME(m_scan_sync_sch_position));
 	save_item(NAME(m_neighbour_instruction_mode));
 	save_item(NAME(m_neighbour_instruction_bsic));
 	save_item(NAME(m_last_neighbour_instruction_arfcn));
@@ -325,6 +331,12 @@ void nokia_radio_peer_device::device_reset()
 	m_neighbour_bcch_pending = false;
 	m_neighbour_bcch_arfcn = 0xffff;
 	m_neighbour_timing_failure_pending = false;
+	m_scanned_arfcns.fill(0xffff);
+	m_scanned_arfcn_count = 0;
+	m_scan_sync_arfcn = 0xffff;
+	m_scan_sync_timing_pending = false;
+	m_scan_sync_sch_pending = false;
+	m_scan_sync_sch_position = 0;
 	m_neighbour_timing_failure_arfcn = 0xffff;
 	m_neighbour_instruction_mode = 0;
 	m_neighbour_instruction_bsic = 0;
@@ -1391,6 +1403,106 @@ bool nokia_radio_peer_device::decode_neighbour_measurement_list(
 	return true;
 }
 
+bool nokia_radio_peer_device::decode_scanned_carrier_instruction(
+		const nokia_dspif_device::packet &packet, u16 arfcn)
+{
+	if (!m_protocol.scanned_carrier_synchronization || packet.length != 12)
+		return false;
+	for (unsigned index = 0; index < m_neighbour_arfcn_count; ++index)
+		if (m_neighbour_arfcns[index] == arfcn)
+			return false;
+	bool scanned = false;
+	for (unsigned index = 0; index < m_scanned_arfcn_count; ++index)
+		scanned |= m_scanned_arfcns[index] == arfcn;
+	if (!scanned || !m_gsm_network->cell_receivable(arfcn))
+		return false;
+
+	// A PLMN search synchronises to carriers from its own band scan before any
+	// BA list exists. NPE-3 38ae9a issues mode 4 for a measured record (FCCH
+	// search), then mode 2 once 38afea has stored the timing result (SCH read
+	// at the reported phase and 51-multiframe position).
+	if (packet.payload[0] == 4)
+	{
+		m_scan_sync_arfcn = arfcn;
+		m_scan_sync_timing_pending = true;
+		m_scan_sync_sch_pending = false;
+	}
+	else if (packet.payload[0] == 2 && arfcn == m_scan_sync_arfcn &&
+			!m_scan_sync_timing_pending)
+	{
+		m_scan_sync_sch_pending = true;
+		m_scan_sync_sch_position =
+				((packet.payload[4] << 8) | packet.payload[5]) % 51;
+	}
+	else
+		return false;
+	if (m_trace_enabled)
+		LOGMASKED(LOG_RADIO,
+				"dsp_hle: scanned carrier synchronisation requested arfcn=%u "
+				"mode=%u phase=%u frame=%u t=%.6f\n",
+				arfcn, packet.payload[0],
+				(packet.payload[2] << 8) | packet.payload[3],
+				(packet.payload[4] << 8) | packet.payload[5],
+				machine().time().as_double());
+	return true;
+}
+
+bool nokia_radio_peer_device::publish_scanned_carrier_synchronization()
+{
+	const u16 arfcn = m_scan_sync_arfcn;
+	const u32 fn = m_tdma_frame_number % 2'715'648;
+	if (m_scan_sync_timing_pending)
+	{
+		// NEIGHBOUR_TIMING_OFFSET: status, 24-bit frame number of the detected
+		// FCCH burst, ARFCN, then the 16-bit phase in 1/5000-frame units.
+		// 38af66 stores (F + P/5000 + 1) mod 51, the following SCH frame, so F
+		// is the FCCH frame on the serving clock (positions 0, 10, .., 40).
+		// Laboratory cells share the serving cell's frame timing: phase 0.
+		const u32 position = fn % 51;
+		const u32 fcch = (fn + 2'715'648 -
+				(position == 50 ? 10 : position % 10)) % 2'715'648;
+		const u8 result[10] = { 0, u8(fcch >> 16), u8(fcch >> 8), u8(fcch),
+				u8(arfcn >> 8), u8(arfcn), 0, 0, 0, 0 };
+		if (!m_transport->enqueue_rx_packet(0x88, result, std::size(result)))
+			return true;
+		m_scan_sync_timing_pending = false;
+		m_transport->notify_rx();
+		if (m_trace_enabled)
+			LOGMASKED(LOG_RADIO,
+					"dsp_hle: scanned carrier timing published arfcn=%u fcch_fn=%u t=%.6f\n",
+					arfcn, fcch, machine().time().as_double());
+		return true;
+	}
+	if (!m_scan_sync_sch_pending)
+		return false;
+	// Read the SCH at the multiframe position the firmware asked for. The
+	// peer polls faster than the 60/13 ms TDMA frame, so no position is missed.
+	if (fn % 51 != m_scan_sync_sch_position)
+		return false;
+	const auto *cell = m_gsm_network->cell_by_arfcn(arfcn);
+	// RECEIVED_BLOCK channel 0x40: BSIC, error flag, frame number, ARFCN,
+	// zero timing shift, then the SCH information. 389fcc derives the
+	// carrier's frame offset from the decoded SCH frame number.
+	u8 block[14] = { 0x40, u8(cell ? cell->bsic : 0),
+			u8(m_gsm_network->synchronization_stable(arfcn) ? 0 : 1),
+			u8(fn >> 16), u8(fn >> 8), u8(fn),
+			u8(arfcn >> 8), u8(arfcn), 0, 0 };
+	const auto information =
+			gsm::mobility::synchronization_channel_information(
+					m_gsm_network->synchronization_bsic(arfcn, fn), fn);
+	std::copy(information.begin(), information.end(), std::begin(block) + 10);
+	if (!m_transport->enqueue_rx_packet(0x80, block, std::size(block)))
+		return true;
+	m_scan_sync_sch_pending = false;
+	m_scan_sync_arfcn = 0xffff;
+	m_transport->notify_rx();
+	if (m_trace_enabled)
+		LOGMASKED(LOG_RADIO,
+				"dsp_hle: scanned carrier SCH published arfcn=%u fn=%u error=%u t=%.6f\n",
+				arfcn, fn, block[2], machine().time().as_double());
+	return true;
+}
+
 bool nokia_radio_peer_device::decode_neighbour_measurement_instruction(
 		const nokia_dspif_device::packet &packet)
 {
@@ -1424,6 +1536,8 @@ bool nokia_radio_peer_device::decode_neighbour_measurement_instruction(
 			}
 		}
 	}
+	if (decode_scanned_carrier_instruction(packet, arfcn))
+		return true;
 	const auto *candidate = m_gsm_network->cell_by_arfcn(arfcn);
 	const bool bsic_matches =
 			m_protocol.neighbour_instruction_bsic ==
@@ -3499,6 +3613,8 @@ void nokia_radio_peer_device::tick()
 		}
 		return;
 	}
+	if (publish_scanned_carrier_synchronization())
+		return;
 	if (m_background_measurement_pending)
 	{
 		std::array<u8, 166> payload{};
@@ -3510,6 +3626,7 @@ void nokia_radio_peer_device::tick()
 			payload[5 + slot * 4] = 0x81;
 		}
 		unsigned slot = 0;
+		m_scanned_arfcns.fill(0xffff);
 		for (unsigned index = 0; index < m_gsm_network->cell_count() && slot < 40; ++index)
 		{
 			const auto *cell = m_gsm_network->cell_at(index);
@@ -3518,8 +3635,10 @@ void nokia_radio_peer_device::tick()
 			payload[2 + slot * 4] = cell->arfcn >> 8;
 			payload[3 + slot * 4] = cell->arfcn;
 			payload[5 + slot * 4] = u8(m_gsm_network->cell_rssi(cell->arfcn, 0));
+			m_scanned_arfcns[slot] = cell->arfcn;
 			++slot;
 		}
+		m_scanned_arfcn_count = slot;
 		if (m_transport->enqueue_rx_packet(0x8b, payload.data(), payload.size()))
 		{
 			m_background_measurement_pending = false;

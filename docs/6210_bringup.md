@@ -1299,6 +1299,42 @@ contracts in this run. Evidence:
 `nvram/npe3hle/sim_card`. Home-network registration remains gate-green with
 the same peer correction.
 
+### Scanned-carrier synchronisation (2026-12-21)
+
+A late PLMN selection (MM's `03ec` after the first CHANNEL_CHANGED_CNF, for
+example under serialized SIMI timing) makes RR start the background search
+`57 03050000`. After the `8b` scan, `38ae9a` issues NMEAS mode 4 (TX `11`
+`04..`) for the measured record: an FCCH search on a carrier that is on no
+neighbour list. The peer now answers carriers from its own latest `8b` scan
+(product flag `scanned_carrier_synchronization`, NPE-3 and NHM-3):
+
+1. Mode 4 → `88` NEIGHBOUR_TIMING_OFFSET: status 0, F = the serving-clock frame
+   number of the latest FCCH burst (51-multiframe position 0, 10, .., 40),
+   ARFCN, P = 0 (laboratory cells share the serving frame timing), two zero
+   bytes. `38af66` stores `(F + P/5000 + 1) mod 51`. That is the following
+   SCH frame only if F is the FCCH frame, which fixes the meaning of F.
+2. `38afea` sets record nibble 3 and `38ae5c` sends mode 2 (TX `11 02..`)
+   with that phase and SCH position.
+3. Mode 2 → `80` channel `40` RECEIVED_BLOCK at the next frame with the
+   requested 51-multiframe position: BSIC, error flag, frame number, ARFCN,
+   zero shift, SCH information. `2d0fc8` → `38a27c` → `38a054` → `389fcc`
+   stores the decoded frame offset (zero), phase and BSIC, and sets nibble 4.
+
+The firmware then camps on the carrier (TX `02 041202..`), sends `46` and
+registers. No `8f`/`09` is needed on this path. Live: the 6210 and 6250
+Toolkit profiles under serialized SIMI timing (FCCH frame 2233 → SCH request
+position 41 → SCH at frame 2285). The 6250 ROM carries the same functions
+(`38f682`, `38f706`, `38f578`, `38e6e8`). `tools/noki6210_selection_result_check.py`
+(`check_scanned_carrier`) runs both reply shapes through `38af66` and `38a054`
+for all five FCCH positions, plus a failed block (retry count, nibble 1).
+
+That check exposed a shared peer bug: the SCH information's T3' low bit
+belongs in bit 0 of the fourth octet, not bit 7. `4a6d42` reads it there, the
+identical decoder is in every acquired DCT3 image (3210 through 6210), and
+Osmocom's SCH parser agrees. Before the fix, SCH blocks at positions 11 and 31
+decoded about 800 frames off. `gsm::mobility::synchronization_channel_information`
+now encodes it that way for every product.
+
 The release-window uplink is not the ordinary supervisory acknowledgement:
 its LAPDm information body is `057160` (MM STATUS, sequence bit masked from
 message type `71`, cause `60`). Cause 96 is invalid mandatory information

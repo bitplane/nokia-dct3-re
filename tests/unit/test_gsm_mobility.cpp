@@ -23,7 +23,7 @@ int main()
 	static_assert(sch[0] == 0x88);
 	static_assert(sch[1] == 0x00);
 	static_assert(sch[2] == 0x2c);
-	static_assert(sch[3] == 0x80);
+	static_assert(sch[3] == 0x01);
 
 	constexpr gsm::mobility::periodic_update_timer disabled;
 	static_assert(!disabled.enabled());

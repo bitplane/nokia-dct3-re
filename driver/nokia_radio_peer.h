@@ -90,6 +90,10 @@ public:
 		acquisition_coverage coverage = acquisition_coverage::full;
 		// Explicit lab-peer negative completion; not a measured DSP policy.
 		bool unlisted_mode4_timing_failure = false;
+		// The background band scan's own carriers are PLMN-search targets:
+		// NMEAS mode 4 is answered with a NEIGHBOUR_TIMING_OFFSET and the
+		// following mode 2 with the carrier's SCH block.
+		bool scanned_carrier_synchronization = false;
 
 		constexpr bool enabled() const
 		{
@@ -310,6 +314,9 @@ private:
 			const nokia_dspif_device::packet &packet, bool ignore_zero);
 	bool decode_neighbour_measurement_list(
 			const nokia_dspif_device::packet &packet);
+	bool decode_scanned_carrier_instruction(
+			const nokia_dspif_device::packet &packet, u16 arfcn);
+	bool publish_scanned_carrier_synchronization();
 	bool decode_neighbour_measurement_instruction(
 			const nokia_dspif_device::packet &packet);
 	bool decode_serving_sch_request(
@@ -375,6 +382,14 @@ private:
 	u16 m_neighbour_bcch_arfcn = 0xffff;
 	bool m_neighbour_timing_failure_pending = false;
 	u16 m_neighbour_timing_failure_arfcn = 0xffff;
+	// Carriers reported by the latest background band scan, and the one
+	// PLMN-search synchronisation in progress on them.
+	std::array<u16, 40> m_scanned_arfcns{};
+	u8 m_scanned_arfcn_count = 0;
+	u16 m_scan_sync_arfcn = 0xffff;
+	bool m_scan_sync_timing_pending = false;
+	bool m_scan_sync_sch_pending = false;
+	u8 m_scan_sync_sch_position = 0;
 	u8 m_neighbour_instruction_mode = 0;
 	u8 m_neighbour_instruction_bsic = 0;
 	u16 m_last_neighbour_instruction_arfcn = 0xffff;

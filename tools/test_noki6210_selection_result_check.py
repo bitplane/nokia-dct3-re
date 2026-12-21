@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from tools.noki6210_selection_result_check import check_fields
+from tools.noki6210_selection_result_check import check_fields, check_scanned_carrier
 
 
 class SelectionResultTest(unittest.TestCase):
@@ -21,6 +21,14 @@ class SelectionResultTest(unittest.TestCase):
         self.assertEqual(result['phase_modulus'], 5000)
         self.assertEqual(result['frame_modulus'], 51)
         self.assertEqual(result['decoded_prefix_octets'], 8)
+
+    def test_scanned_carrier_replies(self):
+        path = Path(__file__).resolve().parents[1] / 'roms/noki6210/6210_556c.fls'
+        if not path.exists():
+            self.skipTest('acquired firmware unavailable')
+        result = check_scanned_carrier(path.read_bytes())
+        self.assertEqual(result['timing_cases'], 20)
+        self.assertEqual(result['sch_cases'], 40)
 
 
 if __name__ == '__main__':

@@ -2620,6 +2620,9 @@ void nokia_dct3_state::nhm3hle(machine_config &config)
 	// Own type-57 (3,0) -> task-14 1802/8b -> 3cbe14 is exercised by
 	// physical slow-PIN registration. This remains a runtime DSP HLE contract.
 	runtime.radio.background_band_measurements = true;
+	// Own 38f682/38f706 (timing result), 38f578 (mode 2) and 38e6e8 (SCH)
+	// match NPE-3 38af66/38afea/38ae5c/389fcc: same scanned-carrier search.
+	runtime.radio.scanned_carrier_synchronization = true;
 	// Own consumer 0x464756 compares RX body bit 0 with pending context
 	// 0x0402 byte 2, observed as 1 for assigned SDCCH.
 	runtime.radio.assigned_channel_confirmation = 1;
@@ -3240,6 +3243,9 @@ void nokia_dct3_state::npe3hle(machine_config &config)
 	// follow-up; state one permits the ordinary 8b measurement consumer.
 	// Keep the selector product-owned rather than accepting arbitrary modes.
 	runtime.radio.background_measurement_followup_request = {{3, 3, 0, 0}};
+	// Own 38ae9a/38afea/38a27c: a scanned carrier is synchronised by NMEAS
+	// mode 4 (timing result 88) then mode 2 (SCH block) before camping.
+	runtime.radio.scanned_carrier_synchronization = true;
 	// Own compiler 426eb4 selector 11 updates field 0200 with keep-mask
 	// fdff. Physical Send/End publish command-8 870b/850a at 42727c.
 	runtime.dsp_speech_control = {

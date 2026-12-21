@@ -130,15 +130,14 @@ for mode-4 synchronisation to the scanned serving carrier (TX `11`, ARFCN 1),
 which the peer ignores because ARFCN 1 is on no neighbour list, so the search
 never ends. The late-PIN gate takes the same search but on an isolated cell,
 where no sync request follows. A real DSP always answers a sync request.
-An experiment (patch in `tmp/peer-scan-sync-experiment.patch`) that answered it
-with an `88` success (status 0, F=0, P=0) and accepted the next mode-2 RSSI
-request moved the firmware further (`38afea` consumed the result), but
-registration still did not follow, and the `2d0f28` controller dispatch never
-ran. So the remaining gap is the rest of the PLMN-search contract (`88` F/P
-values, then whatever ends the search: `8f`, a `09` list or SCH content).
-That is DSP-protocol work, not SIM work. Any boot timing change that delays
-MM's PLMN selection past the first CNF will trip it, with or without this SIMI
-change.
+The contract has since been recovered (2026-12-21, see
+`docs/6210_bringup.md`, "Scanned-carrier synchronisation"): mode 4 is
+answered with an `88` timing result carrying the FCCH frame, the firmware then
+asks for the SCH at the following frame (mode 2), and an `80` channel-`40` SCH
+block completes it. With that, the 6210 and 6250 Toolkit profiles camp on the
+scanned carrier and register under the serialized SIMI timing. Any boot timing
+change that delays MM's PLMN selection past the first CNF still takes this
+search; it now ends.
 
 The card accepts a checksum-valid T=0 PTS request only before its first APDU.
 `ff 00 ff` retains default F/D; explicit default `ff 10 11 fe` is echoed.

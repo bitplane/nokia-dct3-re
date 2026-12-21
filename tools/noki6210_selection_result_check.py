@@ -1,4 +1,4 @@
-"""Execute NPE-3's type-88 field decoder; not a live RF response fixture."""
+"""Execute NPE-3's type-88 and SCH-result decoders; not a live RF response fixture."""
 
 from unicorn import Uc, UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_BIG_ENDIAN, UC_MODE_THUMB
 from unicorn.arm_const import (
@@ -141,3 +141,82 @@ def check_fields(image):
             'phase_modulus': 5000, 'frame_modulus': 51,
             'decoded_prefix_octets': 8,
             'scope': 'isolated MCU decode, not physical DSP encoding proof'}
+
+
+def sch_information(bsic, frame):
+    """Mirror gsm::mobility::synchronization_channel_information."""
+    position = frame % 51
+    sch = (frame - position + 1 + ((position - 1) // 10) * 10 if position >= 1
+           else (frame + 2715648 - 10) % 2715648)
+    t1, t2, t3 = (sch // 1326) % 2048, sch % 26, ((sch % 51) - 1) // 10
+    return bytes([((bsic & 0x3f) << 2) | (t1 >> 9), (t1 >> 1) & 0xff,
+                  ((t1 & 1) << 7) | (t2 << 2) | (t3 >> 1), t3 & 1])
+
+
+def check_scanned_carrier(image):
+    """Run the peer's scanned-carrier replies through the own consumers.
+
+    A NEIGHBOUR_TIMING_OFFSET reporting an FCCH frame must make 38af66 store
+    the following SCH frame, and the SCH RECEIVED_BLOCK read at that frame
+    must make 38a054 store zero frame offset and phase, the BSIC, and
+    record phase nibble 4 (decoded). A failed block must count a retry.
+    """
+    verify(image)
+    cpu = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_BIG_ENDIAN)
+    cpu.mem_map(0x200000, (len(image) + 0xfff) & ~0xfff)
+    cpu.mem_write(0x200000, image)
+    cpu.mem_map(0x100000, 0x80000)
+    obj, output, record, stop = 0x101000, 0x102000, 0x103000, 0x200000
+    cpu.mem_write(0x1711d4, record.to_bytes(4, 'big'))
+
+    def call(entry, r0, r1=0, r2=0):
+        cpu.reg_write(UC_ARM_REG_SP, 0x10f000)
+        cpu.reg_write(UC_ARM_REG_R0, r0)
+        cpu.reg_write(UC_ARM_REG_R1, r1)
+        cpu.reg_write(UC_ARM_REG_R2, r2)
+        cpu.reg_write(UC_ARM_REG_LR, stop | 1)
+        cpu.emu_start(entry | 1, stop, count=5000)
+        if cpu.reg_read(UC_ARM_REG_PC) != stop:
+            raise ValueError(f'{entry:x} did not return')
+
+    timing_cases = sch_cases = 0
+    for multiframe in (0, 1, 52, 53247):
+        for fcch_position in (0, 10, 20, 30, 40):
+            fcch = multiframe * 51 + fcch_position
+            arfcn, bsic = (1, 0x12) if multiframe & 1 else (35, 42)
+            timing = bytes([0]) + fcch.to_bytes(3, 'big') + arfcn.to_bytes(2, 'big')
+            timing += bytes(4)
+            cpu.mem_write(obj, bytes(4) + timing)
+            cpu.mem_write(output, bytes([0xa5]) * 4)
+            call(0x38af66, obj, output, output + 2)
+            sch_position = bytes(cpu.mem_read(output, 1))[0]
+            if sch_position != fcch_position + 1:
+                raise ValueError(f'FCCH frame {fcch} selected SCH position {sch_position}')
+            timing_cases += 1
+            sch = (fcch + 51) % 2715648 if fcch + 51 < 2715648 else fcch + 1 - 51
+            sch = sch - (sch % 51) + sch_position
+            for error in (0, 1):
+                block = bytes([0x40, bsic, error]) + sch.to_bytes(3, 'big')
+                block += arfcn.to_bytes(2, 'big') + bytes(2) + sch_information(bsic, sch)
+                cpu.mem_write(obj, bytes(4) + block)
+                initial = bytearray([0xa5] * 16)
+                initial[6:8] = arfcn.to_bytes(2, 'big')
+                initial[11], initial[13] = 7, 0xa3
+                cpu.mem_write(record, bytes(initial))
+                call(0x38a054, obj, 1)
+                expected = initial.copy()
+                if error:
+                    expected[11], expected[13] = 8, 0xa1
+                else:
+                    expected[0:4] = bytes(4)
+                    expected[4:6] = bytes(2)
+                    expected[10], expected[11], expected[13] = bsic, 0, 0xa4
+                actual = bytes(cpu.mem_read(record, 16))
+                if actual != bytes(expected):
+                    raise ValueError(
+                        f'SCH result differs: frame={sch} error={error} '
+                        f'actual={actual.hex()} expected={bytes(expected).hex()}')
+                sch_cases += 1
+    return {'timing_cases': timing_cases, 'sch_cases': sch_cases,
+            'entries': ('38af66', '38a054'),
+            'scope': 'isolated MCU decode of the peer reply shapes'}

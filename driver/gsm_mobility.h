@@ -50,7 +50,10 @@ constexpr std::array<std::uint8_t, 4> synchronization_channel_information(
 		std::uint8_t((bsic << 2) | (t1 >> 9)),
 		std::uint8_t(t1 >> 1),
 		std::uint8_t(((t1 & 1) << 7) | (t2 << 2) | (t3_prime >> 1)),
-		std::uint8_t((t3_prime & 1) << 7)
+		// The T3' low bit is the least significant bit of the fourth octet:
+		// every DCT3 MCU SCH decoder (NPE-3 4a6d42, identical in all acquired
+		// images) and Osmocom's SCH parser read it there.
+		std::uint8_t(t3_prime & 1)
 	};
 }
 
