@@ -115,7 +115,7 @@ update now lands in the middle of the phonebook load, and the idle STATUS poll
 that should follow 20 s later never comes. A real card is slower still (12 etu
 at 372 clocks each), so a real phone must tolerate this, and these gates are
 leaning on some other boot timing that is too fast or too slow relative to the
-SIM. The change is shelved until that is found; the patch is not in the tree.
+SIM. Both cases have since been traced (below). The patch is not in the tree yet.
 
 The 6210 branch was traced to its source (2026-12-21). Both builds receive the
 same CHANNEL_CHANGED_CNF (`89`) at 10.33 s; what differs is whether MM has
@@ -141,10 +141,24 @@ search; it now ends.
 Since 2026-12-22 the 6210/6250 Toolkit gates run on the coherent cell. On the
 legacy fixture the scanned carrier is ARFCN 1, not the configured 35/19. On the
 coherent cell under serialized SIMI timing, the six 6210 Toolkit gates pass.
-The six 6250 gates do not. Their search reports serving ARFCN 19 and the
-handset camps once (`46`, `02`, `89`, `0f`), but it never starts the location
-update (no release change `…1a6…` and no `0c`). The 6210 instead camps a second
-time and then registers. That 6250 path is the next blocker.
+The six 6250 gates did not, and the cause is a narrow race in the firmware
+(2026-12-22). MM's `03ec` arrives at 10.469 s, between the search's camp
+request (10.366 s) and its CHANNEL_CHANGED_CNF (10.651 s). RR then reports
+limited service (`07ee` -> `1587`) instead of normal service (`07ed` ->
+`1584`), and the handset waits for its own retry timers: it reselects at 341 s
+and registers at 384 s. The 6210's selection lands 68 ms after its CNF, so it
+asks for a fresh camp (`15ae` -> `03ed`) and registers at once.
+
+That prototype was also only half of the timing. A T=0 character is 12 etu of
+372 clocks, 1.374 ms at the 3.25 MHz SIM clock given in Nokia's service
+manuals, not 1.042 ms. With TX serialization and that character time together,
+the 6210 and 6250 Toolkit profiles both register normally at 11.5 s.
+
+The 8210's missing STATUS is not a fault either. Its idle poll runs on a 31 s
+grid (31, 62, 93, 124 s). Start-up SIM traffic that runs later makes it skip
+the first slot, so the pending Toolkit command is announced at 62 s, after the
+gate's 43 s run has ended. The gates' fixed input schedules have to follow the
+slower SIM before this timing can be enabled.
 
 The card accepts a checksum-valid T=0 PTS request only before its first APDU.
 `ff 00 ff` retains default F/D; explicit default `ff 10 11 fe` is echoed.

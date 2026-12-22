@@ -160,7 +160,7 @@ def check(text,mode='display'):
     if refresh:
         verify_refresh(text,profile_length=9)
         compact=text.replace('[:sim_card] ','')
-        if 'header cla=a0 ins=12 p1=00 p2=00 p3=00' in compact or 'SIM completion ins=f2 sw=9100' in compact:
+        if 'header cla=a0 ins=12 p1=00 p2=00 p3=00' in compact or re.search(r'SIM (?:completion|status) ins=[0-9a-f]{2} sw=9100', compact):
             raise ValueError('REFRESH resumed an empty proactive command')
         if 'GSM outgoing request ' in text or 'gsm_sms_submit:' in text:
             raise ValueError('REFRESH unexpectedly started network service')

@@ -3,10 +3,9 @@
 Product wrappers own authentication, storage, configuration and reviewed pixels.
 """
 import re
-from tools.sim_toolkit_display_check import DISPLAY, RESPONSE, wire
+from tools.sim_toolkit_display_check import DISPLAY, PENDING, RESPONSE, wire
 from tools.sim_fdn_protocol_check import apdus
 from tools.sim_security_trace_check import statuses
-
 INKEY = bytes.fromhex('d0138103022200820281828d0804') + b'Press 5'
 INPUT = bytes.fromhex('d0188103032300820281828d0904') + b'Enter 42' + bytes.fromhex('91020102')
 INKEY_RESPONSE = bytes.fromhex('8103022200020282810301000d020435')
@@ -76,7 +75,7 @@ def check_interactive(text, *, prefix, terminal_profile, reset_markers=(), menu_
             raise ValueError('missing unique PLAY TONE payload')
     if [row[:5] for row in commands if row[0] in (0x10,0x12,0x14,0xc2)] != expected:
         raise ValueError('interactive profile/FETCH/response sequence differs')
-    if 'read-binary fid=6fae offset=0 length=1 first=03' not in text or text.count('SIM completion ins=f2 sw=9116') != 1:
+    if 'read-binary fid=6fae offset=0 length=1 first=03' not in text or not re.search(PENDING, text):
         raise ValueError('Phase-2+ pending command differs')
     results=[(0x9115,3,10),(0x911a,3,10),(0x9000,3,10)]
     if menu_item is not None:

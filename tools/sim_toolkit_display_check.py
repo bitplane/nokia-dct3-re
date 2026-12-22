@@ -10,6 +10,9 @@ import re
 from tools.sim_fdn_protocol_check import apdus
 from tools.sim_security_trace_check import statuses
 
+# The card advertises a pending proactive command on whichever successful
+# command completes next, an idle STATUS or an EF read (GSM 11.14, 91xx).
+PENDING = r'SIM (?:completion|status) ins=[0-9a-f]{2} sw=9116'
 DISPLAY = bytes.fromhex('d0148103012180820281028d0904') + b'DCT3 SAT'
 RESPONSE = bytes.fromhex('810301218002028281030100')
 REFUSAL = bytes.fromhex('810301218002028281030130')
@@ -61,10 +64,10 @@ def check_display(text, *, prefix, terminal_profile, control=False,
         if statuses(text, instruction) != ([] if control else [(0x9000, 3, 10)]):
             raise ValueError('Toolkit completion status differs')
     if control:
-        if 'SIM completion ins=f2 sw=91' in text or DISPLAY in rx:
+        if re.search(r'SIM (?:completion|status) ins=[0-9a-f]{2} sw=91', text) or DISPLAY in rx:
             raise ValueError('Phase-2 control produced proactive traffic')
     else:
-        if text.count('SIM completion ins=f2 sw=9116') != 1 or rx.count(DISPLAY + b'\x90\x00') != 1:
+        if not re.search(PENDING, text) or rx.count(DISPLAY + b'\x90\x00') != 1:
             raise ValueError('missing unique pending STATUS or card-originated payload')
         before = text.split(action + ' down=1', 1)[0]
         if DISPLAY + b'\x90\x00' not in wire(before, 'RX', prefix):

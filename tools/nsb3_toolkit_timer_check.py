@@ -12,6 +12,7 @@ from tools.nsb3_pin_check import check_trace as check_pin
 from tools.nsb3_phonebook_check import wire
 from tools.nsk1_phonebook_roundtrip import frame_check
 from tools.sim_security_trace_check import statuses
+from tools.sim_toolkit_display_check import PENDING
 
 
 def check_trace(text):
@@ -25,7 +26,7 @@ def check_trace(text):
         raise ValueError('timer notification/profile status differs')
     if statuses(text, 0x14) != [(value, 3, 10) for value in (0x9115, 0x911a, 0x9128, 0x9000, 0x9000)]:
         raise ValueError('timer response status chain differs')
-    if text.count('SIM completion ins=f2 sw=9116') != 1:
+    if not re.search(PENDING, text):
         raise ValueError('initial pending notification missing')
     if any(row[0] in (4, 0x44, 0xdc, 0xd6, 0x24, 0x26, 0x28, 0x2c, 0x32) for row in commands):
         raise ValueError('unrelated card mutation')

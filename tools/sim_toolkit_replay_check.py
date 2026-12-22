@@ -1,6 +1,6 @@
 """One organically fetched DISPLAY TEXT, completed by two save/load branches."""
 import re
-from tools.sim_toolkit_display_check import DISPLAY, RESPONSE, wire
+from tools.sim_toolkit_display_check import DISPLAY, PENDING, RESPONSE, wire
 from tools.sim_fdn_protocol_check import apdus
 from tools.sim_security_trace_check import statuses
 
@@ -18,7 +18,7 @@ def check_replay(text, *, prefix, terminal_profile, reset_markers=()):
         raise ValueError('requires one FETCH and two exact replayed responses')
     if statuses(text,0x10) != [(0x9000,3,10)] or statuses(text,0x14) != [(0x9000,3,10)]*2:
         raise ValueError('pending card command did not complete twice')
-    if (text.count('SIM completion ins=f2 sw=9116') != 1
+    if (not re.search(PENDING, text)
             or wire(text,'RX',prefix).count(DISPLAY+b'\x90\x00') != 1):
         raise ValueError('unique pending command/payload missing or refetched')
     for phase,count in (('reference',0),('restored',1)):

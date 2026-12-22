@@ -8,7 +8,8 @@ def display_text_events(product, profile_length=9):
         f'header cla=a0 ins=10 p1=00 p2=00 p3={profile_length:02x}',
         'SIM status ins=10 sw=9000',
         'proactive DISPLAY TEXT ready',
-        'SIM completion ins=f2 sw=9116',
+        # Any successful command may carry the 91xx announcement.
+        ' sw=9116',
         'header cla=a0 ins=12 p1=00 p2=00 p3=16',
         f'{product}_toolkit_physical: action=dismiss',
         'header cla=a0 ins=14 p1=00 p2=00 p3=0c',

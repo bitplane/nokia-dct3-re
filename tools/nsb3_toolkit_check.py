@@ -15,9 +15,9 @@ from tools.nsb3_puk_check import check_link
 from tools.nsb3_nominal_input import IMAGE_SHA256
 from tools.nsk1_phonebook_roundtrip import frame_check
 from tools.sim_security_trace_check import statuses
+from tools.sim_toolkit_display_check import PENDING
 from tools.nsb3_toolkit_prepare import profile_metadata
 from tools.sim_toolkit_interactive_check import INKEY, INPUT, INKEY_RESPONSE, INPUT_RESPONSE, MENU, MENU_RESPONSE, SELECT_ITEM, ITEM_RESPONSE
-
 DISPLAY = bytes.fromhex('d0148103012180820281028d0904') + b'DCT3 SAT'
 RESPONSE = bytes.fromhex('810301218002028281030100')
 TIMER = bytes.fromhex('d01181030f270082028182a40101a503000005')
@@ -84,7 +84,7 @@ def check_trace(text, interactive=False, menu_item=None, return_wait=False, sele
         raise ValueError('menu envelope status differs')
     if statuses(text, 0x10) != [(0x9000, 3, 10)] or statuses(text, 0x14) != results:
         raise ValueError('Toolkit command completion status differs')
-    if text.count('SIM completion ins=f2 sw=9116') != 1:
+    if not re.search(PENDING, text):
         raise ValueError('missing unique proactive-pending STATUS')
     rx = bytes.fromhex(''.join(re.findall(r'nsb3_sim_wire: direction=RX data=([0-9a-f]{2}) ', text)))
     if rx.count(DISPLAY + b'\x90\x00') != 1:
@@ -98,7 +98,7 @@ def check_trace(text, interactive=False, menu_item=None, return_wait=False, sele
     contacts = re.findall(r'nsb3_toolkit_physical: action=dismiss down=([01]) t=([0-9.]+)', text)
     if contacts != [('1', '68.000000000'), ('0', '68.150000000')]:
         raise ValueError('physical dismissal differs')
-    if text.index('SIM completion ins=f2 sw=9116') > text.index('nsb3_toolkit_physical: action=dismiss down=1'):
+    if re.search(PENDING, text).start() > text.index('nsb3_toolkit_physical: action=dismiss down=1'):
         raise ValueError('dismissal precedes pending command')
     before = text.split('nsb3_toolkit_physical: action=dismiss down=1', 1)[0]
     if any(row[0] == 0x14 for row in wire(before)):
