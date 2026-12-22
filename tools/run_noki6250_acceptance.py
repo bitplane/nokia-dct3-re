@@ -265,6 +265,10 @@ def main():
             inputs = ET.SubElement(ET.SubElement(config, 'system', name='nhm3hle'), 'input')
             ET.SubElement(inputs, 'port', tag=':SATCFG', type='CONFIG',
                           mask='15', defvalue='0', value={'toolkit': '1', 'toolkit-interactive': '3', 'toolkit-menu': '4', 'toolkit-sms': '5', 'toolkit-call': '6', 'toolkit-call-decline': '6'}[args.scenario])
+            # The coherent laboratory pair 19/20: on the legacy fixture the
+            # only real carrier is ARFCN 1, which a PLMN search re-camps to.
+            ET.SubElement(inputs, 'port', tag=':NEIGHBORCFG', type='CONFIG',
+                          mask='512', defvalue='0', value='512')
             ET.ElementTree(config).write(run / 'cfg/nhm3hle.cfg', encoding='utf-8', xml_declaration=True)
         if args.scenario == "incoming-call":
             shutil.copyfile(root / "fixtures/radio_incoming_call_answered/nhm3hle.cfg",
@@ -405,7 +409,7 @@ def main():
             "provisioning": "derived acquired initial-record PMM comparison",
             "audio": "not tested", "normal_machine_boot": "not tested",
             "requested_cipher": "a5_1" if args.a5_1 else "a5_0",
-            "laboratory_carrier": 19 if args.scenario in ('coherent-registration', 'slow-pin-registration', 'pin-retry', 'pin2-change', 'power-cycle') or args.coherent_cell else None,
+            "laboratory_carrier": 19 if args.scenario in ('coherent-registration', 'slow-pin-registration', 'pin-retry', 'pin2-change', 'power-cycle') or args.coherent_cell or args.scenario.startswith('toolkit') else None,
             "slow_physical_pin": args.pin_enabled or args.scenario in ('slow-pin-registration','pin-retry','pin2-change'),
             "shared_rom_audit_members": audit_members,
             "accessory_contract": accessory_contract,
@@ -421,7 +425,7 @@ def main():
         elif args.scenario == 'toolkit':
             check_toolkit((run / 'error.log').read_text(errors='replace'), run / 'snap')
             checker = [sys.executable, str(root / 'tools/radio_registration_trace_check.py'),
-                       str(run / 'error.log'), '--profile', 'nhm3']
+                       str(run / 'error.log'), '--profile', 'nhm3', '--configured-carrier']
         elif args.scenario in ('toolkit-interactive', 'toolkit-menu', 'toolkit-sms', 'toolkit-call', 'toolkit-call-decline'):
             check_interactive_toolkit((run / 'error.log').read_text(errors='replace'), run / 'snap',
                                       menu=args.scenario != 'toolkit-interactive',
@@ -429,7 +433,7 @@ def main():
                                       call=args.scenario in ('toolkit-call', 'toolkit-call-decline'),
                                       decline=args.scenario == 'toolkit-call-decline')
             checker = [sys.executable, str(root / 'tools/radio_registration_trace_check.py'),
-                       str(run / 'error.log'), '--profile', 'nhm3']
+                       str(run / 'error.log'), '--profile', 'nhm3', '--configured-carrier']
         elif args.scenario in ('ussd', 'divert'):
             check_supplementary((run / 'error.log').read_text(errors='replace'), run / 'snap', args.scenario)
             checker = [sys.executable, str(root / 'tools/radio_registration_trace_check.py'),

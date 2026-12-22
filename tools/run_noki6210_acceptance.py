@@ -351,6 +351,11 @@ def main():
         parser.error('--trace-sleep requires outgoing-call without --trace-dsp-control')
     if args.wrong_puk_first and args.scenario!='security-block-cold':
         parser.error('--wrong-puk-first requires security-block-cold')
+    if args.scenario in TOOLKIT_PROFILES:
+        # Toolkit runs use the coherent laboratory cell: on the legacy
+        # fixture the only real carrier is ARFCN 1, so a PLMN search
+        # correctly re-camps away from the configured ARFCN 35.
+        args.coherent_cell = True
     if args.scenario in PIN_SCENARIOS-{'security'} and not args.coherent_cell:
         parser.error('security-retry requires --coherent-cell')
     if args.foreign_cell:
@@ -564,7 +569,7 @@ def main():
                 verify_interactive(text, '6210')
             if re.findall(r'6210_toolkit_interactive: action=(\w+)\b', text) != actions:
                 raise ValueError('NPE-3 interactive Toolkit physical sequence differs')
-            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes())
+            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes(), channel_header='1202')
             expected = {
                 'display': '1c27b5e561a2183e01fffc11e71a78f5df35e342fde2c01d6df3fffc26c4199b',
                 'inkey': '60ece9b44b016ae749bc6b3498ded166628a81f5b983a2c7dd06768e93782fbf',
@@ -595,7 +600,7 @@ def main():
         elif args.scenario == 'toolkit':
             from tools.noki6210_toolkit_check import verify as check_toolkit
             check_toolkit(text)
-            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes())
+            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes(), channel_header='1202')
             from PIL import Image
             with Image.open(run / 'snap/6210_toolkit_display.png') as frame:
                 check_frame(frame, '1c27b5e561a2183e01fffc11e71a78f5df35e342fde2c01d6df3fffc26c4199b',

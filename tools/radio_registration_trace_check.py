@@ -297,9 +297,12 @@ def main() -> int:
     parser.add_argument("--profile", choices=tuple(PROFILE_CHECKPOINTS), default="nse8")
     parser.add_argument("--preserved", action="store_true",
                         help="require the persisted LAI/TMSI cold-boot request")
+    parser.add_argument("--configured-carrier", action="store_true",
+                        help="require acquisition of the coherent laboratory carrier")
     args = parser.parse_args()
     try:
-        verify(args.log.read_text(), args.profile, args.preserved)
+        verify(args.log.read_text(), args.profile, args.preserved,
+               configured_carrier=args.configured_carrier)
     except ValueError as error:
         raise SystemExit(str(error)) from None
     print(
