@@ -138,6 +138,13 @@ block completes it. With that, the 6210 and 6250 Toolkit profiles camp on the
 scanned carrier and register under the serialized SIMI timing. Any boot timing
 change that delays MM's PLMN selection past the first CNF still takes this
 search; it now ends.
+Since 2026-12-22 the 6210/6250 Toolkit gates run on the coherent cell. On the
+legacy fixture the scanned carrier is ARFCN 1, not the configured 35/19. On the
+coherent cell under serialized SIMI timing, the six 6210 Toolkit gates pass.
+The six 6250 gates do not. Their search reports serving ARFCN 19 and the
+handset camps once (`46`, `02`, `89`, `0f`), but it never starts the location
+update (no release change `…1a6…` and no `0c`). The 6210 instead camps a second
+time and then registers. That 6250 path is the next blocker.
 
 The card accepts a checksum-valid T=0 PTS request only before its first APDU.
 `ff 00 ff` retains default F/D; explicit default `ff 10 11 fe` is echoed.
