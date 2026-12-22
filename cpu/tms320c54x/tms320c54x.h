@@ -165,6 +165,18 @@ private:
 	void circular_modify(unsigned ar, s16 step, unsigned stage = 6);
 	void execute_register_effects(u16 op);
 	bool software_wait_enabled() const { return m_standard_swwsr || m_c5416_bus_profile; }
+	// Stop the core at a form or composition the model does not implement.
+	// The first refusal is reported on the console, since the owner of a
+	// stopped DSP otherwise just stops responding.
+	template <typename... Params>
+	ATTR_COLD void reject(char const *format, Params &&... args)
+	{
+		std::string const reason = util::string_format(format, std::forward<Params>(args)...);
+		logerror("%s", reason);
+		if (!m_illegal)
+			osd_printf_error("%s: C54x stopped: %s", tag(), reason);
+		m_illegal = true;
+	}
 	bool staged_bus_control(u16 op) const { return (software_wait_enabled() && op == 0x7728) || (m_c5416_bus_profile && (op == 0x7729 || op == 0x772b)); }
 	bool staged_timer_control(u16 op) const { return op >= 0x7724 && op <= 0x7726; }
 	bool staged_clock_control(u16 op) const { return op == 0x7758; }
@@ -206,6 +218,7 @@ private:
 	u16 pipeline_read_data(u16 address, unsigned stage = 4);
 	u16 pipeline_observed_read(u16 address, unsigned stage);
 	u16 pipeline_store_word() const;
+	u16 pipeline_rmw_word(bool publish_status);
 	bool pipeline_mapped_accumulator_write(u16 address) const;
 	u64 shifted_load(u64 source, int shift, bool destination_b);
 	u64 add_sub(u64 source, u64 operand, bool subtract, bool destination_b, bool partial_carry = false);
@@ -220,6 +233,19 @@ private:
 	u64 multiply_result(s64 result, bool destination_b);
 	u32 saturated_store(u64 value) const;
 	u64 arithmetic_shift_right(u64 value, unsigned shift) const;
+	// A right shift extends the sign only while SXM is set.
+	u64 shift_accumulator(u64 value, int shift) const
+	{
+		return shift < 0 ? BIT(m_st1, 8) ? arithmetic_shift_right(value, -shift) : value >> -shift :
+				(value << shift) & ACC_MASK;
+	}
+	// Single-address operand of the repeated instruction: indirect, SP or DP relative.
+	u16 repeat_smem_address(u8 mode)
+	{
+		return BIT(mode, 7) ? short_smem_address(mode) : BIT(m_pipeline_repeat_status, 14)
+				? u16(m_pipeline_repeat_sp + mode) : u16((m_pipeline_repeat_status & 0x1ff) << 7) | mode;
+	}
+	bool sample_branch_condition(u16 word);
 	u64 &accumulator(bool b) { return b ? m_b : m_a; }
 
 	address_space_config m_program_config;
@@ -515,7 +541,6 @@ private:
 	};
 	std::unique_ptr<acs_check> m_acs_check;
 	std::vector<std::pair<u16, u16>> *m_acs_undo = nullptr;
-	u64 m_acs_clocks = 0;
 	void acs_loop(bool bits);
 	bool acs_quiet(unsigned words, unsigned fetched) const;
 	bool acs_plain(u16 first, unsigned words, bool write);

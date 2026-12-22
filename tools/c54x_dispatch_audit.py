@@ -407,7 +407,7 @@ def audit(source_path, header, directory, compiler='g++', library=None, callee='
     if len(admission) != 1:
         raise ValueError('the reviewed base/extended Decode admission gate changed')
     gate_body = reader.expression(admission[0].children[0].start, admission[0].children[0].end)
-    if 'm_illegal = true ; return ;' not in gate_body:
+    if not re.search(r'\breject \(.*\) ; return ;', gate_body):
         raise ValueError('Decode admission does not reject before execution')
     repeat = [n for n in step.children if n.kind == 'if' and n.expression == 'm_pipeline_repeat_stream']
     if len(repeat) != 1:

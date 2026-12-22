@@ -803,10 +803,9 @@ void tms320c54x_device::data_write(u16 address, u16 value, unsigned owner_stage)
 	if (m_slot[owner_stage].valid && m_slot[owner_stage].block_body &&
 		((address >= 0x1a && address <= 0x1c) || (address == 7 && ((value ^ m_st1) & ST1_BRAF) && !early_braf_clear)))
 	{
-		logerror("%s: staged in-block loop-register write is unsupported (instruction=%06x word=%04x destination=%04x value=%04x block=%06x..%06x brc=%04x rsa=%04x rea=%04x)\n",
+		reject("%s: staged in-block loop-register write is unsupported (instruction=%06x word=%04x destination=%04x value=%04x block=%06x..%06x brc=%04x rsa=%04x rea=%04x)\n",
 			machine().describe_context(), m_slot[owner_stage].address, m_slot[owner_stage].word, address, value,
-			m_pipeline_block_start, m_pipeline_block_end_address, m_brc, m_rsa, m_rea);
-		m_illegal = true; return;
+			m_pipeline_block_start, m_pipeline_block_end_address, m_brc, m_rsa, m_rea); return;
 	}
 	bool const braf_before = bool(m_st1 & ST1_BRAF);
 	data_word_w(address, value);
@@ -1003,9 +1002,7 @@ u64 tms320c54x_device::shifted_by_t(u16 memory, u16 t) const
 {
 	const int shift = s8(u8(t << 2)) >> 2;
 	const u64 source = data_operand(memory);
-	return shift < 0 ?
-		(BIT(m_st1, 8) ? arithmetic_shift_right(source, -shift) : source >> -shift) :
-		(source << shift) & ACC_MASK;
+	return shift_accumulator(source, shift);
 }
 
 u64 tms320c54x_device::shifted_load(u64 source, int shift, bool destination_b)
@@ -1482,8 +1479,7 @@ inline ATTR_FORCE_INLINE tms320c54x_device::pipeline_cycle_result tms320c54x_dev
 		bool const write = m_slot[4].valid && staged_port_write(m_slot[4].word);
 		if (read && write)
 		{
-			logerror("%s: overlapping staged external I/O arbitration is unsupported\n", machine().describe_context());
-			m_illegal = true; return pipeline_cycle_result::rejected;
+			reject("%s: overlapping staged external I/O arbitration is unsupported\n", machine().describe_context()); return pipeline_cycle_result::rejected;
 		}
 		if (read || write)
 		{
@@ -1612,8 +1608,7 @@ inline ATTR_FORCE_INLINE tms320c54x_device::pipeline_arbitration_result tms320c5
 	// the peripheral clock before advancing Access to that write stage.
 	if (move_peripheral && (read_peripheral || write_peripheral))
 	{
-		logerror("%s: simultaneous staged CLKMD move/peripheral arbitration is unsupported\n", machine().describe_context());
-		m_illegal = true; return {pipeline_cycle_result::rejected, false};
+		reject("%s: simultaneous staged CLKMD move/peripheral arbitration is unsupported\n", machine().describe_context()); return {pipeline_cycle_result::rejected, false};
 	}
 	// The boot echo loop can read the previous BDRR while BDXR accepts
 	// another retry. These independent serial endpoints retain one access
@@ -1625,12 +1620,11 @@ inline ATTR_FORCE_INLINE tms320c54x_device::pipeline_arbitration_result tms320c5
 		m_slot[4].word == 0x7758 && (m_slot[3].word & 0xfeff) == 0x4858;
 	if (read_peripheral && write_peripheral && !serial_retry_pair && !clock_read_after_write)
 	{
-		logerror("%s: simultaneous staged peripheral read/write arbitration is unsupported read_pc=%06x read_op=%04x read_address=%04x write_pc=%06x write_op=%04x write_address=%04x read_wait_paid=%u write_wait_paid=%u\n",
+		reject("%s: simultaneous staged peripheral read/write arbitration is unsupported read_pc=%06x read_op=%04x read_address=%04x write_pc=%06x write_op=%04x write_address=%04x read_wait_paid=%u write_wait_paid=%u\n",
 			machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].operand_address,
 			unsigned(m_slot[4].address), m_slot[4].word,
 			staged_serial_control(m_slot[4].word) ? u8(m_slot[4].word) : m_slot[4].operand_address,
 			unsigned(m_slot[3].peripheral_wait_paid), unsigned(m_slot[4].peripheral_wait_paid));
-		m_illegal = true;
 		return {pipeline_cycle_result::rejected, false};
 	}
 	unsigned const access_stage = (serial_retry_pair || clock_read_after_write) && !m_slot[4].peripheral_wait_paid ? 4 : read_peripheral || move_peripheral ? 3 : 4;
@@ -1670,9 +1664,8 @@ void tms320c54x_device::pipeline_step()
 		if (immediate_store && !m_pipeline_repeat_store_pending)
 		{
 			u8 const mode = m_pipeline_repeat_word;
-			m_pipeline_repeat_store_address = BIT(mode, 7) ? short_smem_address(mode) : BIT(m_pipeline_repeat_status, 14)
-				? u16(m_pipeline_repeat_sp + mode) : u16((m_pipeline_repeat_status & 0x1ff) << 7) | mode;
-			if (m_pipeline_repeat_store_address < 0x60) { logerror("%s: repeated immediate store register/peripheral destination is unsupported\n", machine().describe_context()); m_illegal = true; return; }
+			m_pipeline_repeat_store_address = repeat_smem_address(mode);
+			if (m_pipeline_repeat_store_address < 0x60) { reject("%s: repeated immediate store register/peripheral destination is unsupported\n", machine().describe_context()); return; }
 			if (BIT(mode, 7)) indirect_modify(mode);
 			m_pipeline_repeat_store_pending = true;
 			return;
@@ -1695,10 +1688,9 @@ void tms320c54x_device::pipeline_step()
 			u8 const mode = m_pipeline_repeat_word;
 			bool const preincrement = BIT(mode, 7) && (mode & 0x78) == 0x18;
 			if (preincrement) indirect_modify(mode);
-			u16 const address = BIT(mode, 7) ? short_smem_address(mode) : BIT(m_pipeline_repeat_status, 14)
-				? u16(m_pipeline_repeat_sp + mode) : u16((m_pipeline_repeat_status & 0x1ff) << 7) | mode;
+			u16 const address = repeat_smem_address(mode);
 			// SUBC never writes T/TRN, so those mapped sources are plain per-issue reads.
-			if (address < 0x60 && address != 0x0e && address != 0x0f) { logerror("%s: repeated SUBC register/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return; }
+			if (address < 0x60 && address != 0x0e && address != 0x0f) { reject("%s: repeated SUBC register/peripheral source is unsupported\n", machine().describe_context()); return; }
 			u16 const value = data_word_r(address);
 			u64 &source = accumulator(BIT(m_pipeline_repeat_word, 8));
 			source = conditional_subtract(source, value, BIT(m_pipeline_repeat_word, 8));
@@ -1719,9 +1711,8 @@ void tms320c54x_device::pipeline_step()
 		else if (staged_data_to_program(m_pipeline_repeat_word))
 		{
 			u8 const mode = m_pipeline_repeat_word;
-			u16 const source = BIT(mode, 7) ? short_smem_address(mode) : BIT(m_pipeline_repeat_status, 14)
-				? u16(m_pipeline_repeat_sp + mode) : u16((m_pipeline_repeat_status & 0x1ff) << 7) | mode;
-			if (source < 0x60) { logerror("%s: repeated MVDP register/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return; }
+			u16 const source = repeat_smem_address(mode);
+			if (source < 0x60) { reject("%s: repeated MVDP register/peripheral source is unsupported\n", machine().describe_context()); return; }
 			u16 const value = data_read(source);
 			if (BIT(mode, 7)) indirect_modify(mode);
 			u32 const destination = (m_pipeline_repeat_address & 0x7f0000) | u16(m_pipeline_repeat_source + m_rpt_iteration);
@@ -1730,9 +1721,8 @@ void tms320c54x_device::pipeline_step()
 		else if (staged_write_a(m_pipeline_repeat_word))
 		{
 			u8 const mode = m_pipeline_repeat_word;
-			u16 const source = BIT(mode, 7) ? short_smem_address(mode) : BIT(m_pipeline_repeat_status, 14)
-				? u16(m_pipeline_repeat_sp + mode) : u16((m_pipeline_repeat_status & 0x1ff) << 7) | mode;
-			if (source < 0x60) { logerror("%s: repeated WRITA register/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return; }
+			u16 const source = repeat_smem_address(mode);
+			if (source < 0x60) { reject("%s: repeated WRITA register/peripheral source is unsupported\n", machine().describe_context()); return; }
 			u16 const value = data_read(source);
 			if (BIT(mode, 7)) indirect_modify(mode);
 			program_word_w(physical_program_address(m_pipeline_repeat_program_source + m_rpt_iteration), value);
@@ -1742,9 +1732,8 @@ void tms320c54x_device::pipeline_step()
 			u8 const mode = m_pipeline_repeat_word;
 			bool const preincrement = BIT(mode, 7) && (mode & 0x78) == 0x18;
 			if (preincrement) indirect_modify(mode);
-			u16 const destination = BIT(mode, 7) ? short_smem_address(mode) : BIT(m_pipeline_repeat_status, 14)
-				? u16(m_pipeline_repeat_sp + mode) : u16((m_pipeline_repeat_status & 0x1ff) << 7) | mode;
-			if (destination < 0x60) { logerror("%s: repeated MVPD register/peripheral destination is unsupported\n", machine().describe_context()); m_illegal = true; return; }
+			u16 const destination = repeat_smem_address(mode);
+			if (destination < 0x60) { reject("%s: repeated MVPD register/peripheral destination is unsupported\n", machine().describe_context()); return; }
 			u32 const source = staged_read_a(m_pipeline_repeat_word) ? m_pipeline_repeat_program_source + m_rpt_iteration :
 				(m_pipeline_repeat_address & 0x7f0000) | u16(m_pipeline_repeat_source + m_rpt_iteration);
 			u16 const value = fetch_word(physical_program_address(source));
@@ -1861,7 +1850,7 @@ void tms320c54x_device::pipeline_step()
 		unsigned const index = m_pipeline_retd_stage <= 2 ? m_pipeline_retd_stage - 1 : m_pipeline_retd_stage - 3;
 		if (m_pipeline_retd_stage <= 2)
 		{
-			if (!m_slot[2].valid) { m_illegal = true; return; }
+			if (!m_slot[2].valid) { reject("%s: staged RETD lost a prefetched word\n", machine().describe_context()); return; }
 			m_pipeline_retd_words[index] = m_slot[2].word;
 			m_pipeline_retd_addresses[index] = m_slot[2].address;
 			m_slot[2].valid = false;
@@ -1893,13 +1882,7 @@ void tms320c54x_device::pipeline_step()
 		}
 		if (m_slot[4].valid && staged_conditional_branch(m_slot[4].word) && !BIT(m_slot[4].word, 9))
 		{
-			bool const overflow = (m_slot[4].word & 0xfde7) == 0xf860;
-			u16 const overflow_mask = 1U << (10 - BIT(m_slot[4].word, 3));
-			bool const taken = staged_bio_branch(m_slot[4].word)
-				? (BIT(m_slot[4].word, 0) ? !bio() : bool(bio())) : staged_tc_branch(m_slot[4].word)
-				? BIT(m_st0, 12) == BIT(m_slot[4].word, 4) : (m_slot[4].word & 0xfdfb) == 0xf808
-				? BIT(m_st0, 11) == BIT(m_slot[4].word, 2) : overflow ? bool(m_st0 & overflow_mask) == BIT(m_slot[4].word, 4) : staged_accumulator_condition(m_slot[4].word, accumulator(BIT(m_slot[4].word, 3)));
-			if (overflow) m_st0 &= ~overflow_mask;
+			bool const taken = sample_branch_condition(m_slot[4].word);
 			m_slot[4].immediate = taken;
 			if (taken)
 			{
@@ -1970,21 +1953,20 @@ void tms320c54x_device::pipeline_step()
 		if (!m_pipeline_decode_remaining && (invalid_mmr_long_form(m_slot[2].word) ||
 			(m_pipeline_repeat_active && extended_repeat_transfer(m_slot[2].word))))
 		{
-			logerror("%s: unsupported staged MMR or repeated transfer addressing\n", machine().describe_context());
-			m_illegal = true; return;
+			reject("%s: unsupported staged MMR or repeated transfer addressing\n", machine().describe_context()); return;
 		}
 		if (m_pipeline_delay_decode_words)
 		{
 			u16 const word = m_slot[2].word;
 			if (!m_pipeline_decode_remaining && (staged_extended_push(word) || staged_extended_pop(word)))
 			{
-				logerror("%s: staged delay extended stack transfer is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged delay extended stack transfer is unsupported\n", machine().describe_context()); return;
 			}
 			if (!m_pipeline_decode_remaining && (word & 0xfeff) == 0x881d)
 			{
 				// PMST changes in a delayed span need their own mapping-latency
 				// composition; the ordinary store is covered independently.
-				logerror("%s: staged delay PMST store is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged delay PMST store is unsupported\n", machine().describe_context()); return;
 			}
 			bool const delay_store = staged_extended_store(word);
 			bool const delay_port = staged_repeat_port(word) && m_pipeline_delay_decode_words == 2 &&
@@ -2033,7 +2015,7 @@ void tms320c54x_device::pipeline_step()
 			// outside this bounded contract, not claimed silicon traps.
 			if (!m_pipeline_decode_remaining && delayed_block_owner && (word == 0x771a || (word & 0xfeff) == 0x881a || word == 0x8a1a))
 			{
-				logerror("%s: staged RPTBD delay BRC write is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged RPTBD delay BRC write is unsupported\n", machine().describe_context()); return;
 			}
 			// Recover the retained near-branch owner; calls/returns remain
 			// excluded, without a program reread or additional saved state.
@@ -2042,27 +2024,25 @@ void tms320c54x_device::pipeline_step()
 					if (m_slot[stage].valid && m_slot[stage].address == m_pipeline_control_address)
 						delay_compare = m_slot[stage].word == 0xf273 ||
 							((m_slot[stage].word & 0xfe00) == 0xfa00 && staged_conditional_branch(m_slot[stage].word) && !staged_conditional_call(m_slot[stage].word));
-			if (!m_pipeline_decode_remaining && staged_software_intr(word)) { logerror("%s: staged software INTR in a control delay is unsupported\n", machine().describe_context()); m_illegal = true; return; }
-			if (!m_pipeline_decode_remaining && (staged_conditional_return(word) || staged_delayed_conditional_return(word))) { logerror("%s: staged RC inside a delay slot is unsupported\n", machine().describe_context()); m_illegal = true; return; }
-			if (!m_pipeline_decode_remaining && staged_data_to_program(word)) { logerror("%s: staged MVDP inside a delay slot is unsupported\n", machine().describe_context()); m_illegal = true; return; }
-			if (!m_pipeline_decode_remaining && staged_write_a(word)) { logerror("%s: staged WRITA inside a delay slot is unsupported\n", machine().describe_context()); m_illegal = true; return; }
-			if (!m_pipeline_decode_remaining && staged_accumulator_transfer(word)) { logerror("%s: staged accumulator transfer inside a delay slot is unsupported\n", machine().describe_context()); m_illegal = true; return; }
+			if (!m_pipeline_decode_remaining && staged_software_intr(word)) { reject("%s: staged software INTR in a control delay is unsupported\n", machine().describe_context()); return; }
+			if (!m_pipeline_decode_remaining && (staged_conditional_return(word) || staged_delayed_conditional_return(word))) { reject("%s: staged RC inside a delay slot is unsupported\n", machine().describe_context()); return; }
+			if (!m_pipeline_decode_remaining && staged_data_to_program(word)) { reject("%s: staged MVDP inside a delay slot is unsupported\n", machine().describe_context()); return; }
+			if (!m_pipeline_decode_remaining && staged_write_a(word)) { reject("%s: staged WRITA inside a delay slot is unsupported\n", machine().describe_context()); return; }
+			if (!m_pipeline_decode_remaining && staged_accumulator_transfer(word)) { reject("%s: staged accumulator transfer inside a delay slot is unsupported\n", machine().describe_context()); return; }
 			if (!m_pipeline_decode_remaining && !delay_repeat && !delay_t_load && !delay_store && !delay_load && !delay_dld && !delay_dst && !delay_asm && !delay_shift && !delay_multiply && !delay_immediate_multiply && !delay_accumulator_multiply && !delay_compare && !delay_bitt && !delay_arithmetic && !delay_square && ((word & 0xfe00) == 0x1e00 || staged_immediate_multiply(word) || staged_shifted_smem(word) || staged_smem_special(word) || staged_extended_dld(word) || staged_offset_load(word) || (staged_extended_logic(word) && !staged_absolute_logic(word)) || staged_bitfield(word) || staged_extended_smem_arithmetic(word) || staged_extended_rmw(word) || staged_extended_move(word) || staged_extended_dst(word) || (staged_data_copy(word) && !staged_two_word_data_copy(word)) || staged_long_arithmetic(word) || staged_extended_immediate_store(word) || staged_short_repeat(word)))
 			{
-				logerror("%s: staged long-memory operation in a control delay is unsupported: word=%04x address=%06x decode_words=%u control=%06x control_words=%u cycle=%llu\n",
+				reject("%s: staged long-memory operation in a control delay is unsupported: word=%04x address=%06x decode_words=%u control=%06x control_words=%u cycle=%llu\n",
 					machine().describe_context(), word, m_slot[2].address, m_pipeline_delay_decode_words,
 					m_pipeline_control_address, m_pipeline_control_words, (unsigned long long)m_pipeline_cycles);
 				for (unsigned stage = 0; stage < 6; ++stage)
 					logerror("staged_control_delay_slot: stage=%u valid=%u address=%06x word=%04x\n", stage, unsigned(m_slot[stage].valid), m_slot[stage].address, m_slot[stage].word);
-				m_illegal = true; return;
+				return;
 			}
-			unsigned const words = staged_absolute_add(word) || delay_store || delay_port || delay_load || delay_dld || delay_dst || delay_shift || delay_compare || (delay_bitt && u8(word) >= 0xe0) || delay_arithmetic || ((delay_multiply || delay_asm || delay_accumulator_multiply) && u8(word) >= 0xe0) || word == 0x46f8 || staged_two_word_data_copy(word) ? 2 : ((staged_rmw(word) && u8(word) == 0xf8) || word == 0x76f8) ? 3 :
-				(staged_far_call(word) || (staged_absolute_load(word) || staged_extended_logic(word)) || staged_far_branch(word) || staged_long_mar(word) || staged_move(word) || staged_call(word) || staged_conditional_branch(word) || staged_immediate_alu(word) || (word & 0xfef0) == 0xf020 || (word & 0xfeff) == 0xf062 || staged_rmw(word) || (word & 0xff00) == 0x7700 || (word & 0xff00) == 0x7600 || word == 0xf073 || word == 0xf273) ? 2 : 1;
+			unsigned const words = (staged_opcode_descriptor[word] >> 2) & 3;
 			bool const delay_read_a = staged_read_a(word) && u8(word) < 0x98 && m_pipeline_control_word == 0xf273;
 			if (!m_pipeline_decode_remaining && (words > m_pipeline_delay_decode_words || word == 0x7707 || staged_block_repeat(word) || ((staged_port_read(word) || staged_port_write(word)) && !delay_port) || staged_memory_repeat(word) || staged_banz(word) || (staged_read_a(word) && !delay_read_a) || staged_immediate_repeat(word) || staged_program_move(word) || staged_idle(word) || staged_accumulator_transfer(word) || staged_far_call(word) || staged_far_branch(word) || staged_call(word) || staged_conditional_branch(word) || word == 0xfc00 || word == 0xf4eb || word == 0xfe00 || word == 0xf49b || word == 0xf69b || (word & 0xfdfe) == 0xf4e4 || word == 0xf073 || word == 0xf273))
 			{
-				logerror("%s: unsupported staged control delay form %04x instruction=%06x control=%06x owner=%04x remaining=%u\n", machine().describe_context(), word, unsigned(m_slot[2].address), unsigned(m_pipeline_control_address), m_pipeline_control_word, m_pipeline_delay_decode_words);
-				m_illegal = true;
+				reject("%s: unsupported staged control delay form %04x instruction=%06x control=%06x owner=%04x remaining=%u\n", machine().describe_context(), word, unsigned(m_slot[2].address), unsigned(m_pipeline_control_address), m_pipeline_control_word, m_pipeline_delay_decode_words);
 				return;
 			}
 			if (delay_repeat && !delayed_block_owner)
@@ -2083,7 +2063,7 @@ void tms320c54x_device::pipeline_step()
 			// executable instructions. Absolute RMW/ST use address, then literal.
 			if (--m_pipeline_decode_remaining)
 			{
-				if (m_slot[2].block_end) { logerror("%s: staged block endpoint inside extension words\n", machine().describe_context()); m_illegal = true; return; }
+				if (m_slot[2].block_end) { reject("%s: staged block endpoint inside extension words\n", machine().describe_context()); return; }
 				m_pipeline_decode_extension = m_slot[2].word;
 				m_slot[2].valid = false;
 			}
@@ -2106,10 +2086,10 @@ void tms320c54x_device::pipeline_step()
 			m_pipeline_decode_address = m_slot[2].address;
 			m_pipeline_decode_block_first_final = m_slot[2].block_first_final;
 			m_pipeline_decode_block_body = m_slot[2].block_body;
-			if (m_slot[2].block_end) { logerror("%s: staged block endpoint inside multiword instruction\n", machine().describe_context()); m_illegal = true; return; }
+			if (m_slot[2].block_end) { reject("%s: staged block endpoint inside multiword instruction\n", machine().describe_context()); return; }
 			if (staged_immediate_repeat(m_slot[2].word) || m_slot[2].word == 0x47f8)
 			{
-				if (m_pipeline_repeat_active) { logerror("%s: nested staged repeat is unsupported\n", machine().describe_context()); m_illegal = true; return; }
+				if (m_pipeline_repeat_active) { reject("%s: nested staged repeat is unsupported\n", machine().describe_context()); return; }
 				m_pipeline_repeat_active = true;
 			}
 			m_slot[2].valid = false;
@@ -2126,12 +2106,12 @@ void tms320c54x_device::pipeline_step()
 				(m_pipeline_xc_active || m_slot[2].block_body || m_pipeline_control_words ||
 				 (m_pipeline_repeat_active && !staged_pipelined_repeat(word))))
 			{
-				logerror("%s: staged program-coefficient repeat/control composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged program-coefficient repeat/control composition is unsupported\n", machine().describe_context()); return;
 			}
 			if (m_slot[2].valid && staged_extended_store(word) && (word & 0xfe00) == 0x8c00 &&
 				(m_pipeline_repeat_active || m_pipeline_xc_active || m_slot[2].block_body || completing_t_store_delay))
 			{
-				logerror("%s: staged extended T/TRN store repeat/control composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged extended T/TRN store repeat/control composition is unsupported\n", machine().describe_context()); return;
 			}
 		}
 		// Admit the complete shifted store only for the tested RPTBD and BD
@@ -2146,7 +2126,7 @@ void tms320c54x_device::pipeline_step()
 		}
 		if (completing_shift_delay && m_slot[2].valid && (m_slot[2].immediate & 0xfee0) != 0x0c40 && !staged_shifted_memory_arithmetic(m_slot[2].immediate) && !delay_store)
 		{
-			logerror("%s: staged control-delay Smem extension is not an admitted shifted load instruction=%06x word=%04x operation=%04x\n", machine().describe_context(), unsigned(m_slot[2].address), word, m_slot[2].immediate); m_illegal = true; return;
+			reject("%s: staged control-delay Smem extension is not an admitted shifted load instruction=%06x word=%04x operation=%04x\n", machine().describe_context(), unsigned(m_slot[2].address), word, m_slot[2].immediate); return;
 		}
 		bool const software_intr = fact(decode_fact::software_intr);
 		bool const short_repeat = fact(decode_fact::short_repeat);
@@ -2163,11 +2143,11 @@ void tms320c54x_device::pipeline_step()
 		{
 			if (m_slot[2].valid && staged_shifted_smem(word) && (word & 0xf8) == 0x98 && ((m_slot[2].immediate & 0xfee0) == 0x0c40 || staged_shifted_memory_arithmetic(m_slot[2].immediate)))
 			{
-				logerror("%s: short MOD=3 is write-only, not a shifted memory source\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: short MOD=3 is write-only, not a shifted memory source\n", machine().describe_context()); return;
 			}
 			if (m_slot[2].valid && (short_repeat || (staged_memory_repeat(word) && word != 0x47f8)))
 			{
-				if (m_pipeline_repeat_active) { logerror("%s: nested staged repeat is unsupported\n", machine().describe_context()); m_illegal = true; return; }
+				if (m_pipeline_repeat_active) { reject("%s: nested staged repeat is unsupported\n", machine().describe_context()); return; }
 				m_pipeline_repeat_active = true;
 				if (short_repeat) m_slot[2].immediate = u8(word);
 			}
@@ -2177,7 +2157,7 @@ void tms320c54x_device::pipeline_step()
 			if (m_slot[2].valid && ((word & 0xfeff) == 0x8807 || word == 0x7707) &&
 				(m_pipeline_delay_decode_words || m_pipeline_repeat_active || m_pipeline_xc_active || (m_slot[2].block_body && !early_braf_clear)))
 			{
-				logerror("%s: staged STLM ST1 control/repeat composition is unsupported instruction=%06x word=%04x delay=%u repeat=%u xc=%u xc_end=%06x block=%u body=%u range=%06x..%06x\n", machine().describe_context(), unsigned(m_slot[2].address), word, m_pipeline_delay_decode_words, unsigned(m_pipeline_repeat_active), unsigned(m_pipeline_xc_active), unsigned(m_pipeline_xc_end), unsigned(m_pipeline_block_active), unsigned(m_slot[2].block_body), unsigned(m_pipeline_block_start), unsigned(m_pipeline_block_end_address)); m_illegal = true; return;
+				reject("%s: staged STLM ST1 control/repeat composition is unsupported instruction=%06x word=%04x delay=%u repeat=%u xc=%u xc_end=%06x block=%u body=%u range=%06x..%06x\n", machine().describe_context(), unsigned(m_slot[2].address), word, m_pipeline_delay_decode_words, unsigned(m_pipeline_repeat_active), unsigned(m_pipeline_xc_active), unsigned(m_pipeline_xc_end), unsigned(m_pipeline_block_active), unsigned(m_slot[2].block_body), unsigned(m_pipeline_block_start), unsigned(m_pipeline_block_end_address)); return;
 			}
 			if (m_slot[2].valid && staged_block_repeat(word))
 			{
@@ -2185,13 +2165,13 @@ void tms320c54x_device::pipeline_step()
 					if (m_slot[stage].valid && (m_slot[stage].word & 0xfeff) == 0x8807 && m_slot[2].address == ((m_slot[stage].address & 0x7f0000) | u16(m_slot[stage].address + 1)))
 					{
 						// SPRU131G 7.5.7.1: STLM can overwrite the younger BRAF update.
-						logerror("%s: staged adjacent STLM ST1/RPTB hazard is unsupported\n", machine().describe_context()); m_illegal = true; return;
+						reject("%s: staged adjacent STLM ST1/RPTB hazard is unsupported\n", machine().describe_context()); return;
 					}
 			}
 			if (m_slot[2].valid && (word & 0xfeff) == 0x8821 &&
 				(m_pipeline_delay_decode_words || m_pipeline_repeat_active || m_pipeline_xc_active || m_slot[2].block_body))
 			{
-				logerror("%s: staged BSP STLM control/repeat composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged BSP STLM control/repeat composition is unsupported\n", machine().describe_context()); return;
 			}
 			// A one-word DELAY before the block's last word is an ordinary body
 			// instruction (section block_body_delay); a final or long-offset
@@ -2200,26 +2180,26 @@ void tms320c54x_device::pipeline_step()
 				u16(m_slot[2].address) != u16(m_pipeline_block_end_address);
 			if (m_slot[2].valid && staged_delay_copy(word) && (m_pipeline_repeat_active || m_pipeline_xc_active || (m_slot[2].block_body && !nonfinal_body_delay)))
 			{
-				logerror("%s: staged LTD/DELAY repeat/block/XC composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged LTD/DELAY repeat/block/XC composition is unsupported\n", machine().describe_context()); return;
 			}
 			if (m_slot[2].valid && staged_extended_program_move(word) && (m_pipeline_xc_active || m_slot[2].block_body))
 			{
-				logerror("%s: staged extended MVPD block/XC composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged extended MVPD block/XC composition is unsupported\n", machine().describe_context()); return;
 			}
 			if (m_slot[2].valid && staged_read_a(word) && u8(word) >= 0xe0 && u8(word) != 0xf8 &&
 				(m_pipeline_delay_decode_words || m_pipeline_repeat_active || m_pipeline_xc_active || m_slot[2].block_body))
 			{
-				logerror("%s: staged offset READA control/repeat composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged offset READA control/repeat composition is unsupported\n", machine().describe_context()); return;
 			}
 			if (m_slot[2].valid && staged_data_to_program(word) && (m_pipeline_delay_decode_words || m_pipeline_xc_active || m_slot[2].block_body))
 			{
-				logerror("%s: staged MVDP repeat/control-delay composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged MVDP repeat/control-delay composition is unsupported\n", machine().describe_context()); return;
 			}
 			if (m_slot[2].valid && staged_write_a(word) && (m_pipeline_delay_decode_words || m_pipeline_xc_active || m_slot[2].block_body))
 			{
-				logerror("%s: staged WRITA repeat/control-delay composition is unsupported instruction=%06x word=%04x repeat=%u delay=%u xc=%u block=%u\n",
+				reject("%s: staged WRITA repeat/control-delay composition is unsupported instruction=%06x word=%04x repeat=%u delay=%u xc=%u block=%u\n",
 					machine().describe_context(), unsigned(m_slot[2].address), word, unsigned(m_pipeline_repeat_active),
-					m_pipeline_delay_decode_words, unsigned(m_pipeline_xc_active), unsigned(m_slot[2].block_body)); m_illegal = true; return;
+					m_pipeline_delay_decode_words, unsigned(m_pipeline_xc_active), unsigned(m_slot[2].block_body)); return;
 			}
 			bool const accumulator_status_move = (word == 0x7308 || word == 0x730b) && m_slot[2].immediate == 7;
 			bool const brc_move = direct_move && m_slot[2].immediate == 0x1a;
@@ -2227,61 +2207,56 @@ void tms320c54x_device::pipeline_step()
 				(m_pipeline_block_active || BIT(m_st1,15) || m_pipeline_repeat_active ||
 				 m_pipeline_delay_decode_words || completing_move_delay || m_pipeline_xc_active))
 			{
-				logerror("%s: staged MVDM BRC active-loop or control composition is unsupported\n",machine().describe_context());
-				m_illegal=true;return;
+				reject("%s: staged MVDM BRC active-loop or control composition is unsupported\n",machine().describe_context());return;
 			}
 			// staged_move(word) is implied; spelled out as this check's opcode test.
 			bool const clock_move = staged_move(word) && staged_clock_destination_move(word, m_slot[2].immediate);
 			if (m_slot[2].valid && clock_move && (completing_move_delay || m_pipeline_delay_decode_words || m_pipeline_xc_active || m_slot[2].block_body || m_pipeline_repeat_active))
 			{
-				logerror("%s: staged CLKMD move repeat/control composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged CLKMD move repeat/control composition is unsupported\n", machine().describe_context()); return;
 			}
 			bool const ordinary_delay_brc_move = completing_move_delay && m_pipeline_control_word != 0xf272;
 			if (m_slot[2].valid && brc_move && ((!ordinary_delay_brc_move && (completing_move_delay || m_pipeline_delay_decode_words)) || m_slot[2].block_body))
 			{
-				logerror("%s: staged memory move BRC in repeat body or control delay is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged memory move BRC in repeat body or control delay is unsupported\n", machine().describe_context()); return;
 			}
 			if (m_slot[2].valid && direct_move && !brc_move && !clock_move && !accumulator_status_move && !staged_accumulator_destination_move(word, m_slot[2].immediate) && !staged_t_register_move(word, m_slot[2].immediate) && m_slot[2].immediate < 0x60 &&
 				(m_slot[2].immediate < 0x10 || m_slot[2].immediate > 0x19))
 			{
-				logerror("%s: staged memory move control/peripheral destination is unsupported instruction=%06x word=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[2].address), word, m_slot[2].immediate);
-				m_illegal = true;
+				reject("%s: staged memory move control/peripheral destination is unsupported instruction=%06x word=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[2].address), word, m_slot[2].immediate);
 				return;
 			}
 			bool const addm_brc = word == 0x6bf8 && m_slot[2].operand_address == 0x1a;
 			if (m_slot[2].valid && addm_brc && (m_pipeline_block_active || BIT(m_st1, 15) || m_pipeline_repeat_active || m_pipeline_delay_decode_words))
 			{
-				logerror("%s: staged ADDM BRC active-loop or delay composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged ADDM BRC active-loop or delay composition is unsupported\n", machine().describe_context()); return;
 			}
 			if (m_slot[2].valid && word == 0x6bf8 && m_slot[2].operand_address < 0x60 &&
 				(m_slot[2].operand_address < 0x10 || m_slot[2].operand_address > 0x18) && m_slot[2].operand_address != 0x0e && !addm_brc)
 			{
-				logerror("%s: staged ADDM register/peripheral destination is unsupported instruction=%06x word=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[2].address), word, m_slot[2].operand_address);
-				m_illegal = true; return;
+				reject("%s: staged ADDM register/peripheral destination is unsupported instruction=%06x word=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[2].address), word, m_slot[2].operand_address); return;
 			}
 			if (m_slot[2].valid && staged_shifted_smem(word) && (m_slot[2].immediate & 0xfee0) != 0x0c40 && !staged_shifted_memory_store(word, m_slot[2].immediate) && !staged_shifted_memory_arithmetic(m_slot[2].immediate))
 			{
-				logerror("%s: unsupported staged Smem extension %04x/%04x instruction=%06x last_fetch_physical=%06x\n", machine().describe_context(), word, m_slot[2].immediate, unsigned(m_slot[2].address), unsigned(m_slot[2].physical_address));
-				m_illegal = true; return;
+				reject("%s: unsupported staged Smem extension %04x/%04x instruction=%06x last_fetch_physical=%06x\n", machine().describe_context(), word, m_slot[2].immediate, unsigned(m_slot[2].address), unsigned(m_slot[2].physical_address)); return;
 			}
 			if (m_slot[2].valid && staged_direct_push(word) && u8(word) >= 0x80 &&
 				(m_pipeline_delay_decode_words || m_pipeline_repeat_active || m_pipeline_xc_active || m_slot[2].block_body))
 			{
-				logerror("%s: staged indirect PSHM control/repeat composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged indirect PSHM control/repeat composition is unsupported\n", machine().describe_context()); return;
 			}
 			if (m_slot[2].valid && (staged_extended_push(word) || staged_extended_pop(word)) && (m_pipeline_xc_active || m_slot[2].block_body))
 			{
-				logerror("%s: staged extended stack conditional/block composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged extended stack conditional/block composition is unsupported\n", machine().describe_context()); return;
 			}
 			if (m_slot[2].valid && (word == 0x8a00 || word == 0x8a01) &&
 				(decoding_control_delay || m_pipeline_repeat_active || m_pipeline_xc_active || m_slot[2].block_body))
 			{
-				logerror("%s: staged interrupt-register POPM repeat/control composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged interrupt-register POPM repeat/control composition is unsupported\n", machine().describe_context()); return;
 			}
 			if (word >= 0x8a1a && word <= 0x8a1c && m_pipeline_block_active && m_slot[2].block_body)
 			{
-				logerror("%s: staged POPM active repeat-control write is unsupported instruction=%06x word=%04x\n", machine().describe_context(), unsigned(m_slot[2].address), word);
-				m_illegal = true; return;
+				reject("%s: staged POPM active repeat-control write is unsupported instruction=%06x word=%04x\n", machine().describe_context(), unsigned(m_slot[2].address), word); return;
 			}
 		}
 		bool const branch = fact(decode_fact::near_branch) || (m_extended_program && fact(decode_fact::far_branch));
@@ -2325,8 +2300,8 @@ void tms320c54x_device::pipeline_step()
 				(staged_immediate_repeat(word) && !internal_immediate_repeat) || (staged_memory_repeat(word) && !internal_memory_repeat) || staged_immediate_loop_register(word) || (short_repeat && m_slot[2].address == m_pipeline_block_end_address) || (staged_xc(word) && !internal_block_xc) || staged_idle(word) ||
 				((word & 0xfe00) == 0x8800 && u8(word) >= 0x1a && (u8(word) < 0x60 || u8(word) >= 0x80))))
 			{
-				logerror("%s: staged block control/count modification is unsupported instruction=%06x word=%04x block=%06x..%06x\n",
-					machine().describe_context(), unsigned(m_slot[2].address), word, unsigned(m_pipeline_block_start), unsigned(m_pipeline_block_end_address)); m_illegal = true; return;
+				reject("%s: staged block control/count modification is unsupported instruction=%06x word=%04x block=%06x..%06x\n",
+					machine().describe_context(), unsigned(m_slot[2].address), word, unsigned(m_pipeline_block_start), unsigned(m_pipeline_block_end_address)); return;
 			}
 		}
 		bool const dagen_immediate = fact(decode_fact::dagen_immediate);
@@ -2334,17 +2309,16 @@ void tms320c54x_device::pipeline_step()
 		bool const immediate_t = fact(decode_fact::immediate_t);
 		if (m_slot[2].valid && !BIT(staged_opcode_descriptor[word], m_extended_program ? 5 : 4) && !staged_bus_control(word))
 		{
-			logerror("%s: unsupported staged C54x form %04x at %06x\n",
+			reject("%s: unsupported staged C54x form %04x at %06x\n",
 				machine().describe_context(), word, m_slot[2].address);
-			m_illegal = true;
 			return;
 		}
 		if (m_slot[2].valid && m_pipeline_repeat_active && !staged_immediate_repeat(word) && !staged_memory_repeat(word) && !short_repeat && !m_pipeline_repeat_body_latched)
 		{
-			if (!program_move && !read_a && !staged_repeat_port(word) && !staged_pipelined_repeat(word) && !staged_repeat_accumulator_load(word) && word != 0xf495 && (word & 0xfef0) != 0xf020 && !((word & 0xff00) == 0x7600 && u8(word) < 0x98) && !((word & 0xfe00) == 0x1e00 && u8(word) < 0x98)) { logerror("%s: staged repeat body %04x at %06x is unsupported\n", machine().describe_context(), word, m_slot[2].address); m_illegal = true; return; }
+			if (!program_move && !read_a && !staged_repeat_port(word) && !staged_pipelined_repeat(word) && !staged_repeat_accumulator_load(word) && word != 0xf495 && (word & 0xfef0) != 0xf020 && !((word & 0xff00) == 0x7600 && u8(word) < 0x98) && !((word & 0xfe00) == 0x1e00 && u8(word) < 0x98)) { reject("%s: staged repeat body %04x at %06x is unsupported\n", machine().describe_context(), word, m_slot[2].address); return; }
 			if (staged_repeat_port(word) && (m_slot[2].block_body || m_pipeline_xc_active || m_pipeline_repeat_redirect_pending))
 			{
-				logerror("%s: staged repeated port nested control composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged repeated port nested control composition is unsupported\n", machine().describe_context()); return;
 			}
 			// Every body replaces the previous repeat's opcode, including
 			// non-pipelined bodies whose count arrives in the older Read slot.
@@ -2363,7 +2337,7 @@ void tms320c54x_device::pipeline_step()
 				if ((staged_repeat_advancing_literal(word) || staged_repeat_extension_shift(word) || conditional_delay_repeat) && !count_header(owner)) owner = 4;
 				if (!count_header(owner))
 				{
-					logerror("%s: staged pipeline repeat count owner is unsupported instruction=%06x word=%04x\n", machine().describe_context(), unsigned(m_slot[2].address), word); m_illegal = true; return;
+					reject("%s: staged pipeline repeat count owner is unsupported instruction=%06x word=%04x\n", machine().describe_context(), unsigned(m_slot[2].address), word); return;
 				}
 				// Smem's count is not its address literal. Read supplies it once,
 				// before the held pipeline can issue any later body iteration.
@@ -2477,7 +2451,7 @@ void tms320c54x_device::pipeline_step()
 			{
 				if (m_pipeline_repeat_active && m_pipeline_repeat_body_latched && m_slot[3].address == m_pipeline_repeat_address)
 				{
-					logerror("%s: repeated immediate store register/peripheral destination is unsupported\n", machine().describe_context()); m_illegal = true; return;
+					reject("%s: repeated immediate store register/peripheral destination is unsupported\n", machine().describe_context()); return;
 				}
 				m_slot[3].operand_address = destination;
 				bool const conflict = m_slot[5].valid &&
@@ -2498,7 +2472,7 @@ void tms320c54x_device::pipeline_step()
 			u16 const destination = m_ar[ar] & 0x7f;
 			if (destination < 0x60)
 			{
-				logerror("%s: staged indirect STM register/peripheral destination is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged indirect STM register/peripheral destination is unsupported\n", machine().describe_context()); return;
 			}
 			// STM's MMR address ignores DP and clears the selected AR's upper
 			// nine bits (SPRU172C 4-176). Ordinary RAM publication stays Execute.
@@ -2589,8 +2563,8 @@ void tms320c54x_device::pipeline_step()
 			bool const brc_word = destination == 0x1a && !m_pipeline_block_active;
 			if (destination < 0x60 && (repeat_body || bd_delay || (!accumulator_word && !brc_word && (destination < 0x10 || destination > 0x17))))
 			{
-				logerror("%s: staged READA control/peripheral destination is unsupported instruction=%06x word=%04x destination=%04x repeat=%u\n",
-					machine().describe_context(), unsigned(m_slot[4].address), m_slot[4].word, destination, unsigned(repeat_body)); m_illegal = true; return;
+				reject("%s: staged READA control/peripheral destination is unsupported instruction=%06x word=%04x destination=%04x repeat=%u\n",
+					machine().describe_context(), unsigned(m_slot[4].address), m_slot[4].word, destination, unsigned(repeat_body)); return;
 			}
 			if (!extended && BIT(mode, 7) && !preincrement) indirect_modify(mode, false, 4);
 			m_hold.read_a_wait = 4;
@@ -2603,7 +2577,7 @@ void tms320c54x_device::pipeline_step()
 			bool const mapped_ar = !(xmem & 12) && m_slot[4].operand_address >= 0x10 && m_slot[4].operand_address <= 0x17;
 			if (m_slot[4].operand_address < 0x60 && !mapped_ar)
 			{
-				logerror("%s: staged Xmem store register/peripheral destination is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged Xmem store register/peripheral destination is unsupported\n", machine().describe_context()); return;
 			}
 			dual_modify(xmem, 4);
 		}
@@ -2621,7 +2595,7 @@ void tms320c54x_device::pipeline_step()
 				staged_repeat_accumulator_store(m_slot[4].word) && u16(basic_address(4, mode) + unsigned(preincrement)) < 0x60)
 			{
 				// Exclude mapped destinations before any DAGEN or bus effect.
-				logerror("%s: repeated accumulator store mapped destination is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: repeated accumulator store mapped destination is unsupported\n", machine().describe_context()); return;
 			}
 			if (preincrement) indirect_modify(mode, false, 4);
 			if (staged_extended_store(m_slot[4].word))
@@ -2636,8 +2610,7 @@ void tms320c54x_device::pipeline_step()
 					m_slot[4].operand_address != 0x0e &&
 					(m_slot[4].operand_address < 0x10 || m_slot[4].operand_address > 0x17))
 				{
-					logerror("%s: staged extended accumulator store register/peripheral destination is unsupported instruction=%06x last_fetch_physical=%06x word=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[4].address), unsigned(m_slot[4].physical_address), m_slot[4].word, m_slot[4].operand_address);
-					m_illegal = true; return;
+					reject("%s: staged extended accumulator store register/peripheral destination is unsupported instruction=%06x last_fetch_physical=%06x word=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[4].address), unsigned(m_slot[4].physical_address), m_slot[4].word, m_slot[4].operand_address); return;
 				}
 			}
 			else m_slot[4].operand_address = basic_address(4, mode);
@@ -2645,19 +2618,18 @@ void tms320c54x_device::pipeline_step()
 			{
 				if (m_slot[4].operand_address < 0x60)
 				{
-					logerror("%s: staged ASM store register/peripheral destination is unsupported\n", machine().describe_context()); m_illegal = true; return;
+					reject("%s: staged ASM store register/peripheral destination is unsupported\n", machine().describe_context()); return;
 				}
 				m_slot[4].immediate = m_st1 & 0x1f;
 			}
 			if ((m_slot[4].word & 0xfc00) == 0x8000 && mode >= 0xa0 && mode < 0xe0 && m_slot[4].operand_address < 0x60)
 			{
-				logerror("%s: staged AR0-indexed accumulator store low-page destination is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged AR0-indexed accumulator store low-page destination is unsupported\n", machine().describe_context()); return;
 			}
 			if ((m_slot[4].word & 0xfe00) == 0x8c00 && m_slot[4].operand_address < 0x20)
 			{
 				if (extended) { m_ar[ar] = previous_ar; m_st0 = previous_st0; }
-				logerror("%s: staged T/TRN store register/peripheral destination is unsupported\n", machine().describe_context());
-				m_illegal = true; return;
+				reject("%s: staged T/TRN store register/peripheral destination is unsupported\n", machine().describe_context()); return;
 			}
 			if (BIT(mode, 7) && !extended && !preincrement) indirect_modify(mode, false, 4);
 		}
@@ -2677,9 +2649,8 @@ void tms320c54x_device::pipeline_step()
 		// Execute; this ordering concerns only the implicit address update.
 		if (m_slot[4].operand_address < 0x60 && (m_slot[4].operand_address < 0x10 || m_slot[4].operand_address > 0x17))
 		{
-			logerror("%s: staged shifted store register/peripheral destination is unsupported instruction=%06x word=%04x operation=%04x destination=%04x\n",
-				machine().describe_context(), unsigned(m_slot[4].address), m_slot[4].word, m_slot[4].immediate, m_slot[4].operand_address);
-			m_illegal = true; return;
+			reject("%s: staged shifted store register/peripheral destination is unsupported instruction=%06x word=%04x operation=%04x destination=%04x\n",
+				machine().describe_context(), unsigned(m_slot[4].address), m_slot[4].word, m_slot[4].immediate, m_slot[4].operand_address); return;
 		}
 		if (!extended && BIT(mode, 7) && !preincrement) indirect_modify(mode, false, 4);
 	}
@@ -2696,7 +2667,7 @@ void tms320c54x_device::pipeline_step()
 				long_offset_address(mode, indirect_ar(mode, 3), s16(literal), 3) : basic_address(3, mode);
 			if (m_slot[3].operand_address < 0x60)
 			{
-				logerror("%s: staged MVDP register/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged MVDP register/peripheral source is unsupported\n", machine().describe_context()); return;
 			}
 			if (!extended && BIT(mode, 7)) indirect_modify(mode, false, 3);
 			// Retain the explicit pmad and instruction page, not accumulator A.
@@ -2714,7 +2685,7 @@ void tms320c54x_device::pipeline_step()
 				long_offset_address(mode, indirect_ar(mode, 3), s16(m_slot[3].immediate), 3) : basic_address(3, mode);
 			if (m_slot[3].operand_address < 0x60)
 			{
-				logerror("%s: staged WRITA register/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged WRITA register/peripheral source is unsupported\n", machine().describe_context()); return;
 			}
 			if (!extended && BIT(mode, 7) && !preincrement) indirect_modify(mode, false, 3);
 		}
@@ -2724,7 +2695,7 @@ void tms320c54x_device::pipeline_step()
 			u16 const destination = BIT(mode, 7) ? m_ar[indirect_ar(mode, 3)] & 0x7f : mode;
 			if (BIT(mode, 7) && (destination < 0x10 || destination > 0x17))
 			{
-				logerror("%s: staged indirect STLM non-AR destination is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged indirect STLM non-AR destination is unsupported\n", machine().describe_context()); return;
 			}
 			m_slot[3].operand_address = mmr_address(mode, 3);
 		}
@@ -2737,7 +2708,7 @@ void tms320c54x_device::pipeline_step()
 			if (BIT(mode, 7) && (destination < 0x10 || destination > 0x18))
 			{
 				m_ar[ar] = previous_ar; m_st0 = previous_st0;
-				logerror("%s: staged indirect POPM non-AR/SP destination is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged indirect POPM non-AR/SP destination is unsupported\n", machine().describe_context()); return;
 			}
 			m_slot[3].operand_address = destination;
 		}
@@ -2757,7 +2728,7 @@ void tms320c54x_device::pipeline_step()
 				long_offset_address(mode, indirect_ar(mode, 3), s16(m_slot[3].immediate), 3) : basic_address(3, mode);
 			if (source < 0x60 || source == 0xffff)
 			{
-				logerror("%s: staged LTD/DELAY mapped or wrapping operand is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged LTD/DELAY mapped or wrapping operand is unsupported\n", machine().describe_context()); return;
 			}
 			m_slot[3].operand_address = source;
 			if (!extended && BIT(mode, 7)) indirect_modify(mode, false, 3);
@@ -2773,7 +2744,7 @@ void tms320c54x_device::pipeline_step()
 			bool const brc_to_ar = source == 0x1a && staged_direct_mvdm(m_slot[3].word) && mode >= 0x10 && mode <= 0x17;
 			if (source < 0x60 && (source < 0x10 || source > 0x19) && !brc_to_ar)
 			{
-				logerror("%s: staged MVKD control/peripheral source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, source); m_illegal = true; return;
+				reject("%s: staged MVKD control/peripheral source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, source); return;
 			}
 			bool const extended = staged_extended_data_copy(m_slot[3].word);
 			bool const preincrement = !extended && BIT(mode, 7) && (mode & 0x78) == 0x18;
@@ -2782,7 +2753,7 @@ void tms320c54x_device::pipeline_step()
 			if (m_pipeline_repeat_active && m_pipeline_repeat_body_latched && m_slot[3].address == m_pipeline_repeat_address &&
 				(source < 0x60 || (fixed_mmr ? mode < 0x10 || mode > 0x17 : preview < 0x60)))
 			{
-				logerror("%s: repeated MVKD mapped source/destination is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: repeated MVKD mapped source/destination is unsupported\n", machine().describe_context()); return;
 			}
 			if (preincrement) indirect_modify(mode, false, 3);
 			if (extended && mode != 0xf8)
@@ -2794,7 +2765,7 @@ void tms320c54x_device::pipeline_step()
 			bool const brc_destination = m_slot[3].word == 0x721a && destination == 0x1a;
 			if (destination < 0x20 && !accumulator_destination && !t_destination && !brc_destination && (destination < 0x10 || destination > 0x17))
 			{
-				logerror("%s: staged MVKD control/peripheral destination is unsupported instruction=%06x word=%04x source=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, source, destination); m_illegal = true; return;
+				reject("%s: staged MVKD control/peripheral destination is unsupported instruction=%06x word=%04x source=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, source, destination); return;
 			}
 			if (!extended && BIT(mode, 7) && !preincrement) indirect_modify(mode, false, 3);
 		}
@@ -2830,8 +2801,7 @@ void tms320c54x_device::pipeline_step()
 				// A prototype exclusion is not a hardware trap: discard address
 				// preview side effects before returning without stack allocation.
 				if (extended) { m_ar[ar] = previous_ar; m_st0 = previous_st0; }
-				logerror("%s: staged PSHD SP/self-AR/peripheral source is unsupported\n", machine().describe_context());
-				m_illegal = true; return;
+				reject("%s: staged PSHD SP/self-AR/peripheral source is unsupported\n", machine().describe_context()); return;
 			}
 			if (!extended && BIT(mode, 7)) indirect_modify(mode, false, 3);
 		}
@@ -2848,8 +2818,7 @@ void tms320c54x_device::pipeline_step()
 			{
 				// Extended mapped destinations need their own DAGEN/write arbitration tests.
 				if (extended) { m_ar[ar] = previous_ar; m_st0 = previous_st0; }
-				logerror("%s: staged POPD status/SP/peripheral or active repeat-control destination is unsupported (word=%04x destination=%04x block_active=%u)\n", machine().describe_context(), m_slot[3].word, destination, unsigned(m_pipeline_block_active));
-				m_illegal = true; return;
+				reject("%s: staged POPD status/SP/peripheral or active repeat-control destination is unsupported (word=%04x destination=%04x block_active=%u)\n", machine().describe_context(), m_slot[3].word, destination, unsigned(m_pipeline_block_active)); return;
 			}
 			if (!extended && BIT(mode, 7)) indirect_modify(mode, false, 3);
 		}
@@ -2879,36 +2848,33 @@ void tms320c54x_device::pipeline_step()
 				mode>=0x80 && mode<0x98 && destination>=0x10 && destination<=0x17;
 			if (repeat_body && staged_repeat_destination_copy(m_slot[3].word) && destination < 0x60 && !repeated_ar_destination)
 			{
-				logerror("%s: repeated MVDK mapped destination is unsupported (word=%04x destination=%04x repeat_word=%04x repeat_source=%04x)\n",
+				reject("%s: repeated MVDK mapped destination is unsupported (word=%04x destination=%04x repeat_word=%04x repeat_source=%04x)\n",
 						machine().describe_context(), m_slot[3].word, destination,
-						m_pipeline_repeat_word, m_pipeline_repeat_source);
-				m_illegal = true; return;
+						m_pipeline_repeat_word, m_pipeline_repeat_source); return;
 			}
 			bool const status = (m_slot[3].word == 0x7308 || m_slot[3].word == 0x730b) && destination == 7;
 			bool const brc = destination == 0x1a;
 			if ((m_slot[3].word == 0x7308 || m_slot[3].word == 0x730b) && !status && !brc && !staged_accumulator_destination_move(m_slot[3].word, destination) && destination < 0x60)
 			{
-				logerror("%s: staged MVMD accumulator-to-register destination is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged MVMD accumulator-to-register destination is unsupported\n", machine().describe_context()); return;
 			}
 			if (staged_direct_mvmd(m_slot[3].word) && !status && !brc && !staged_accumulator_destination_move(m_slot[3].word, destination) && !staged_t_register_move(m_slot[3].word, destination) && destination < 0x60 && (destination < 0x10 || destination > 0x19))
 			{
-				logerror("%s: staged MVMD control/peripheral destination is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged MVMD control/peripheral destination is unsupported\n", machine().describe_context()); return;
 			}
 			if ((extended || staged_circular_move(m_slot[3].word) || staged_indexed_move(m_slot[3].word)) && !brc && !staged_clock_destination_move(m_slot[3].word, destination) && !staged_accumulator_destination_move(m_slot[3].word, destination) && !staged_t_register_move(m_slot[3].word, destination) && destination < 0x60 && (destination < 0x10 || destination > 0x19))
 			{
-				logerror("%s: staged extended/circular MVDK control/peripheral destination is unsupported\n", machine().describe_context());
-				m_illegal = true; return;
+				reject("%s: staged extended/circular MVDK control/peripheral destination is unsupported\n", machine().describe_context()); return;
 			}
 			u16 const source = staged_direct_mvmd(m_slot[3].word) ? mode : extended ? (mode == 0xf8 ? m_slot[3].operand_address :
 				long_offset_address(mode, indirect_ar(mode, 3), s16(m_slot[3].operand_address), 3)) : basic_address(3, mode);
 			if (repeat_body && staged_repeat_destination_copy(m_slot[3].word) && source < 0x60 && !staged_direct_mvmd(m_slot[3].word))
 			{
-				logerror("%s: repeated MVDK mapped source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: repeated MVDK mapped source is unsupported\n", machine().describe_context()); return;
 			}
 			if (source < 0x60 && (source < 8 || source > 0x19) && !staged_direct_mvmd(m_slot[3].word))
 			{
-				logerror("%s: staged MVDK register/peripheral source is unsupported\n", machine().describe_context());
-				m_illegal = true;
+				reject("%s: staged MVDK register/peripheral source is unsupported\n", machine().describe_context());
 				return;
 			}
 			// Retain the resolved mapped address as well as the word. A preceding
@@ -2965,8 +2931,7 @@ void tms320c54x_device::pipeline_step()
 			}
 			if (m_slot[3].operand_address < 0x60)
 			{
-				logerror("%s: staged long-word register/peripheral pair is unsupported\n", machine().describe_context());
-				m_illegal = true;
+				reject("%s: staged long-word register/peripheral pair is unsupported\n", machine().describe_context());
 				return;
 			}
 		}
@@ -2979,8 +2944,7 @@ void tms320c54x_device::pipeline_step()
 			m_slot[3].operand_address = basic_address(3, mode);
 			if (m_slot[3].operand_address < 0x60)
 			{
-				logerror("%s: staged CMPS mapped/peripheral destination is unsupported\n", machine().describe_context());
-				m_illegal = true; return;
+				reject("%s: staged CMPS mapped/peripheral destination is unsupported\n", machine().describe_context()); return;
 			}
 			if (BIT(mode, 7)) indirect_modify(mode, false, 3);
 		}
@@ -3012,16 +2976,15 @@ void tms320c54x_device::pipeline_step()
 		bool const shifted_load = (m_slot[3].word & 0xfe00) == 0x4400 || (m_slot[3].word & 0xfe00) == 0x1600;
 		if ((m_slot[3].word & 0xfe00) == 0x1000 && mode >= 0xa0 && mode < 0xe0 && m_slot[3].operand_address < 0x60)
 		{
-			logerror("%s: staged indexed/circular LD mapped/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+			reject("%s: staged indexed/circular LD mapped/peripheral source is unsupported\n", machine().describe_context()); return;
 		}
 		if (staged_memory_logic(m_slot[3].word) && mode >= 0xc0 && mode < 0xe0 && m_slot[3].operand_address < 0x60)
 		{
-			logerror("%s: staged circular logical mapped/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+			reject("%s: staged circular logical mapped/peripheral source is unsupported\n", machine().describe_context()); return;
 		}
 		if ((m_slot[3].word & 0xfe00) == 0x1400 && m_slot[3].operand_address < 0x60)
 		{
-			logerror("%s: staged TS load mapped/peripheral source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].operand_address);
-			m_illegal = true; return;
+			reject("%s: staged TS load mapped/peripheral source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].operand_address); return;
 		}
 		bool const unsigned_control = (m_slot[3].word & 0xfe00) == 0x1200 &&
 			(m_slot[3].operand_address == 0 || m_slot[3].operand_address == 7);
@@ -3030,37 +2993,32 @@ void tms320c54x_device::pipeline_step()
 		if (staged_memory_load(m_slot[3].word) && (BIT(m_slot[3].word, 9) || shifted_load) && m_slot[3].operand_address < 0x60 &&
 			!unsigned_control && !plain_peripheral && (m_slot[3].operand_address < (shifted_load ? 0x08 : 0x10) || m_slot[3].operand_address > 0x17))
 		{
-			logerror("%s: staged memory load control/peripheral source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].operand_address);
-			m_illegal = true; return;
+			reject("%s: staged memory load control/peripheral source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].operand_address); return;
 		}
 		if (offset_load && m_slot[3].operand_address < 0x60 &&
 			(m_slot[3].operand_address < (shifted_load ? 0x08 : 0x10) || m_slot[3].operand_address > 0x17))
 		{
-			logerror("%s: staged long-offset LD control/peripheral source is unsupported\n", machine().describe_context());
-			m_illegal = true; return;
+			reject("%s: staged long-offset LD control/peripheral source is unsupported\n", machine().describe_context()); return;
 		}
 		if (extended_rmw && m_slot[3].operand_address < 0x20)
 		{
-			logerror("%s: staged long-offset RMW register/peripheral destination is unsupported\n", machine().describe_context());
-			m_illegal = true; return;
+			reject("%s: staged long-offset RMW register/peripheral destination is unsupported\n", machine().describe_context()); return;
 		}
 		if (staged_memory_logic(m_slot[3].word) && m_pipeline_repeat_active && m_pipeline_repeat_body_latched &&
 			m_slot[3].address == m_pipeline_repeat_address && m_slot[3].operand_address < 0x60)
 		{
-			logerror("%s: repeated logical register/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+			reject("%s: repeated logical register/peripheral source is unsupported\n", machine().describe_context()); return;
 		}
 		if (staged_memory_logic(m_slot[3].word) && m_slot[3].operand_address < (offset_logic ? 0x60 : 0x20) &&
 			(offset_logic || m_slot[3].operand_address < 8 || m_slot[3].operand_address > 0x17))
 		{
-			logerror("%s: staged logical register/peripheral operand is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].operand_address);
-			m_illegal = true; return;
+			reject("%s: staged logical register/peripheral operand is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].operand_address); return;
 		}
 		if ((m_slot[3].word & 0xff00) == 0x6b00 && m_slot[3].operand_address < (extended_rmw ? 0x20 : 0x60) &&
 			m_slot[3].operand_address != 0x0e &&
 			!(!extended_rmw && mode < 0x88 && m_slot[3].operand_address >= 0x10 && m_slot[3].operand_address <= 0x17))
 		{
-			logerror("%s: staged ADDM register/peripheral destination is unsupported instruction=%06x word=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].operand_address);
-			m_illegal = true; return;
+			reject("%s: staged ADDM register/peripheral destination is unsupported instruction=%06x word=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].operand_address); return;
 		}
 		if (!absolute && !offset_memory && !extended_rmw && BIT(mode, 7) && !preincrement) indirect_modify(mode, false, 3);
 	}
@@ -3068,7 +3026,7 @@ void tms320c54x_device::pipeline_step()
 	if (m_slot[3].valid && m_pipeline_repeat_active && m_pipeline_repeat_body_latched && m_slot[3].address == m_pipeline_repeat_address &&
 		(m_slot[3].word & 0xff00) == 0x6f00 && staged_shifted_memory_store(m_slot[3].word, m_slot[3].immediate))
 	{
-		logerror("%s: repeated shifted store is unsupported\n", machine().describe_context()); m_illegal = true; return;
+		reject("%s: repeated shifted store is unsupported\n", machine().describe_context()); return;
 	}
 	if (m_slot[3].valid && (staged_smem_arithmetic(m_slot[3].word) || staged_bitfield(m_slot[3].word) || staged_smem_special(m_slot[3].word) || (staged_shifted_smem(m_slot[3].word) && !staged_shifted_memory_store(m_slot[3].word, m_slot[3].immediate))))
 	{
@@ -3086,54 +3044,52 @@ void tms320c54x_device::pipeline_step()
 		u16 const source = m_slot[3].operand_address;
 		if (m_pipeline_repeat_active && (m_slot[3].word & 0xfe00) == 0 && source < 0x60)
 		{
-			logerror("%s: repeated ADD mapped/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+			reject("%s: repeated ADD mapped/peripheral source is unsupported\n", machine().describe_context()); return;
 		}
 		if ((m_pipeline_repeat_active || m_pipeline_control_words) && square_accumulate(m_slot[3].word) && source < 0x60)
 		{
-			logerror("%s: repeated square mapped/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+			reject("%s: repeated square mapped/peripheral source is unsupported\n", machine().describe_context()); return;
 		}
 		if (m_pipeline_repeat_active && (m_slot[3].word & 0xf800) == 0x2800 && source < 0x60)
 		{
-			logerror("%s: repeated T-based MAC mapped/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+			reject("%s: repeated T-based MAC mapped/peripheral source is unsupported\n", machine().describe_context()); return;
 		}
 		if (staged_poly(m_slot[3].word) && source < 0x60)
 		{
-			logerror("%s: staged POLY mapped/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+			reject("%s: staged POLY mapped/peripheral source is unsupported\n", machine().describe_context()); return;
 		}
 		if (staged_ts_arithmetic(m_slot[3].word) && source < 0x60)
 		{
-			logerror("%s: staged TS arithmetic mapped/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+			reject("%s: staged TS arithmetic mapped/peripheral source is unsupported\n", machine().describe_context()); return;
 		}
 		if ((m_slot[3].word & 0xff00) == 0x3200 && source < 0x60 && (source < 8 || source > 0x17))
 		{
-			logerror("%s: staged LD ASM control/peripheral source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), m_slot[3].address, m_slot[3].word, source); m_illegal = true; return;
+			reject("%s: staged LD ASM control/peripheral source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), m_slot[3].address, m_slot[3].word, source); return;
 		}
 		if (((m_slot[3].word & 0xfc00) == 0x3c00 || (m_slot[3].word & 0xfc00) == 0x4000) && source < 0x60 && (source < 8 || source > 0x17))
 		{
-			logerror("%s: staged shift-16 memory arithmetic mapped source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, source); m_illegal = true; return;
+			reject("%s: staged shift-16 memory arithmetic mapped source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, source); return;
 		}
 		if (staged_unsigned_memory_arithmetic(m_slot[3].word) && source < 0x60 && (source < 8 || source > 0x17))
 		{
-			logerror("%s: staged unsigned memory arithmetic mapped-register source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), m_slot[3].address, m_slot[3].word, source); m_illegal = true; return;
+			reject("%s: staged unsigned memory arithmetic mapped-register source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), m_slot[3].address, m_slot[3].word, source); return;
 		}
 		bool const absolute_brc_compare = m_slot[3].word == 0x60f8 && source == 0x1a;
 		if ((m_slot[3].word & 0xff00) == 0x6000 && source < 0x60 && (source < 8 || source > 0x17) && !absolute_brc_compare)
 		{
-			logerror("%s: staged CMPM mapped-register source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, source);
-			m_illegal = true; return;
+			reject("%s: staged CMPM mapped-register source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, source); return;
 		}
 		// SUBC never writes T/TRN, so those mapped sources are plain Read samples.
 		bool const subc_t = (m_slot[3].word & 0xfe00) == 0x1e00 && (source == 0x0e || source == 0x0f);
 		if ((m_slot[3].word & 0xfe00) == 0x1e00 && m_pipeline_repeat_active && source < 0x60 && !subc_t)
 		{
-			logerror("%s: repeated SUBC register/peripheral source is unsupported\n", machine().describe_context());
-			m_illegal = true; return;
+			reject("%s: repeated SUBC register/peripheral source is unsupported\n", machine().describe_context()); return;
 		}
 		bool const shifted_bk = source == 0x19 && shifted && mode == 0xf8 && staged_shifted_memory_arithmetic(m_slot[3].immediate);
 		bool const bk_arithmetic = source == 0x19 && ((m_slot[3].word & 0xfe00) == 0x0000 || (m_slot[3].word & 0xfe00) == 0x0800 || (m_slot[3].word & 0xf800) == 0x2800 || shifted_bk);
 		if (shifted_bk && (m_pipeline_repeat_active || m_slot[3].block_body || m_pipeline_xc_active || m_pipeline_control_words))
 		{
-			logerror("%s: staged shifted BK arithmetic repeat/control composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+			reject("%s: staged shifted BK arithmetic repeat/control composition is unsupported\n", machine().describe_context()); return;
 		}
 		bool const shifted_peripheral = staged_shifted_memory_load(m_slot[3].word, m_slot[3].immediate) && source >= 0x20 && source <= 0x5f;
 		// These gaps are not owned by internal_data_map: retain the ordinary
@@ -3141,12 +3097,11 @@ void tms320c54x_device::pipeline_step()
 		bool const shifted_unowned = staged_shifted_memory_load(m_slot[3].word, m_slot[3].immediate) && source >= 2 && source <= 5;
 		if (shifted_peripheral && (m_pipeline_repeat_active || m_slot[3].block_body || m_pipeline_xc_active || m_pipeline_control_words))
 		{
-			logerror("%s: staged shifted peripheral load repeat/control composition is unsupported\n", machine().describe_context()); m_illegal = true; return;
+			reject("%s: staged shifted peripheral load repeat/control composition is unsupported\n", machine().describe_context()); return;
 		}
 		if (source < 0x60 && (source < (special || shifted || add_sub || bitfield ? 0x08 : 0x10) || source > 0x17) && !subc_t && !absolute_brc_compare && !bk_arithmetic && !shifted_peripheral && !shifted_unowned && !(bitfield && (source == 6 || source == 7 || source >= 0x20)))
 		{
-			logerror("%s: staged %s control/peripheral source is unsupported instruction=%06x last_fetch_physical=%06x word=%04x source=%04x pmst=%04x\n", machine().describe_context(), shifted ? "shifted load" : special ? "Smem special" : bitfield ? "BITF" : "memory ADD/SUB", unsigned(m_slot[3].address), unsigned(m_slot[3].physical_address), m_slot[3].word, source, m_pmst);
-			m_illegal = true; return;
+			reject("%s: staged %s control/peripheral source is unsupported instruction=%06x last_fetch_physical=%06x word=%04x source=%04x pmst=%04x\n", machine().describe_context(), shifted ? "shifted load" : special ? "Smem special" : bitfield ? "BITF" : "memory ADD/SUB", unsigned(m_slot[3].address), unsigned(m_slot[3].physical_address), m_slot[3].word, source, m_pmst); return;
 		}
 		if (!extended && BIT(mode, 7) && !preincrement) indirect_modify(mode, false, 3);
 	}
@@ -3166,7 +3121,7 @@ void tms320c54x_device::pipeline_step()
 			if (m_slot[3].operand_address < 6 || (repeat_operand && m_slot[3].operand_address < 0x60))
 			{
 				m_ar[ar] = previous_ar; m_st0 = previous_st0;
-				logerror("%s: staged PORTW low control/reserved source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged PORTW low control/reserved source is unsupported\n", machine().describe_context()); return;
 			}
 			if (!extended && BIT(mode, 7) && !preincrement) indirect_modify(mode, false, 3);
 		}
@@ -3183,8 +3138,7 @@ void tms320c54x_device::pipeline_step()
 			if (destination < 0x60 && (repeat_operand || ((destination < 8 || destination > 0x17) && destination != 0x30)))
 			{
 				m_ar[ar] = previous_ar; m_st0 = previous_st0;
-				logerror("%s: staged PORTR control/DAGEN/peripheral destination is unsupported\n", machine().describe_context());
-				m_illegal = true; return;
+				reject("%s: staged PORTR control/DAGEN/peripheral destination is unsupported\n", machine().describe_context()); return;
 			}
 			if (!extended && BIT(mode, 7)) indirect_modify(mode, false, 3);
 		}
@@ -3201,7 +3155,7 @@ void tms320c54x_device::pipeline_step()
 			if (source < 0x60 || (BIT(m_slot[3].word, 9) && source == 0xffff))
 			{
 				m_ar[ar] = previous_ar; m_st0 = previous_st0;
-				logerror("%s: staged coefficient MAC mapped/wrapping operand is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged coefficient MAC mapped/wrapping operand is unsupported\n", machine().describe_context()); return;
 			}
 			m_slot[3].operand_address = source;
 			if (mode >= 0x80 && mode < 0xe0) indirect_modify(mode, false, 3);
@@ -3238,7 +3192,7 @@ void tms320c54x_device::pipeline_step()
 			};
 			if (unowned(m_slot[3].operand_address) || unowned(m_slot[3].immediate))
 			{
-				logerror("%s: staged dual arithmetic/multiply low-page register/peripheral operand is unsupported instruction=%06x word=%04x x=%04x y=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].operand_address, m_slot[3].immediate); m_illegal = true; return;
+				reject("%s: staged dual arithmetic/multiply low-page register/peripheral operand is unsupported instruction=%06x word=%04x x=%04x y=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].operand_address, m_slot[3].immediate); return;
 			}
 			// Both reads use the original address; Xmod wins when ARs alias
 			// even if Ymod differs (SPRU131G 5.5.4, page 5-19).
@@ -3261,7 +3215,7 @@ void tms320c54x_device::pipeline_step()
 			m_slot[3].operand_address = m_ar[2 + (x & 3)];
 			if (m_slot[3].operand_address < 0x60 && (m_slot[3].operand_address < 0x10 || m_slot[3].operand_address > 0x17))
 			{
-				logerror("%s: staged conditional store mapped destination is unsupported instruction=%06x word=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].operand_address); m_illegal = true; return;
+				reject("%s: staged conditional store mapped destination is unsupported instruction=%06x word=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].operand_address); return;
 			}
 			dual_modify(x, 3);
 		}
@@ -3284,7 +3238,7 @@ void tms320c54x_device::pipeline_step()
 			bool const trn_destination = m_slot[3].operand_address == 0x0f && !m_pipeline_repeat_active;
 			if ((!mapped_load_source && m_slot[3].immediate < 0x60) || (m_slot[3].operand_address < 0x60 && !trn_destination))
 			{
-				logerror("%s: staged parallel store mapped operand is unsupported instruction=%06x word=%04x source=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].immediate, m_slot[3].operand_address); m_illegal = true; return;
+				reject("%s: staged parallel store mapped operand is unsupported instruction=%06x word=%04x source=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].immediate, m_slot[3].operand_address); return;
 			}
 			dual_modify(x, 3);
 			if (xar != yar) dual_modify(y, 3);
@@ -3308,7 +3262,7 @@ void tms320c54x_device::pipeline_step()
 			if ((m_slot[3].operand_address < 0x20 && !sp_destination && !accumulator_destination) ||
 				(peripheral_destination && (m_pipeline_repeat_active || m_slot[3].immediate < 0x60)))
 			{
-				logerror("%s: staged MVDD register/peripheral operand is unsupported instruction=%06x word=%04x source=%04x destination=%04x repeated=%u\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].immediate, m_slot[3].operand_address, unsigned(m_pipeline_repeat_active)); m_illegal = true; return;
+				reject("%s: staged MVDD register/peripheral operand is unsupported instruction=%06x word=%04x source=%04x destination=%04x repeated=%u\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, m_slot[3].immediate, m_slot[3].operand_address, unsigned(m_pipeline_repeat_active)); return;
 			}
 			dual_modify(x, 3);
 			if (xar != yar) dual_modify(y, 3);
@@ -3326,8 +3280,7 @@ void tms320c54x_device::pipeline_step()
 				m_slot[3].operand_address >= 8 && m_slot[3].operand_address <= 13;
 			if (m_slot[3].operand_address < 0x60 && !accumulator_bit)
 			{
-				logerror("%s: staged Xmem register/peripheral source is unsupported\n", machine().describe_context());
-				m_illegal = true; return;
+				reject("%s: staged Xmem register/peripheral source is unsupported\n", machine().describe_context()); return;
 			}
 			dual_modify(xmem, 3);
 		}
@@ -3340,7 +3293,7 @@ void tms320c54x_device::pipeline_step()
 			// stack updates; do not apply the direct-address SP latency latch.
 			if (source < 0x60 && (source < 0x08 || source > 0x19))
 			{
-				logerror("%s: staged absolute ADD control/peripheral source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, source); m_illegal = true; return;
+				reject("%s: staged absolute ADD control/peripheral source is unsupported instruction=%06x word=%04x source=%04x\n", machine().describe_context(), unsigned(m_slot[3].address), m_slot[3].word, source); return;
 			}
 		}
 		if (m_slot[3].valid && staged_memory_immediate_multiply(m_slot[3].word))
@@ -3354,7 +3307,7 @@ void tms320c54x_device::pipeline_step()
 			// Only accumulator fields, T/TRN and ARs have mapped-source coverage.
 			if (source < 0x60 && (source < 8 || source > 0x17))
 			{
-				logerror("%s: staged memory/immediate MPY control/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged memory/immediate MPY control/peripheral source is unsupported\n", machine().describe_context()); return;
 			}
 			if (!extended && BIT(mode, 7) && !preincrement) indirect_modify(mode, false, 3);
 		}
@@ -3407,7 +3360,7 @@ void tms320c54x_device::pipeline_step()
 			unsigned const code = m_t & 63;
 			if (staged_ts_arithmetic(m_slot[4].word) && code >= 32 && code < 48)
 			{
-				logerror("%s: staged TS arithmetic shift outside documented -16..31 range\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged TS arithmetic shift outside documented -16..31 range\n", machine().describe_context()); return;
 			}
 		}
 	}
@@ -3435,7 +3388,7 @@ void tms320c54x_device::pipeline_step()
 			if (mode >= 0x80 && late_pushm_address != 0x0f)
 			{
 				m_ar[ar] = previous_ar; m_st0 = previous_st0;
-				logerror("%s: staged indirect PSHM source is unqualified\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged indirect PSHM source is unqualified\n", machine().describe_context()); return;
 			}
 			bool const stack_alias = late_pushm_address >= 0x60 && m_slot[5].valid &&
 				staged_direct_push(m_slot[5].word) && m_slot[5].operand_address == late_pushm_address;
@@ -3457,8 +3410,7 @@ void tms320c54x_device::pipeline_step()
 			// peripheral destinations; active PMST changes are checked below.
 			if ((m_slot[4].word & 0xff00) == 0x8b00 && m_sp < 0x60)
 			{
-				logerror("%s: staged POPD register/peripheral stack source is unsupported\n", machine().describe_context());
-				m_illegal = true; return;
+				reject("%s: staged POPD register/peripheral stack source is unsupported\n", machine().describe_context()); return;
 			}
 			if ((m_slot[4].word & 0xff00) == 0x8a00 && m_slot[4].operand_address == 0x18)
 			{
@@ -3474,8 +3426,7 @@ void tms320c54x_device::pipeline_step()
 			{
 				// The active-context contract covers restoration without remapping.
 				// Changing PMST while retaining a loop needs separate Prefetch tests.
-				logerror("%s: staged active-context POPD PMST mapping change is unsupported\n", machine().describe_context());
-				m_illegal = true; return;
+				reject("%s: staged active-context POPD PMST mapping change is unsupported\n", machine().describe_context()); return;
 			}
 			if (destination >= 0x10 && destination <= 0x19)
 			{
@@ -3550,7 +3501,7 @@ void tms320c54x_device::pipeline_step()
 				long_offset_address(mode, indirect_ar(mode, 4), s16(m_slot[4].immediate), 4) : basic_address(4, mode);
 			if (source < 0x60 && (source < 8 || source > 0x19))
 			{
-				logerror("%s: staged RPT control/peripheral source is unsupported\n", machine().describe_context()); m_illegal = true; return;
+				reject("%s: staged RPT control/peripheral source is unsupported\n", machine().describe_context()); return;
 			}
 			m_slot[4].operand = pipeline_read_data(source);
 			if (m_pipeline_repeat_body_latched && staged_pipelined_repeat(m_pipeline_repeat_word) &&
@@ -3593,8 +3544,7 @@ void tms320c54x_device::pipeline_step()
 				// An unsupported endpoint is not a hardware trap: undo a long
 				// address preview before rejecting it without a program read.
 				m_ar[ar] = previous_ar; m_st0 = previous_st0;
-				logerror("%s: staged MVPD register/peripheral destination is unsupported\n", machine().describe_context());
-				m_illegal = true; return;
+				reject("%s: staged MVPD register/peripheral destination is unsupported\n", machine().describe_context()); return;
 			}
 			if (!extended && BIT(mode, 7) && !preincrement) indirect_modify(mode, false, 4);
 			m_hold.program_move = true;
@@ -3623,8 +3573,7 @@ void tms320c54x_device::pipeline_step()
 				m_slot[4].operand_address = long_offset_address(mode, indirect_ar(mode, 4), s16(m_slot[4].operand_address), 4);
 				if (m_slot[4].operand_address < 0x20)
 				{
-					logerror("%s: staged long-offset ST register/peripheral destination is unsupported instruction=%06x word=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[4].address), m_slot[4].word, m_slot[4].operand_address);
-					m_illegal = true; return;
+					reject("%s: staged long-offset ST register/peripheral destination is unsupported instruction=%06x word=%04x destination=%04x\n", machine().describe_context(), unsigned(m_slot[4].address), m_slot[4].word, m_slot[4].operand_address); return;
 				}
 			}
 			else if (!retained_ar_alias && mode != 0xf8 && (m_slot[4].word & 0xfff8) != 0x7690 &&
@@ -3635,21 +3584,19 @@ void tms320c54x_device::pipeline_step()
 				m_slot[4].operand_address = basic_address(4, mode);
 				if (staged_indexed_immediate_store(m_slot[4].word) && m_slot[4].operand_address < 0x60)
 				{
-					logerror("%s: staged indexed immediate ST register/peripheral destination is unsupported\n", machine().describe_context()); m_illegal = true; return;
+					reject("%s: staged indexed immediate ST register/peripheral destination is unsupported\n", machine().describe_context()); return;
 				}
 				if (BIT(mode, 7) && !preincrement) indirect_modify(mode, false, 4);
 			}
 			if (!retained_ar_alias && m_slot[4].operand_address >= 0x10 && m_slot[4].operand_address <= 0x19 && mode != 0xf8 && (mode >= 0x80 || BIT(m_slot[4].direct_status, 14)))
 			{
-				logerror("%s: staged immediate ST to DAGEN requires early-write ownership instruction=%06x word=%04x destination=%04x mode=%02x ar4=%04x sp=%04x\n",
+				reject("%s: staged immediate ST to DAGEN requires early-write ownership instruction=%06x word=%04x destination=%04x mode=%02x ar4=%04x sp=%04x\n",
 					machine().describe_context(), m_slot[4].address, m_slot[4].word, m_slot[4].operand_address, mode, m_ar[4], m_sp);
-				m_illegal = true;
 				return;
 			}
 			if (m_pipeline_repeat_active && m_pipeline_repeat_body_latched && m_slot[4].address == m_pipeline_repeat_address && m_slot[4].operand_address < 0x60)
 			{
-				logerror("%s: repeated immediate store register/peripheral destination is unsupported\n", machine().describe_context());
-				m_illegal = true; return;
+				reject("%s: repeated immediate store register/peripheral destination is unsupported\n", machine().describe_context()); return;
 			}
 		}
 	}
@@ -3785,12 +3732,7 @@ void tms320c54x_device::pipeline_step()
 		{
 			// Our complete two-word slot reaches Read at the opcode's Evaluate
 			// clock. Retain the predicate after older Execute writes (example 7-17).
-			bool const overflow = (m_slot[4].word & 0xfde7) == 0xf860;
-			u16 const overflow_mask = 1U << (10 - BIT(m_slot[4].word, 3));
-			m_slot[4].immediate = staged_tc_branch(m_slot[4].word) ? BIT(m_st0, 12) == BIT(m_slot[4].word, 4) :
-				(m_slot[4].word & 0xfdfb) == 0xf808 ? BIT(m_st0, 11) == BIT(m_slot[4].word, 2) :
-				overflow ? bool(m_st0 & overflow_mask) == BIT(m_slot[4].word, 4) : staged_accumulator_condition(m_slot[4].word, accumulator(BIT(m_slot[4].word, 3)));
-			if (overflow) m_st0 &= ~overflow_mask;
+			m_slot[4].immediate = sample_branch_condition(m_slot[4].word);
 			if (m_pipeline_repeat_redirect_pending && m_pipeline_control_address == m_slot[4].address && staged_accumulator_branch(m_slot[4].word))
 				// Delay repeat Decode precedes Evaluate: retain the selected path
 				// only after the predicate has sampled older Execute publications.
@@ -3876,7 +3818,7 @@ void tms320c54x_device::pipeline_step()
 	{
 		if (m_slot[2].valid && staged_software_intr(m_slot[2].word))
 		{
-			if (m_interrupt_entry_stage || m_pipeline_vector_pending) { logerror("%s: overlapping staged software interrupt entry is unsupported\n", machine().describe_context()); m_illegal = true; return; }
+			if (m_interrupt_entry_stage || m_pipeline_vector_pending) { reject("%s: overlapping staged software interrupt entry is unsupported\n", machine().describe_context()); return; }
 			m_slot[2].immediate = u16(m_slot[2].address + 1);
 			m_rtn = m_slot[2].immediate;
 			m_pipeline_control_address = m_slot[2].address;
@@ -3916,7 +3858,7 @@ void tms320c54x_device::pipeline_step()
 			// There is one architectural loop controller, not a hidden loop stack.
 			// An outside-body callback may replace it after software saves its
 			// registers; returning to restored bounds rebuilds the fetch prediction.
-			if (m_pipeline_block_active && m_slot[2].block_body) { logerror("%s: nested staged block repeat inside active body is unsupported\n", machine().describe_context()); m_illegal = true; return; }
+			if (m_pipeline_block_active && m_slot[2].block_body) { reject("%s: nested staged block repeat inside active body is unsupported\n", machine().describe_context()); return; }
 			// The two RPTBD delay words execute once, outside the repeated block.
 			m_rsa = u16(m_slot[2].address + (BIT(m_slot[2].word, 9) ? 4 : 2));
 			m_rea = m_slot[2].immediate;
@@ -4040,7 +3982,7 @@ bool tms320c54x_device::pipeline_execute()
 				// (SPRU131G 7.5.8.2) remains outside this bounded composition.
 				for (unsigned stage = 0; stage < 5; ++stage)
 					if (m_slot[stage].valid && m_slot[stage].block_body)
-					{ logerror("%s: staged outside BRAF clear with pending block words is unsupported\n", machine().describe_context()); m_illegal = true; return false; }
+					{ reject("%s: staged outside BRAF clear with pending block words is unsupported\n", machine().describe_context()); return false; }
 				m_pipeline_block_active = m_pipeline_block_fetch_enabled = false;
 				m_pipeline_block_fetch_remaining = 0;
 			}
@@ -4285,7 +4227,7 @@ bool tms320c54x_device::pipeline_execute()
 				// available for the handler's own save/restore sequence.
 				for (unsigned stage = 0; stage < 5; ++stage)
 					if (m_slot[stage].valid && m_slot[stage].block_body)
-					{ logerror("%s: staged outside STLM BRAF clear with pending block words is unsupported\n", machine().describe_context()); m_illegal = true; return false; }
+					{ reject("%s: staged outside STLM BRAF clear with pending block words is unsupported\n", machine().describe_context()); return false; }
 				m_pipeline_block_active = m_pipeline_block_fetch_enabled = false;
 				m_pipeline_block_fetch_remaining = 0;
 			}
@@ -4301,11 +4243,7 @@ bool tms320c54x_device::pipeline_execute()
 	case 39: // staged_rmw(m_op)
 		{
 			m_pc += staged_extended_rmw(m_op) || u8(m_op) == 0xf8 ? 2 : 1;
-			data_write(m_slot[5].operand_address, (m_op & 0xff00) == 0x6b00
-				? add_memory_word(m_slot[5].operand, m_slot[5].immediate) : (m_op & 0xff00) == 0x6a00
-				? m_slot[5].operand ^ m_slot[5].immediate : BIT(m_op, 8)
-				? m_slot[5].operand | m_slot[5].immediate
-				: m_slot[5].operand & m_slot[5].immediate);
+			data_write(m_slot[5].operand_address, pipeline_rmw_word(true));
 		}
 		break;
 	case 40: // (m_op & 0xff00) == 0x7600
@@ -4502,7 +4440,7 @@ bool tms320c54x_device::pipeline_execute()
 	case 62: // staged_shifted_smem(m_op)
 		{
 			u16 const extension = m_slot[5].immediate;
-			int const shift = s8((extension & 0x1f) << 3) >> 3;
+			int const shift = signed_shift5(extension);
 			if (staged_shifted_memory_store(m_op, extension))
 			{
 				data_write(m_slot[5].operand_address, pipeline_store_word());
@@ -4510,7 +4448,7 @@ bool tms320c54x_device::pipeline_execute()
 			else if (staged_shifted_memory_arithmetic(extension))
 			{
 				u64 const operand = data_operand(m_slot[5].operand);
-				u64 const shifted = shift < 0 ? (BIT(m_st1, 8) ? arithmetic_shift_right(operand, -shift) : operand >> -shift) : (operand << shift) & ACC_MASK;
+				u64 const shifted = shift_accumulator(operand, shift);
 				accumulator(BIT(extension, 8)) = add_sub(accumulator(BIT(extension, 9)), shifted, BIT(extension, 5), BIT(extension, 8));
 			}
 			else accumulator(BIT(extension, 8)) = shifted_load(data_operand(m_slot[5].operand), shift, BIT(extension, 8));
@@ -4859,11 +4797,10 @@ void tms320c54x_device::pipeline_repeat_port()
 	if (!m_pipeline_repeat_io_started)
 	{
 		u8 const mode = m_pipeline_repeat_word;
-		u16 const address = BIT(mode, 7) ? short_smem_address(mode) : BIT(m_pipeline_repeat_status, 14)
-			? u16(m_pipeline_repeat_sp + mode) : u16((m_pipeline_repeat_status & 0x1ff) << 7) | mode;
+		u16 const address = repeat_smem_address(mode);
 		if (address < 0x60)
 		{
-			logerror("%s: staged repeated port mapped operand is unsupported\n", machine().describe_context()); m_illegal = true; return;
+			reject("%s: staged repeated port mapped operand is unsupported\n", machine().describe_context()); return;
 		}
 		m_pipeline_repeat_store_address = address;
 		if (write) m_pipeline_repeat_io_value = data_read(address);
@@ -4991,6 +4928,20 @@ bool tms320c54x_device::pipeline_mapped_accumulator_write(u16 address) const
 		((staged_store(m_slot[5].word) || staged_mvdd(m_slot[5].word) || staged_program_move(m_slot[5].word)) && m_slot[5].operand_address == address));
 }
 
+// Read-modify-write result, shared by Execute and by the younger Read bypass,
+// which must not publish ADDM's status effects.
+u16 tms320c54x_device::pipeline_rmw_word(bool publish_status)
+{
+	u16 const word = m_slot[5].word, value = m_slot[5].operand, immediate = m_slot[5].immediate;
+	switch (word >> 8)
+	{
+	case 0x6b: return add_memory_word(value, immediate, publish_status);
+	case 0x6a: return value ^ immediate;
+	case 0x69: return value | immediate;
+	default: return value & immediate;
+	}
+}
+
 u16 tms320c54x_device::pipeline_store_word() const
 {
 	// Younger Read bypass and the real Execute write must publish the same
@@ -5001,25 +4952,25 @@ u16 tms320c54x_device::pipeline_store_word() const
 		if (!staged_accumulator_condition(word, BIT(word, 3) ? m_b : m_a))
 			return m_slot[5].operand; // A false condition still writes back the Read sample.
 		if (!BIT(word, 9)) return BIT(word, 8) ? m_brc : m_t;
-		int const shift = s8((m_slot[5].immediate & 31) << 3) >> 3;
+		int const shift = signed_shift5(m_slot[5].immediate);
 		u64 const source = (BIT(word, 8) ? m_b : m_a) & ACC_MASK;
-		u64 const value = shift < 0 ? (BIT(m_st1, 8) ? arithmetic_shift_right(source, -shift) : source >> -shift) : (source << shift) & ACC_MASK;
+		u64 const value = shift_accumulator(source, shift);
 		// SACCD is not an SST-saturating store (SPRU131G table 4-3).
 		return u16(value >> 16);
 	}
 	if (staged_parallel_alu(word) || staged_parallel_product(word) || staged_parallel_load(word))
 	{
-		int const shift = s8((m_slot[5].direct_status & 31) << 3) >> 3;
+		int const shift = signed_shift5(m_slot[5].direct_status);
 		u64 const source = BIT(word, 9) ? m_b : m_a;
-		u64 const value = shift < 0 ? (BIT(m_st1, 8) ? arithmetic_shift_right(source, -shift) : source >> -shift) : (source << shift) & ACC_MASK;
+		u64 const value = shift_accumulator(source, shift);
 		return u16(saturated_store(value) >> 16);
 	}
 	if (staged_shifted_memory_store(word, m_slot[5].immediate))
 	{
 		u16 const extension = m_slot[5].immediate;
-		int const shift = s8((extension & 31) << 3) >> 3;
+		int const shift = signed_shift5(extension);
 		u64 const source = BIT(extension, 8) ? m_b : m_a;
-		u64 const value = shift < 0 ? (BIT(m_st1, 8) ? arithmetic_shift_right(source, -shift) : source >> -shift) : (source << shift) & ACC_MASK;
+		u64 const value = shift_accumulator(source, shift);
 		return u16(saturated_store(value) >> ((extension & 0xfee0) == 0x0c60 ? 16 : 0));
 	}
 	if ((word & 0xff00) == 0x7600 || staged_ram_stm(word))
@@ -5029,8 +4980,8 @@ u16 tms320c54x_device::pipeline_store_word() const
 	u64 value = BIT(word, 8) ? m_b : m_a;
 	if (staged_asm_store(word))
 	{
-		int const shift = s8((m_slot[5].immediate & 31) << 3) >> 3;
-		value = shift < 0 ? BIT(m_st1, 8) ? arithmetic_shift_right(value, -shift) : value >> -shift : (value << shift) & ACC_MASK;
+		int const shift = signed_shift5(m_slot[5].immediate);
+		value = shift_accumulator(value, shift);
 	}
 	else if (staged_xmem_store(word))
 		value = (value << (word & 15)) & ACC_MASK;
@@ -5090,11 +5041,7 @@ u16 tms320c54x_device::pipeline_read_data(u16 address, unsigned stage)
 		(staged_ram_stm(m_slot[5].word) || staged_store(m_slot[5].word) || staged_xmem_store(m_slot[5].word) || staged_conditional_store(m_slot[5].word) || staged_parallel_alu(m_slot[5].word) || staged_parallel_product(m_slot[5].word) || staged_parallel_load(m_slot[5].word) || staged_shifted_memory_store(m_slot[5].word, m_slot[5].immediate) || (m_slot[5].word & 0xff00) == 0x7600))
 		return pipeline_store_word();
 	if (address >= 0x60 && m_slot[5].valid && address == m_slot[5].operand_address && staged_rmw(m_slot[5].word))
-	{
-		u16 const value = m_slot[5].operand, immediate = m_slot[5].immediate;
-		return (m_slot[5].word & 0xff00) == 0x6b00 ? add_memory_word(value, immediate, false) :
-			(m_slot[5].word & 0xff00) == 0x6a00 ? value ^ immediate : BIT(m_slot[5].word, 8) ? value | immediate : value & immediate;
-	}
+		return pipeline_rmw_word(false);
 	return pipeline_observed_read(address, stage);
 }
 
@@ -5109,6 +5056,22 @@ u16 tms320c54x_device::pipeline_observed_read(u16 address, unsigned stage)
 	u16 const value = data_word_r(address);
 	m_observed_data_read = false;
 	return value;
+}
+
+// BC/CC condition. Testing OVA/OVB consumes the flag even when false.
+bool tms320c54x_device::sample_branch_condition(u16 word)
+{
+	if (staged_bio_branch(word)) return bool(bio()) != BIT(word, 0);
+	if (staged_tc_branch(word)) return BIT(m_st0, 12) == BIT(word, 4);
+	if ((word & 0xfdfb) == 0xf808) return BIT(m_st0, 11) == BIT(word, 2);
+	if ((word & 0xfde7) == 0xf860)
+	{
+		u16 const mask = 1U << (10 - BIT(word, 3));
+		bool const taken = bool(m_st0 & mask) == BIT(word, 4);
+		m_st0 &= ~mask;
+		return taken;
+	}
+	return staged_accumulator_condition(word, accumulator(BIT(word, 3)));
 }
 
 u16 tms320c54x_device::add_memory_word(u16 value, u16 immediate, bool publish_status)
@@ -5152,27 +5115,25 @@ void tms320c54x_device::execute_register_effects(u16 const op)
 	}
 	if ((op & 0xfce0) == 0xf420) // SUB source accumulator, shift, destination accumulator
 	{
-		const int shift = s8((op & 0x1f) << 3) >> 3;
+		const int shift = signed_shift5(op);
 		const u64 source = accumulator(BIT(op, 9));
-		const u64 value = shift < 0 ? (BIT(m_st1, 8) ? arithmetic_shift_right(source, -shift) : source >> -shift) :
-				(source << shift) & ACC_MASK;
+		const u64 value = shift_accumulator(source, shift);
 		u64 &destination = accumulator(BIT(op, 8));
 		destination = add_sub(destination, value, true, BIT(op, 8));
 		return;
 	}
 	if ((op & 0xfce0) == 0xf400) // ADD source accumulator, shift, destination accumulator
 	{
-		const int shift = s8((op & 0x1f) << 3) >> 3;
+		const int shift = signed_shift5(op);
 		const u64 source = accumulator(BIT(op, 9));
-		const u64 value = shift < 0 ? (BIT(m_st1, 8) ? arithmetic_shift_right(source, -shift) : source >> -shift) :
-				(source << shift) & ACC_MASK;
+		const u64 value = shift_accumulator(source, shift);
 		u64 &destination = accumulator(BIT(op, 8));
 		destination = add_sub(destination, value, false, BIT(op, 8));
 		return;
 	}
 	if ((op & 0xfce0) == 0xf080) // AND source accumulator, shift, destination accumulator
 	{
-		const int shift = s8((op & 0x1f) << 3) >> 3;
+		const int shift = signed_shift5(op);
 		const u64 source = accumulator(BIT(op, 9));
 		const u64 value = shift < 0 ? source >> -shift :
 				(source << shift) & ACC_MASK;
@@ -5181,7 +5142,7 @@ void tms320c54x_device::execute_register_effects(u16 const op)
 	}
 	if ((op & 0xfce0) == 0xf0a0) // OR source accumulator, shift, destination accumulator
 	{
-		const int shift = s8((op & 0x1f) << 3) >> 3;
+		const int shift = signed_shift5(op);
 		const u64 source = accumulator(BIT(op, 9));
 		const u64 value = shift < 0 ? source >> -shift :
 				(source << shift) & ACC_MASK;
@@ -5190,7 +5151,7 @@ void tms320c54x_device::execute_register_effects(u16 const op)
 	}
 	if ((op & 0xfce0) == 0xf0e0) // SFTL source accumulator, shift, destination accumulator
 	{
-		const int shift = s8((op & 0x1f) << 3) >> 3;
+		const int shift = signed_shift5(op);
 		const u32 source = u32(accumulator(BIT(op, 9)));
 		const bool carry = shift && BIT(source, shift < 0 ? -shift - 1 : 32 - shift);
 		m_st0 = (m_st0 & ~0x0800) | (carry ? 0x0800 : 0);
@@ -5199,18 +5160,16 @@ void tms320c54x_device::execute_register_effects(u16 const op)
 	}
 	if ((op & 0xfcff) == 0xf480 || (op & 0xfcff) == 0xf481) // ADD/SUB src, ASM, dst
 	{
-		const int shift = s8((m_st1 & 0x1f) << 3) >> 3;
+		const int shift = signed_shift5(m_st1);
 		const u64 source = accumulator(BIT(op, 9)) & ACC_MASK;
-		const u64 operand = shift < 0 ?
-			(BIT(m_st1, 8) ? arithmetic_shift_right(source, -shift) : source >> -shift) :
-			(source << shift) & ACC_MASK;
+		const u64 operand = shift_accumulator(source, shift);
 		u64 &destination = accumulator(BIT(op, 8));
 		destination = add_sub(destination, operand, BIT(op, 0), BIT(op, 8));
 		return;
 	}
 	if ((op & 0xfcff) == 0xf482) // LD source accumulator, ASM, destination accumulator
 	{
-		const int shift = s8((m_st1 & 0x1f) << 3) >> 3;
+		const int shift = signed_shift5(m_st1);
 		const u64 source = accumulator(BIT(op, 9));
 		accumulator(BIT(op, 8)) = shifted_load(source, shift, BIT(op, 8));
 		return;
@@ -5256,8 +5215,7 @@ void tms320c54x_device::execute_register_effects(u16 const op)
 		if (shift)
 			m_st0 = (m_st0 & ~0x0800) |
 					(BIT(source, shift < 0 ? -shift - 1 : 39 - shift) ? 0x0800 : 0);
-		u64 result = shift < 0 ? (BIT(m_st1, 8) ? arithmetic_shift_right(source, -shift) : source >> -shift) :
-				(source << shift) & ACC_MASK;
+		u64 result = shift_accumulator(source, shift);
 		if (shift > 0)
 		{
 			const s64 full = (s64(source << 24) >> 24) * (s64(1) << shift);
@@ -5349,9 +5307,8 @@ void tms320c54x_device::execute_register_effects(u16 const op)
 		break;
 	}
 
-	logerror("%s: unimplemented C54x opcode %04x at %04x\n",
+	reject("%s: unimplemented C54x opcode %04x at %04x\n",
 			machine().describe_context(), op, u16(m_pc - 1));
-	m_illegal = true;
 }
 
 // The equaliser's add-compare-select butterfly, the hottest loop of a DCT3
@@ -5516,7 +5473,7 @@ void tms320c54x_device::acs_loop(bool bits)
 	auto const core = reinterpret_cast<u8 *>(&m_pc);
 	size_t const core_size = reinterpret_cast<u8 *>(&m_pipeline_cycles) - core;
 	std::vector<u8> const before = acs_state();
-	u64 const cycles = m_pipeline_cycles, effects = m_effects, clocks = m_acs_clocks;
+	u64 const cycles = m_pipeline_cycles, effects = m_effects;
 	std::vector<std::pair<u16, u16>> undo;
 	m_acs_undo = &undo;
 	run();
@@ -5531,7 +5488,6 @@ void tms320c54x_device::acs_loop(bool bits)
 	std::memcpy(reinterpret_cast<u8 *>(m_slot.data()), before.data() + core_size, sizeof(m_slot));
 	m_pipeline_cycles = cycles;
 	m_effects = effects;
-	m_acs_clocks = clocks;
 }
 
 // Whether the pipeline holds nothing but a block repeat this long, with
@@ -5689,7 +5645,6 @@ void tms320c54x_device::acs_run(unsigned iterations)
 	}
 	u64 const clocks = u64(iterations) * ACS_BODY.size();
 	m_pipeline_cycles += clocks;
-	m_acs_clocks += clocks;
 	++m_effects;
 }
 
@@ -5742,7 +5697,6 @@ void tms320c54x_device::bits_run(unsigned iterations)
 	}
 	u64 const clocks = u64(iterations) * BITS_CLOCKS;
 	m_pipeline_cycles += clocks;
-	m_acs_clocks += clocks;
 	++m_effects;
 }
 

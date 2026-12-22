@@ -94,10 +94,11 @@ moving them into textbook stage order would change what adjacent instructions se
 ## Rejection scope
 
 `tools/c54x_rejection_audit.py --output tmp/c54x-rejections.json` inventories
-all 126 explicit `m_illegal = true` sites, retaining source guards and diagnostics.
+all 130 `reject()` sites, retaining source guards and diagnostics.
 It uses the raw-token reader above. Diagnostic-wording categories are 3 bus
-arbitration, 29 control-composition, 7 encoding, 86 other (mostly operand-domain
-or publication restrictions), and 1 unlogged retained-RETD-word invariant.
+arbitration, 30 control-composition, 7 encoding and 90 other (mostly
+operand-domain or publication restrictions). `reject()` logs the reason, stops
+the core and prints the first refusal on the console even without `-log`.
 These are source-site counts, not unsupported instruction counts or reachability
 proofs; a first opcode word alone cannot establish operands or control context.
 

@@ -95,12 +95,11 @@ the conformance sections and `perf stat -e instructions:u`.
 
 ## Cohesion fixes worth doing without a split
 
-- The direct-page address formula is written out nine times, six in the
-  repeat-stream fast path.
-- The read-modify-write result is computed both in Execute and in
-  forwarding; stores already share `pipeline_store_word`.
-- The SXM-aware signed shift is repeated four times in
-  `pipeline_store_word`.
+- Done 2026-12-22: the repeat-stream operand address, the signed five-bit
+  shift, the SXM-aware accumulator shift, the BC/CC condition and the
+  read-modify-write result are each written once; refusals share `reject()`;
+  instruction length has one table (the second one disagreed on 440 opcodes
+  and could hold interrupts off after `XC 2`).
 - The repeat-stream fast path is inline at the top of `pipeline_step`
   while its sibling `pipeline_repeat_port` is a function.
 - `spin_state`'s layout dependency should become an explicit state struct.

@@ -16,9 +16,9 @@ except (FileNotFoundError, ValueError):
 class RejectionInventoryTests(unittest.TestCase):
     def test_conditional_and_unlogged_sites_are_distinct(self):
         result = inventory(b'''void tms320c54x_device::step() {
-            if (conflict) { logerror("bus arbitration unsupported\\n"); m_illegal = true; return; }
+            if (conflict) { reject("bus arbitration unsupported\\n"); return; }
             else if (missing) { m_illegal = true; return; }
-            if (invalid) { logerror("unsupported form %04x\\n", op); m_illegal = true; }
+            if (invalid) { reject("unsupported form %04x\\n", op); }
         }''')
         self.assertEqual(result['sites'], 3)
         self.assertEqual(result['categories'], {'bus-arbitration': 1, 'unlogged': 1, 'encoding': 1})
@@ -35,11 +35,11 @@ class RejectionInventoryTests(unittest.TestCase):
 
     def test_unowned_rejection_fails_closed(self):
         with self.assertRaisesRegex(ValueError, 'owner'):
-            inventory(b'void unrelated() { m_illegal = true; }')
+            inventory(b'void unrelated() { reject("x"); }')
 
     def test_format_arguments_do_not_become_part_of_the_diagnostic(self):
         result = inventory(b'''void tms320c54x_device::step() {
-            logerror("operand " "%s", "nested"); m_illegal = true;
+            reject("operand " "%s", "nested");
         }''')
         self.assertEqual(result['rows'][0]['message'], 'operand %s')
         self.assertEqual(result['rows'][0]['category'], 'other-diagnostic')

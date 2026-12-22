@@ -273,6 +273,9 @@ constexpr bool staged_accumulator_branch(u16 word)
 	return (word & 0xfd00) == 0xf800 && ((condition >= 0x42 && condition <= 0x47) || (condition >= 0x4a && condition <= 0x4f));
 }
 
+// Five-bit two's-complement shift field (SHIFT, ASM), -16..15.
+constexpr int signed_shift5(u16 field) { return s8((field & 0x1f) << 3) >> 3; }
+
 constexpr bool staged_accumulator_condition(u16 word, u64 value)
 {
 	value &= 0xffffffffffULL;
@@ -488,18 +491,6 @@ constexpr bool invalid_mmr_long_form(u16 word)
 	default:
 		return false;
 	}
-}
-
-constexpr bool memory_source_operand(u16 word)
-{
-	// SPRU172C single-address Smem/Lmem read and RMW families. An implicit
-	// destination (LTD, DELAY, MACD) does not turn the encoded source into a
-	// write operand. MMR and shifted-extension grammars are handled separately.
-	unsigned const family = word >> 8;
-	return family <= 0x47 || (family >= 0x4b && family <= 0x4d) ||
-			(family >= 0x50 && family <= 0x6b) || family == 0x71 ||
-			family == 0x75 || (family >= 0x78 && family <= 0x7b) ||
-			family == 0x7d || family == 0x7f;
 }
 
 constexpr bool extended_repeat_transfer(u16 word)
@@ -932,27 +923,12 @@ inline u8 decode_staged_extensions(u16 word)
 	return 0;
 }
 
-// Retirement lengths are independent of extensions and live CPU state. Keep
-// their existing admitted-form rules distinct from the decode extension count.
-inline u8 decode_staged_retired_words(u16 word)
+// Instruction length in words, for retirement spans and control delays.
+// STM #lk,MMR always has a literal, including the bus registers whose
+// extension the live decoder supplies from the configured profile.
+inline u8 decode_staged_words(u16 word)
 {
-	if (word == 0x46f8 || (staged_memory_repeat(word) && u8(word) >= 0xe0)) return 2;
-	if (((staged_shifted_smem(word) || staged_memory_immediate_multiply(word)) && u8(word) >= 0xe0) ||
-		staged_extended_banz(word) || staged_extended_bitfield(word) || staged_extended_rmw(word) ||
-		staged_extended_move(word) || staged_extended_data_copy(word)) return 3;
-	if (staged_port_read(word) || staged_port_write(word)) return u8(word) >= 0xe0 ? 3 : 2;
-	if (staged_extended_immediate_store(word)) return 3;
-	if (staged_data_copy(word)) return 2;
-	if ((staged_delay_copy(word) && u8(word) >= 0xe0) || staged_banz(word) || staged_extended_dld(word) || staged_offset_load(word) || staged_bitfield(word) ||
-		staged_absolute_add(word) || staged_extended_smem_arithmetic(word) || staged_extended_smem_special(word) ||
-		staged_shifted_smem(word) || staged_extended_store(word) || staged_extended_dst(word) || (staged_read_a(word) && u8(word) >= 0xe0) ||
-		staged_extended_long_arithmetic(word)) return 2;
-	if ((staged_rmw(word) && u8(word) == 0xf8) || word == 0x76f8 || (staged_coefficient_mac(word) && u8(word) >= 0xe0)) return 3;
-	return (staged_program_coefficient(word) || staged_far_call(word) || staged_absolute_load(word) || staged_extended_logic(word) || staged_far_branch(word) ||
-		staged_long_mar(word) || staged_move(word) || staged_call(word) || staged_conditional_branch(word) ||
-		staged_immediate_alu(word) || (word & 0xfef0) == 0xf020 || (word & 0xfeff) == 0xf062 || staged_immediate_multiply(word) ||
-		staged_rmw(word) || (word & 0xff00) == 0x7700 || (word & 0xff00) == 0x7600 || staged_block_repeat(word) ||
-		word == 0xf073 || word == 0xf273) ? 2 : 1;
+	return (word & 0xff00) == 0x7700 ? 2 : 1 + decode_staged_extensions(word);
 }
 
 // Opcode admission only: extension, delay, repeat and operand checks remain
@@ -1039,13 +1015,13 @@ inline bool decode_staged_read_memory(u16 word)
 		staged_xmem_load(word) || staged_xmem_arithmetic(word) || staged_mmr_load(word);
 }
 
-// Bits 0..1: extensions; 2..3: retirement span; 4/5: base/extended admission;
+// Bits 0..1: extensions; 2..3: length in words; 4/5: base/extended admission;
 // 6: Access SP snapshot; 7: opcode-only generic Read operand.
 inline const std::array<u8, 65536> staged_opcode_descriptor = []
 {
 	std::array<u8, 65536> result{};
 	for (unsigned word = 0; word < result.size(); ++word)
-		result[word] = decode_staged_extensions(word) | (decode_staged_retired_words(word) << 2) |
+		result[word] = decode_staged_extensions(word) | (decode_staged_words(word) << 2) |
 			(decode_staged_supported(word, false) << 4) | (decode_staged_supported(word, true) << 5) |
 			(decode_staged_access_sp(word) << 6) | (decode_staged_read_memory(word) << 7);
 	return result;
@@ -1057,11 +1033,9 @@ inline const std::array<u8, 65536> staged_opcode_descriptor = []
 // one table entry per decoded word instead of re-deriving each from scratch.
 enum class decode_fact : unsigned
 {
-	software_intr, short_repeat, short_load, direct_store, direct_long_load, direct_long_store,
-	long_arithmetic, memory_dp, direct_move, data_copy, program_move, read_a, immediate_store,
-	rmw, fast_return, plain_return, delayed_return, far_return, intm_bit, smem_arithmetic,
-	data_push, data_pop, near_branch, far_branch, block_setup, dagen_immediate, immediate_loop,
-	immediate_t, direct_status_sample, block_control, count
+	software_intr, short_repeat, direct_move, program_move, read_a, fast_return, plain_return,
+	delayed_return, far_return, intm_bit, data_push, near_branch, far_branch, block_setup,
+	dagen_immediate, immediate_loop, immediate_t, direct_status_sample, block_control, count
 };
 
 inline u64 decode_facts_of(u16 word)
@@ -1095,12 +1069,8 @@ inline u64 decode_facts_of(u16 word)
 		staged_short_repeat(word) || staged_xc(word) || staged_idle(word) ||
 		((word & 0xfe00) == 0x8800 && u8(word) >= 0x1a && (u8(word) < 0x60 || u8(word) >= 0x80));
 	bool const facts[] = {
-		staged_software_intr(word), staged_short_repeat(word), short_load, direct_store, direct_long_load, direct_long_store,
-		long_arithmetic, memory_dp, direct_move, data_copy, program_move, read_a, immediate_store,
-		rmw, fast_return, plain_return,
-		delayed_return, far_return, word == 0xf6bb || word == 0xf7bb, smem_arithmetic,
-		data_push, data_pop,
-		near_branch,
+		staged_software_intr(word), staged_short_repeat(word), direct_move, program_move, read_a, fast_return, plain_return,
+		delayed_return, far_return, word == 0xf6bb || word == 0xf7bb, data_push, near_branch,
 		far_branch,
 		staged_block_repeat(word), (word & 0xff00) == 0x7700 && u8(word) >= 0x10 && u8(word) <= 0x19, staged_immediate_loop_register(word),
 		word == 0x770e,

@@ -34,8 +34,9 @@ def category(message):
 def inventory(source):
     reader = Reader(lex(source))
     words = reader.words
+    # reject() is the core's one refusal path; a bare latch stays visible as unlogged.
     sites = [i for i in range(len(words)-3)
-             if words[i:i+4] == ['m_illegal', '=', 'true', ';']]
+             if words[i:i+4] == ['m_illegal', '=', 'true', ';'] or words[i:i+2] == ['reject', '(']]
     definitions = []
     for i in range(1, len(words)-2):
         if words[i-1:i+1] != ['tms320c54x_device', '::'] or words[i+2] != '(':
@@ -63,20 +64,16 @@ def inventory(source):
                 visit(node.otherwise, guards + ['!(' + node.expression + ')'])
 
         visit(owner, [])
-        block = next(node for node, _ in reversed(path) if node.kind == 'block')
         message = None
-        for child in block.children:
-            if child.end > site:
-                break
-            if reader.words[child.start:child.start+2] == ['logerror', '(']:
-                literals = []
-                for word in reader.words[child.start+2:child.end]:
-                    if not word.startswith('"'):
-                        break
-                    literals.append(word)
-                if not literals:
-                    raise ValueError('nonliteral rejection diagnostic')
-                message = ''.join(ast.literal_eval(word) for word in literals)
+        if words[site] == 'reject':
+            literals = []
+            for word in words[site+2:]:
+                if not word.startswith('"'):
+                    break
+                literals.append(word)
+            if not literals:
+                raise ValueError('nonliteral rejection diagnostic')
+            message = ''.join(ast.literal_eval(word) for word in literals)
         rows.append(dict(function=owners[0], line=source[:reader.tokens[site].start].count(b'\n')+1,
                          guards=path[-1][1], message=message, category=category(message)))
     return dict(source_sha256=hashlib.sha256(source).hexdigest(), sites=len(rows),
