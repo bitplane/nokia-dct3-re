@@ -410,12 +410,12 @@ void tms320c54x_device::device_reset()
 	m_t = 0;
 	m_trn = 0;
 	m_sp = 0;
-	// C54x silicon resets DP to page 0x1f with ARP/CNF set.  ROM4's
-	// resident dispatcher relies on this state surviving loader startup.
-	m_st0 = 0x181f;
+	// SPRU131G 6.9: ARP=0, TC=1, C=1, OVA=OVB=0, DP=0.
+	m_st0 = 0x1800;
 	m_st1 = 0x2900;
 	update_xf(true);
-	m_pmst = 0xffa0;
+	// SPRU131G 6.9: IPTR=1ff, OVLY=AVIS=DROM=CLKOFF=0; MP/MC is strapped low.
+	m_pmst = 0xff80;
 	update_ovly(true);
 	std::fill(std::begin(m_ar), std::end(m_ar), 0);
 	m_brc = 0;

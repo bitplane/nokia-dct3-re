@@ -11,9 +11,15 @@ STATE = re.compile(r"rom4_scan_filter: t=([0-9.]+) st0=([0-9a-f]{4}) st1=([0-9a-
 OPERAND = re.compile(r"rom4_scan_operand: index=(\d+) pc=([0-9a-f]{4}) address=([0-9a-f]{4}) value=([0-9a-f]{4})")
 HISTORY = (0x84, 0x85, 0x87, 0x86, 0x88, 0x89, 0x8b, 0x8a,
            0x8c, 0x8d, 0x8f, 0x8e, 0x80, 0x81, 0x83, 0x82)
-PCS = (0x330d, 0x330e, 0x330f, 0x3310, 0x3313, 0x3314,
-       0x3315, 0x3316, 0x3319, 0x331a, 0x331b, 0x331c,
-       0x331f, 0x3320, 0x3321, 0x3322)
+# The sixteen multiplies of the loop. The staged core reads operands while it
+# fetches four words further on, and that is the address it reports.
+INSTRUCTIONS = (0x330c, 0x330d, 0x330e, 0x330f, 0x3312, 0x3313,
+                0x3314, 0x3315, 0x3318, 0x3319, 0x331a, 0x331b,
+                0x331e, 0x331f, 0x3320, 0x3321)
+PCS = tuple(address + 4 for address in INSTRUCTIONS)
+# MAR *AR4+0% at 0x3323 only modifies AR4, so the next read belongs to the
+# following iteration. The retired core also read memory for that MAR.
+NEXT_READ = (PCS[0], 0x21a9)
 
 
 def check(text):
@@ -21,7 +27,8 @@ def check(text):
     if len(states) != 2:
         raise ValueError("expected two bounded filter-state captures")
     for time, st0, st1, coefficients in states:
-        if float(time) <= 0 or st0 != "181f" or st1 != "e900" or coefficients != COEFFICIENTS:
+        # Bit 13 of ST1 drives the XF pin; firmware toggles it independently.
+        if float(time) <= 0 or st0 != "1800" or int(st1, 16) & 0xdfff != 0xc900 or coefficients != COEFFICIENTS:
             raise ValueError("filter arithmetic state or coefficients changed")
     operands = OPERAND.findall(text)
     if len(operands) != 32:
@@ -31,7 +38,7 @@ def check(text):
         if index != 15:
             expected.append((pc, 0x21a9 + index // 2))
         expected.append((pc, history))
-    expected.append((0x3323, 0x84))
+    expected.append(NEXT_READ)
     for number, (observed, pair) in enumerate(zip(operands, expected), 1):
         index, pc, address, value = observed
         if int(index) != number or (int(pc, 16), int(address, 16)) != pair:

@@ -230,17 +230,20 @@ and emits 16 intermediate words per invocation. This is a software
 word-consumption contract, not proof of four samples per GSM symbol,
 which lane is I/Q, ADC sign extension, or continuous physical cadence.
 A fresh provisioned eight-second native run captures the first two loop
-entries at about 1.6402 seconds with ST0=`0x181f`, ST1=`0xe900`, and
+entries at about 1.579 seconds with ST0=`0x1800`, ST1=`0xc900`, and
 coefficient words at `0x21a9..0x21b0`:
 `0387 11a3 2ad6 4000 4000 2ad6 11a3 0387`.
 In the current C54x core, ST1 bit 8 (SXM) is set, bit 6 (FRCT) is clear,
 and bit 9 (OVM) is clear. These are bounded live observations, not a
 claim that every filter invocation uses the same arithmetic state.
+ST0 read `0x181f` here until 2026-12-23. The `0x1f` was the core's own reset
+value for DP, which ROM4 had not loaded by then; TI documents DP=0 at reset.
 The passive `c54x_rom4_mode_observe.lua` observer reproduces this capture.
 Its bounded operand census observes history reads in order
 `84,85,87,86,88,89,8b,8a,8c,8d,8f,8e,80,81,83,82`
-at DSP PCs `0x330d..0x3322`, followed by a read of `0x0084` at
-`0x3323`. The coefficient reads advance through `0x21a9..0x21b0`;
+at DSP PCs `0x3310..0x3325`, followed by the next iteration's first read,
+`0x21a9` at `0x3310`. (The retired core also read `0x0084` for the `MAR` at
+`0x3323`, which only modifies AR4.) The coefficient reads advance through `0x21a9..0x21b0`;
 these data-tap PCs are the core's advanced execution PC, not a claim
 that the operand's instruction starts at that address. An expanded
 coefficient probe covering `0x21a0..0x21b8` observes the same prefix,
