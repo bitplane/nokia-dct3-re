@@ -99,6 +99,8 @@ public:
 		STATE_RSA,
 		STATE_REA,
 		STATE_READPC,
+		STATE_TRACE,
+		STATE_NATIVE_LOOPS,
 		STATE_EXECPC
 	};
 
@@ -495,8 +497,9 @@ private:
 	};
 	std::array<stage_slot, 6> m_slot = {};
 	std::unique_ptr<opcode_coverage> m_coverage;
-	// Development state-trace oracle (see start_state_trace); off unless set.
-	std::FILE *m_state_trace = nullptr;
+	// Development state-trace oracle (see start_state_trace).
+	bool m_state_trace = false;
+	u8 m_debug_trace = 0;
 	u64 m_state_trace_hash = 0;
 	std::vector<memory_passthrough_handler> m_state_trace_taps;
 	void start_state_trace();
@@ -529,8 +532,8 @@ private:
 	bool spin_state(bool compare);
 	// Native add-compare-select loop (see acs_loop). The check mode runs the
 	// model over the same clocks and compares everything.
-	enum class acs_mode { off, on, check };
-	acs_mode m_acs_mode = acs_mode::on;
+	enum : u8 { ACS_OFF, ACS_ON, ACS_CHECK };
+	u8 m_acs_mode = ACS_ON;
 	struct acs_check
 	{
 		u64 until = 0;

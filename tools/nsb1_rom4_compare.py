@@ -248,7 +248,7 @@ def prepare(root, run, checksum_from=None, insert_sim=False, initialized_retry=F
     return run / 'inputs'
 
 
-def run_mame(binary, rompath, run, script, seconds, verbose=False, bios=None):
+def run_mame(binary, rompath, run, script, seconds, verbose=True, bios=None):
     if bios not in (None, '671a', '671b'):
         raise ValueError('unsupported NSB-1 BIOS')
     with (run / 'mame_output.log').open('w') as output:
@@ -333,7 +333,6 @@ def main():
     parser.add_argument('rom_root', type=Path)
     parser.add_argument('run_dir', type=Path)
     parser.add_argument('--seconds', type=int, default=6, choices=range(1, 121))
-    parser.add_argument('--verbose', action='store_true', help='include the larger native opcode inventory')
     parser.add_argument('--insert-sim', action='store_true', help='physical card-input experiment; no card-service acceptance claim')
     parser.add_argument('--initialized-retry', action='store_true',
                         help='diagnostic external EEPROM only: initialize own 0709 retry byte to zero')
@@ -356,7 +355,7 @@ def main():
         script = Path(__file__).with_name(
             'nsb1_menu_fixture.lua' if args.menu_fixture else
             'nsb1_security_fixture.lua' if args.phonecode_fixture else 'nsb1_boot_observe.lua').resolve()
-        returncode = run_mame(binary, rompath, run, script, args.seconds, args.verbose)
+        returncode = run_mame(binary, rompath, run, script, args.seconds)
         if args.seconds >= 6:
             image = (rompath / 'nsb1r4t/5190f671a.fls').read_bytes()
             if args.menu_fixture:

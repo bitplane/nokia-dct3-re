@@ -1,6 +1,8 @@
--- Minimal driver for the 6210 call benchmark: no observers, only the inputs.
+-- Minimal driver for the 6210 call benchmark: no observers, only the inputs
+-- and any DSP core switches named in C54X_DEBUG_STATE.
 -- The laboratory BTS pages at 18 s, the handset answers with Send at 20 s
 -- and ends the call with End at 30 s (the lab-tone early incoming call).
+dofile(debug.getinfo(1,'S').source:sub(2):match('^(.*[/\\])')..'c54x_debug_state.lua')
 local machine=manager.machine
 local function hold(port,name,seconds)
     local field=assert(machine.ioport.ports[port].fields[name])

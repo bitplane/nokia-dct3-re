@@ -83,7 +83,7 @@ def main():
                             'receive':('rom6_native_receive.lua',60),
                             'phonebook':('noki8210_phonebook_input.lua',32)}[scenario]
             phase,text=execute(run,'primary',script,seconds,args.mame.resolve(),
-                               persist=scenario=='phonebook',verbose=scenario in ('phonebook','serial','receive'))
+                               persist=scenario=='phonebook',verbose=scenario in ('phonebook','radio','tuning','config','serial','receive'))
             check_uploads(mcu,(phase/'rom6_native_loader2.be16').read_bytes(),
                           (phase/'rom6_native_installed.be16').read_bytes())
             if scenario in ('menu','radio','tuning','config','serial','receive','reset-policy'):

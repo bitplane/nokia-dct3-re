@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Check the native C54x add-compare-select and bit loops against the pipeline model.
 
-Runs the lean 6210 call (tools/bench_6210_call.py) with C54X_ACS=check, which
-computes every native span and then lets the model run the same clocks; the
+Runs the lean 6210 call (tools/bench_6210_call.py) with the core's NATIVELOOPS
+switch at 2, which computes every native span and then lets the model run the same clocks; the
 core stops on the first difference in its state or in the words written. Then
 compares the call's log with one run with the native loop off.
 """
 import argparse
-import os
 from pathlib import Path
 import re
 import shutil
@@ -33,18 +32,17 @@ def main():
     (ROOT / 'tmp').mkdir(exist_ok=True)
     base = Path(tempfile.mkdtemp(prefix='c54x-acs.', dir=ROOT / 'tmp'))
     logs = {}
-    for mode in ('check', 'on', 'off'):
+    for mode, value in (('check', 2), ('on', 1), ('off', 0)):
         directory = base / mode
         directory.mkdir()
         prepare(directory)
-        os.environ['C54X_ACS'] = mode
-        _, _, logs[mode] = run(args.mame.resolve(), directory, 30)
+        _, _, logs[mode] = run(args.mame.resolve(), directory, 30, f'NATIVELOOPS={value}')
         if mode == 'check':
             spans = spans_checked((directory / 'run30/console.log').read_text(errors='replace'))
     if CONNECTED not in logs['check'] or not all(spans):
         raise SystemExit(f'FAIL - call not connected or a loop was never checked; evidence in {base}')
     if not logs['check'] == logs['on'] == logs['off']:
-        raise SystemExit(f'FAIL - the call log changes with C54X_ACS; evidence in {base}')
+        raise SystemExit(f'FAIL - the call log changes with NATIVELOOPS; evidence in {base}')
     shutil.rmtree(base)
     print(f'C54x native ACS loop: PASS ({spans[0]} butterfly and {spans[1]} bit spans identical to the model, call log identical)')
 

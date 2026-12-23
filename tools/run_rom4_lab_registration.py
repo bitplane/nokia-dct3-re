@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 import sys
@@ -467,6 +468,8 @@ def main():
     parser.add_argument('--degraded-frames', action='store_true',
                         help='impair the traffic-channel call mid-call and require native RXQUAL and recovery (nse1ap5)')
     parser.add_argument('--keep', action='store_true', help='retain the run directory after a pass')
+    parser.add_argument('--dsp-trace', type=Path, metavar='FILE',
+                        help="write the DSP core's state trace here (tools/c54x_state_trace.py)")
     args = parser.parse_args()
     lab = lab_name(args.machine)
     outgoing = args.host_outgoing_call is not None
@@ -479,6 +482,9 @@ def main():
     if args.machine not in NSE1_LAB and (args.state_roundtrip is not None or args.host_call is not None or
                                       args.degraded_frames):
         parser.error('only the lab incoming call is defined for nse2ap5')
+    if args.dsp_trace and not args.traffic_channel:
+        parser.error('--dsp-trace needs the traffic-channel call')
+    os.environ['C54X_DEBUG_STATE'] = 'TRACE=1' if args.dsp_trace else ''
     root = Path(__file__).resolve().parents[1]
     scratch = root / 'tmp/native-gates'
     scratch.mkdir(parents=True, exist_ok=True)
@@ -499,6 +505,8 @@ def main():
         if status:
             raise ValueError(f'emulator exited {status}')
         text = (run / 'error.log').read_text(errors='replace')
+        if args.dsp_trace:
+            args.dsp_trace.write_text(''.join(re.findall(r'c54x_state_trace: (.*\n)', text)))
         # The 5190 also uploads twice at boot (version 3 refused, version 4 accepted).
         reset_lines = NSB3_BOOT_RESET_LINES if lab in ('nsb3ap5', 'nsb1ap5') else 3
         if client is not None:

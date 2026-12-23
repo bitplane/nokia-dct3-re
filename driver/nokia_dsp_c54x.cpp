@@ -49,6 +49,7 @@ void nokia_dsp_c54x_device::device_add_mconfig(machine_config &config)
 
 void nokia_dsp_c54x_device::device_start()
 {
+	m_trace_enabled = machine().options().verbose();
 	if (m_program_rom.bytes() < 0x20000 || m_data_rom.bytes() < 0x20000)
 		fatalerror("DCT3 C54x backend requires complete 64K-word program and data regions");
 	std::copy_n(&m_program_rom[0], m_program.size(), m_program.begin());
@@ -288,7 +289,7 @@ TIMER_CALLBACK_MEMBER(nokia_dsp_c54x_device::frame_timer_expired)
 	// Register 6 bit 1 is toggled by the MCU's RTC lifecycle; using it here
 	// suppresses ADC service during an otherwise running native DSP boot.
 	const bool enabled = !m_external_rf_receive;
-	if (m_frame_timer_expiries <= 64)
+	if (m_trace_enabled && m_frame_timer_expiries <= 64)
 		machine().logerror("rom4_frame_timer: expiry=%llu enabled=%u length=%u pc=%04x pmst=%04x ifr=%04x imr=%04x t=%.6f\n",
 				m_frame_timer_expiries, enabled, m_slot_frame_length ? m_slot_frame_length : 4999,
 				u16(m_cpu->state_int(tms320c54x_device::STATE_PC)),
@@ -354,13 +355,13 @@ TIMER_CALLBACK_MEMBER(nokia_dsp_c54x_device::transfer_timer_expired)
 		| (u64(m_io[0x32]) << 16) | m_io[4];
 	bool const was_pending = m_transfer_request_pending;
 	m_transfer_compare_cb(tuple);
-	if ((m_transfer_trace || machine().options().verbose()) && m_transfer_timer_expiries <= 65536)
+	if (m_trace_enabled && m_transfer_timer_expiries <= 65536)
 		machine().logerror("dsp_compare_output: sequence=%llu control=%04x low=%04x high=%04x target=%04x counter=%04x pending_before=%u t=%.9f\n",
 			m_transfer_timer_expiries, m_io[0x30], m_io[0x31], m_io[0x32], m_io[4],
 			frame_counter(), was_pending, machine().time().as_double());
-	else if ((m_transfer_trace || machine().options().verbose()) && m_transfer_timer_expiries == 65537)
+	else if (m_trace_enabled && m_transfer_timer_expiries == 65537)
 		machine().logerror("dsp_compare_output: overflow=1\n");
-	if (m_transfer_timer_expiries <= 256)
+	if (m_trace_enabled && m_transfer_timer_expiries <= 256)
 		machine().logerror("rom4_transfer_timer: expiry=%llu target=%04x counter=%04x delay=%u t=%.9f\n",
 			m_transfer_timer_expiries, m_io[4], frame_counter(), m_transfer_delay, machine().time().as_double());
 	m_transfer_request_pending = true;
@@ -374,7 +375,7 @@ TIMER_CALLBACK_MEMBER(nokia_dsp_c54x_device::slot_timer_expired)
 	u16 unused_delay;
 	arm_compare_timer(m_slot_timer, m_io[0x0f], unused_delay);
 	++m_slot_timer_expiries;
-	if (m_slot_timer_expiries <= 16)
+	if (m_trace_enabled && m_slot_timer_expiries <= 16)
 		machine().logerror("rom4_slot_timer: expiry=%llu delay=%u pc=%04x ifr=%04x imr=%04x t=%.6f\n",
 				m_slot_timer_expiries, m_slot_delay,
 				u16(m_cpu->state_int(tms320c54x_device::STATE_PC)),
@@ -657,7 +658,7 @@ void nokia_dsp_c54x_device::data_w(offs_t offset, u16 data)
 			address < nokia_dspif_device::hpi_daram_base +
 				nokia_dspif_device::hpi_daram_words;
 	const u16 old_data = shared ? m_transport->dsp_data_r(address) : m_data[address];
-	if (address == 0x0866 && data != old_data)
+	if (m_trace_enabled && address == 0x0866 && data != old_data)
 		machine().logerror("rom4_work_flags: pc=%04x old=%04x new=%04x t=%.6f\n",
 				u16(m_cpu->state_int(tms320c54x_device::STATE_PC)), old_data, data,
 				machine().time().as_double());
@@ -772,7 +773,7 @@ u16 nokia_dsp_c54x_device::io_port_r(offs_t offset)
 	case 0x27:
 		if (machine().side_effects_disabled())
 			return m_external_rf_receive ? m_rf_receive_cb() : m_cobba->rf_receive_sample();
-		if (m_rf_trace_count++ < 16)
+		if (m_rf_trace_count++ < 16 && m_trace_enabled)
 			machine().logerror("rom4_rf_read: sample=%u pc=%04x frame=%llu t=%.6f\n",
 					m_rf_trace_count,
 					u16(m_cpu->state_int(tms320c54x_device::STATE_PC)),
@@ -806,11 +807,11 @@ u16 nokia_dsp_c54x_device::io_port_r(offs_t offset)
 void nokia_dsp_c54x_device::io_port_w(offs_t offset, u16 data)
 {
 	const u8 port = offset & 0xff;
-	if (port == 0x03 || port == 0x04 || port == 0x0e || port == 0x0f)
+	if (m_trace_enabled && (port == 0x03 || port == 0x04 || port == 0x0e || port == 0x0f))
 		machine().logerror("rom4_timing_port: port=%02x data=%04x pc=%04x t=%.6f\n",
 				port, data, u16(m_cpu->state_int(tms320c54x_device::STATE_PC)),
 				machine().time().as_double());
-	if (m_io_trace_count++ < 256)
+	if (m_trace_enabled && m_io_trace_count++ < 256)
 		machine().logerror("rom4_port_write: port=%02x data=%04x pc=%04x t=%.6f\n",
 				port, data, u16(m_cpu->state_int(tms320c54x_device::STATE_PC)),
 				machine().time().as_double());
@@ -921,7 +922,7 @@ void nokia_dsp_c54x_device::io_port_w(offs_t offset, u16 data)
 	{
 		m_rf_port32 = data;
 		++m_rf_port32_writes;
-		if (m_rf_port32_writes <= 32)
+		if (m_trace_enabled && m_rf_port32_writes <= 32)
 			machine().logerror(
 					"rom4_rf_port32: sequence=%u port31=%04x port32=%04x pc=%04x owner=%06x t=%.6f\n",
 					m_rf_port32_writes, m_rf_port31, m_rf_port32,

@@ -3,7 +3,7 @@
 
 Runs the native nse1ap5 laboratory traffic-channel call (boot, registration,
 a paged TCH/F call with speech both ways and clearing: about 343 million DSP
-clocks) with the core's C54X_STATE_TRACE hash enabled, then compares it with
+clocks) with the core's TRACE state entry set, then compares it with
 the banked reference. The hash folds every clock's architectural registers
 and every data, I/O and program write, so any change in what the DSP does or
 when it does it shows up in the first window (2^20 clocks) where it happens.
@@ -12,7 +12,6 @@ A change to the laboratory driver or the firmware fixture also changes the
 trace; re-bank with --rebank only when the model is meant to change.
 """
 import argparse
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -50,11 +49,11 @@ def first_divergence(reference, candidate):
 
 
 def run(root, mame, output):
-    environment = dict(os.environ, C54X_STATE_TRACE=str(output), C54X_STATE_TRACE_TAG=':dsp_c54x:cpu')
-    command = [sys.executable, 'tools/run_rom4_lab_registration.py', 'nse1ap5', '--traffic-channel']
+    command = [sys.executable, 'tools/run_rom4_lab_registration.py', 'nse1ap5', '--traffic-channel',
+               '--dsp-trace', str(output)]
     if mame:
         command += ['--mame', str(mame)]
-    result = subprocess.run(command, cwd=root, env=environment, capture_output=True, text=True)
+    result = subprocess.run(command, cwd=root, capture_output=True, text=True)
     if result.returncode:
         raise SystemExit(f'FAIL - traffic-channel scenario failed:\n{result.stdout[-2000:]}{result.stderr[-2000:]}')
 

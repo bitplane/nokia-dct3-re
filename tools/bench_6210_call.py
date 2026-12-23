@@ -80,7 +80,7 @@ def prepare(base):
     (base / 'roms' / MODEL).symlink_to(ROOT / 'roms/nsm3r6', target_is_directory=True)
 
 
-def run(mame, base, seconds):
+def run(mame, base, seconds, debug_state=''):
     directory = base / f'run{seconds}'
     directory.mkdir()
     configure_cell_power(directory, MODEL, 'handset33', incoming_call=True, traffic_assignment=True,
@@ -93,6 +93,7 @@ def run(mame, base, seconds):
                '-autoboot_script', str(ROOT / 'tools/npe3_call_bench.lua'),
                '-seconds_to_run', str(seconds), '-nonvram_save']
     environment = {k: v for k, v in os.environ.items() if not k.startswith('NOKIA_DCT3_')}
+    environment['C54X_DEBUG_STATE'] = debug_state
     before = resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime
     start = time.monotonic()
     with (directory / 'console.log').open('w') as output:

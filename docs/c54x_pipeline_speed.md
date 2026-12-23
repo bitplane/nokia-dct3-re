@@ -362,11 +362,11 @@ It is exact, not an approximation:
   instruction observer, opcode census or state trace.
 - The loop is recognised by its words, not its address.
 
-`C54X_ACS=check` computes each span, then lets the model run the same clocks
+Setting the core's `NATIVELOOPS` state entry to 2 computes each span, then lets the model run the same clocks
 and compares the whole core state and every word written.
 `make check-c54x-acs` does that over the 6210 call (431,536 spans) and
 requires the call's log to be the same with the loop checked, on and off.
-`C54X_ACS=off` disables it. The state-trace oracle's taps disable it too, so
+Setting it to 0 turns the native loops off. The state-trace oracle's taps disable it too, so
 that oracle does not cover it.
 
 PGO builds, pinned, six interleaved runs, minimum of each:
@@ -380,8 +380,8 @@ PGO builds, pinned, six interleaved runs, minimum of each:
 
 The loop at 4371 shifts a word out bit by bit, counts positions modulo 1024
 in AR0, and stores and counts the position of each set bit: 15 clocks an
-iteration, 16 iterations. The same mechanism and the same two `C54X_ACS`
-modes now cover it, under the same conditions.
+iteration, 16 iterations. The same mechanism and the same two
+`NATIVELOOPS` modes now cover it, under the same conditions.
 
 It covers clear bits only. An iteration with a set bit or an AR0 wrap, or a
 span starting with a carry or a nonzero T, is left to the pipeline: the 6210

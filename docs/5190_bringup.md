@@ -1740,8 +1740,8 @@ The runner rejects existing run directories and qualifies all three input
 hashes before creating its private ROM directory. It admits no EEPROM image,
 records provenance, requires ordered version mismatch/acceptance, both exact
 uploads, 63 handoffs, final-result publication and positive native I/O traces, and checks persisted
-executable identity. `--verbose` optionally records the larger native opcode
-inventory. Shorter runs record evidence without claiming the six-second
+executable identity. It runs with `-verbose`, which logs those traces and the
+native opcode inventory. Shorter runs record evidence without claiming the six-second
 acceptance boundary. The normal `noki5190` silent-MCU gate remains independent
 and unchanged in behavior.
 

@@ -76,7 +76,7 @@ inlined, and layout alone moves speed by about 5 %
 2. **Timer, CLKMD/PLL and bus-control registers**: a real hardware
    boundary with little hot-path contact. Move the code, not the members:
    they sit inside the `spin_state` span.
-3. **Spin and ACS kernels**: cohesive and covered by `C54X_ACS=check`;
+3. **Spin and ACS kernels**: cohesive and covered by `make check-c54x-acs`;
    `spin_backward` is called on every backward Execute, so medium-low risk.
 4. **ALU helpers and `execute_register_effects`**: an architectural
    boundary, but hot; only as an included inline file, not a separate unit.

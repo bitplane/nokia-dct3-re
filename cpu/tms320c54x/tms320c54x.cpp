@@ -128,16 +128,6 @@ void tms320c54x_device::device_start()
 	m_clock_timer = timer_alloc(FUNC(tms320c54x_device::selected_clock_complete), this);
 	// CPU-owned MMRs take precedence over broad board RAM windows.
 	space(AS_DATA).install_device(0, 0x58, *this, &tms320c54x_device::internal_data_map);
-	start_state_trace();
-	if (char const *const acs = std::getenv("C54X_ACS"))
-	{
-		if (!std::strcmp(acs, "off")) m_acs_mode = acs_mode::off;
-		else if (!std::strcmp(acs, "check"))
-		{
-			m_acs_mode = acs_mode::check;
-			m_acs_check = std::make_unique<acs_check>();
-		}
-	}
 	space(AS_PROGRAM).cache(m_cache);
 	space(AS_PROGRAM).specific(m_program);
 	space(AS_DATA).specific(m_data);
@@ -187,6 +177,9 @@ void tms320c54x_device::device_start()
 	state_add(STATE_GENPCBASE, "CURPC", m_debug_pc).mask(0x7fffff).callimport().callexport().noshow();
 	state_add(STATE_READPC, "READPC", m_debug_pipeline_pc).readonly().callexport().formatstr("%08X");
 	state_add(STATE_EXECPC, "EXECPC", m_debug_pipeline_pc).readonly().callexport().formatstr("%08X");
+	// Development switches, not registers: see start_state_trace and acs_loop.
+	state_add(STATE_TRACE, "TRACE", m_debug_trace).mask(1).callimport().noshow();
+	state_add(STATE_NATIVE_LOOPS, "NATIVELOOPS", m_acs_mode).mask(3).callimport().noshow();
 
 	save_item(NAME(m_pc));
 	save_item(NAME(m_xpc));
@@ -341,11 +334,7 @@ void tms320c54x_device::device_stop()
 		osd_printf_info("C54x ACS kernel: %llu butterfly and %llu bit spans checked against the model\n",
 				(unsigned long long)m_acs_check->passed[0], (unsigned long long)m_acs_check->passed[1]);
 	if (m_state_trace)
-	{
-		std::fprintf(m_state_trace, "%llu %016llx end\n", (unsigned long long)m_pipeline_cycles, (unsigned long long)m_state_trace_hash);
-		std::fclose(m_state_trace);
-		m_state_trace = nullptr;
-	}
+		machine().logerror("c54x_state_trace: %llu %016llx end\n", (unsigned long long)m_pipeline_cycles, (unsigned long long)m_state_trace_hash);
 	if (!m_coverage)
 		return;
 
@@ -733,6 +722,14 @@ void tms320c54x_device::state_import(const device_state_entry &entry)
 		data_write(0x24 + entry.index() - STATE_TIM, m_debug_timer);
 	else if (entry.index() == STATE_IDLE && !m_idle)
 		leave_idle();
+	else if (entry.index() == STATE_TRACE)
+		start_state_trace();
+	else if (entry.index() == STATE_NATIVE_LOOPS)
+	{
+		if (m_acs_mode > ACS_CHECK) m_acs_mode = ACS_ON;
+		if (m_acs_mode != ACS_CHECK) m_acs_check.reset();
+		else if (!m_acs_check) m_acs_check = std::make_unique<acs_check>();
+	}
 }
 
 void tms320c54x_device::update_xf(bool force)
@@ -5448,10 +5445,11 @@ bool tms320c54x_device::spin_state(bool compare)
 // have reached, on the same clock. It never runs past the timeslice, and
 // other agents and interrupt lines only act between timeslices.
 //
-// C54X_ACS=off disables it; C54X_ACS=check runs both and compares them.
+// The NATIVELOOPS state entry selects 0 off, 1 on or 2 check; checking runs
+// both and compares them.
 void tms320c54x_device::acs_loop(bool bits)
 {
-	if (m_acs_mode == acs_mode::off) return;
+	if (m_acs_mode == ACS_OFF) return;
 	if (m_acs_check && m_acs_check->until) return;
 	if (m_icount <= 0) return;
 	unsigned const period = bits ? BITS_CLOCKS : ACS_BODY.size();
@@ -5461,7 +5459,7 @@ void tms320c54x_device::acs_loop(bool bits)
 	if (bits) iterations = std::min<unsigned>({iterations, u16(0x3ff - m_slot[5].operand), unsigned(std::countr_zero(u32(m_a) | 0x80000000U))});
 	if (!iterations || !(bits ? bits_ready() : acs_ready(iterations))) return;
 	auto const run = [&] { if (bits) bits_run(iterations); else acs_run(iterations); };
-	if (m_acs_mode == acs_mode::on)
+	if (m_acs_mode == ACS_ON)
 	{
 		run();
 		m_icount -= int(iterations * period);
@@ -5721,21 +5719,16 @@ void tms320c54x_device::acs_verify()
 	++check.passed[check.bits];
 }
 
-// Development oracle for restructuring the pipeline model: with
-// C54X_STATE_TRACE=PATH (and optionally C54X_STATE_TRACE_TAG=device tag),
-// every clock's architectural registers and every data, I/O and program
-// write are folded into a rolling hash, written every 2^20 clocks. Two runs
+// Development oracle for restructuring the pipeline model. Setting the TRACE
+// state entry folds every clock's architectural registers and every data, I/O
+// and program write into a rolling hash, logged every 2^20 clocks. Two runs
 // of a deterministic scenario agree exactly unless the model changed; the
 // first differing line bounds the first divergent clock.
 void tms320c54x_device::start_state_trace()
 {
-	char const *const path = std::getenv("C54X_STATE_TRACE");
-	char const *const tag_filter = std::getenv("C54X_STATE_TRACE_TAG");
-	if (!path || !*path || (tag_filter && *tag_filter && tag() != std::string_view(tag_filter)))
+	if (!m_debug_trace || m_state_trace)
 		return;
-	m_state_trace = std::fopen(path, "w");
-	if (!m_state_trace)
-		fatalerror("C54x state trace: cannot open %s\n", path);
+	m_state_trace = true;
 	m_state_trace_hash = 0x9e3779b97f4a7c15ULL;
 	for (int spacenum : { AS_PROGRAM, AS_DATA, AS_IO })
 		m_state_trace_taps.push_back(space(spacenum).install_write_tap(0, space(spacenum).addrmask(), "c54x_state_trace",
@@ -5771,7 +5764,7 @@ void tms320c54x_device::trace_clock(std::array<u64, 7> const &values)
 		trace_mix(value);
 	m_spin_trace[m_pipeline_cycles % SPIN_PERIOD_MAX] = values;
 	if (!(m_pipeline_cycles & ((u64(1) << 20) - 1)))
-		std::fprintf(m_state_trace, "%llu %016llx %.9f\n", (unsigned long long)m_pipeline_cycles,
+		machine().logerror("c54x_state_trace: %llu %016llx %.9f\n", (unsigned long long)m_pipeline_cycles,
 				(unsigned long long)m_state_trace_hash, machine().time().as_double());
 }
 

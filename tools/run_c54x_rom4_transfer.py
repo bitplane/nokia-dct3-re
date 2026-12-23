@@ -33,7 +33,7 @@ def main():
     observer = repo / 'tools/c54x_rom4_transfer_observe.lua'
     command = [str(args.mame.resolve()), 'nse1nc', '-rompath', str(args.rompath.resolve()),
                '-nvram_directory', str(run / 'nvram'), '-noreadconfig', '-video', 'none',
-               '-sound', 'none', '-log', '-skip_gameinfo', '-nothrottle', '-seconds_to_run', str(args.seconds),
+               '-sound', 'none', '-log', '-verbose', '-skip_gameinfo', '-nothrottle', '-seconds_to_run', str(args.seconds),
                '-autoboot_script', str(observer)]
     inputs = [args.mame, observer, generator, Path(__file__),
               repo / 'tools/c54x_rom4_transfer_check.py', repo / 'tools/c54x_rom4_codec_contract.py', seed]

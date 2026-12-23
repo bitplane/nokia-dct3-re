@@ -1317,7 +1317,7 @@ what drops there:
   `acs_run`) writes 146 soft values at `1ae0`. In both positions, all 553
   bursts from 21.8 to 24.5 s match the lab's transmitted bits at the same
   alignment (offset −1), with the same soft magnitudes (median 8). Running
-  with `C54X_ACS=off` changes nothing.
+  with the native loops off changes nothing.
 - **Quality figure.** `7481..74b4` rebuilds the training sequence against
   the equaliser output (`SUB *AR3,1,A` is opcode `9211`), divides at `48f0`
   and stores the result to `1201` and a circular history. `74c2..74e0` then

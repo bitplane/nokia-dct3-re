@@ -12,7 +12,7 @@ VENV   := .venv
 SYSTEM_PYTHON ?= python3
 # Tools need the venv's packages (capstone, numpy, Pillow); use it once
 # `make venv` has created it, and the system interpreter before then.
-PYTHON ?= $(if $(wildcard $(VENV)/bin/python),$(VENV)/bin/python,$(SYSTEM_PYTHON))
+PYTHON ?= $(if $(wildcard $(VENV)/bin/python),$(CURDIR)/$(VENV)/bin/python,$(SYSTEM_PYTHON))
 # Shared native acceptance frontend; retain the earlier menu-only selector.
 NSE1_MACHINE ?= $(if $(strip $(NSE1_MENU_MACHINE)),$(NSE1_MENU_MACHINE),nse1nc)
 DRIVER := driver/nokia_dct3.cpp
@@ -1717,7 +1717,7 @@ check-c54x-rom4-counter-observe: build
 			--output "$$tmp/nvram/nse1nc/eeprom"; \
 		cd "$$tmp"; \
 		$(abspath $(MAME_DIR))/mame nse1nc -rompath $(abspath $(MAME_DIR))/roms \
-			-nvram_directory "$$tmp/nvram" -video none -sound none -log \
+			-nvram_directory "$$tmp/nvram" -video none -sound none -log -verbose \
 			-skip_gameinfo -nothrottle -seconds_to_run 4 \
 			-autoboot_script $(abspath tools/c54x_rom4_counter_observe.lua) >output.log 2>&1; \
 		cat output.log; \

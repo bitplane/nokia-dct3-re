@@ -55,6 +55,9 @@ class MameSourceComplianceTest(unittest.TestCase):
                 self.assertNotIn(token, sources)
 
     def test_production_sources_do_not_read_process_environment(self):
+        for source in (ROOT / "cpu").rglob("*.[ch]*"):
+            with self.subTest(source=source.name):
+                self.assertNotIn("getenv", source.read_text())
         for source in list(DRIVER.glob("*.cpp")) + list(DRIVER.glob("*.h")):
             with self.subTest(source=source.name):
                 text = source.read_text()
