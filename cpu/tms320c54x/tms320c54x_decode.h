@@ -632,6 +632,16 @@ constexpr bool decode_staged_memory_load(u16 word)
 		(word & 0xfc00) == 0x1400 || (word & 0xfe00) == 0x4400) && u8(word) <= 0xf8 && (word & 0xf8) != 0x98;
 }
 
+// SXM consumers that take a second program word other than a long offset or
+// absolute address: ADD/SUB/LD #lk, ADDM and the extended-shift Smem group.
+constexpr bool staged_two_word_sxm(u16 word)
+{
+	u16 const high = word & 0xfcf0, family = word & 0xff00;
+	bool const long_offset = BIT(word, 7) && (word & 0x78) >= 0x60;
+	return high == 0xf000 || high == 0xf010 || (word & 0xfef0) == 0xf020 ||
+		(word & 0xfcfe) == 0xf060 || (word & 0xfeff) == 0xf062 ||
+		((family == 0x6b00 || family == 0x6f00) && !long_offset);
+}
 constexpr bool decode_staged_shifted_smem(u16 word)
 {
 	return (word & 0xff00) == 0x6f00 && u8(word) <= 0xf8;

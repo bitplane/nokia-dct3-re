@@ -232,6 +232,7 @@ void tms320c54x_device::device_start()
 	save_item(STRUCT_MEMBER(m_slot, before_intr));
 	save_item(STRUCT_MEMBER(m_slot, direct_status));
 	save_item(STRUCT_MEMBER(m_slot, alu_mode));
+	save_item(NAME(m_pipeline_alu_mode_before));
 	save_item(STRUCT_MEMBER(m_slot, t));
 	save_item(STRUCT_MEMBER(m_slot, cmpt));
 	save_item(STRUCT_MEMBER(m_slot, bk));
@@ -990,7 +991,7 @@ void tms320c54x_device::register_write(u16 address, u16 value)
 
 u64 tms320c54x_device::data_operand(u16 value) const
 {
-	if (BIT(m_st1, 8) && BIT(value, 15))
+	if (sxm() && BIT(value, 15))
 		return u64(s64(s16(value))) & ACC_MASK;
 	return value;
 }
@@ -1006,7 +1007,7 @@ u64 tms320c54x_device::shifted_load(u64 source, int shift, bool destination_b)
 {
 	source &= ACC_MASK;
 	if (shift < 0)
-		return BIT(m_st1, 8) ? arithmetic_shift_right(source, -shift) : source >> -shift;
+		return sxm() ? arithmetic_shift_right(source, -shift) : source >> -shift;
 	const s64 value = s64(source << 24) >> 24;
 	const s64 factor = s64(1) << shift;
 	if (value > 0x7fffffffLL / factor || value < -0x80000000LL / factor)
@@ -1061,11 +1062,11 @@ void tms320c54x_device::long_word_arithmetic(u16 op, u16 high, u16 low_word, u16
 	const u64 source = accumulator(family < 4 ? BIT(op, 9) : destination_b);
 	u64 &destination = accumulator(destination_b);
 	u64 memory = (u64(high) << 16) | low_word;
-	if (BIT(m_st1, 8) && BIT(high, 15)) memory |= u64(0xff) << 32;
+	if (sxm() && BIT(high, 15)) memory |= u64(0xff) << 32;
 	if (!BIT(m_st1, 7))
 	{
 		u64 t_pair = (u64(t) << 16) | t;
-		if (BIT(m_st1, 8) && BIT(t, 15)) t_pair |= u64(0xff) << 32;
+		if (sxm() && BIT(t, 15)) t_pair |= u64(0xff) << 32;
 		const u64 left = memory_first ? memory : source;
 		const u64 right = t_variant ? t_pair : memory_first ? source : memory;
 		destination = add_sub(left, right, subtract_high, destination_b);
@@ -1076,8 +1077,8 @@ void tms320c54x_device::long_word_arithmetic(u16 op, u16 high, u16 low_word, u16
 		const u16 right_high_word = t_variant ? t : memory_first ? u16(source >> 16) : high;
 		const u16 left_low_word = memory_first ? low_word : u16(source);
 		const u16 right_low_word = t_variant ? t : memory_first ? u16(source) : low_word;
-		const s32 left_high = BIT(m_st1, 8) ? s32(s16(left_high_word)) : s32(left_high_word);
-		const s32 right_high = BIT(m_st1, 8) ? s32(s16(right_high_word)) : s32(right_high_word);
+		const s32 left_high = sxm() ? s32(s16(left_high_word)) : s32(left_high_word);
+		const s32 right_high = sxm() ? s32(s16(right_high_word)) : s32(right_high_word);
 		const s32 result_high = subtract_high ? left_high - right_high : left_high + right_high;
 		const u16 result_low = subtract_low ? left_low_word - right_low_word : left_low_word + right_low_word;
 		const bool carry = subtract_high ? left_high_word >= right_high_word : u32(left_high_word) + right_high_word > 0xffff;
@@ -1116,7 +1117,7 @@ void tms320c54x_device::polynomial_step(u16 memory, u16 t)
 	s64 product = s64(accumulator_high17(m_a)) * s64(s16(t));
 	if (BIT(m_st1, 6)) product *= 2;
 	m_a = multiply_result((multiply_product(product) + (s64(m_b << 24) >> 24) + 0x8000) & ~s64(0xffff), false);
-	s64 const coefficient = BIT(m_st1, 8) ? s64(s16(memory)) : s64(memory);
+	s64 const coefficient = sxm() ? s64(s16(memory)) : s64(memory);
 	m_b = u64(coefficient * 0x10000) & ACC_MASK;
 }
 
@@ -1164,12 +1165,12 @@ u64 tms320c54x_device::multiply_result(s64 result, bool destination_b)
 	return u64(result) & ACC_MASK;
 }
 
-u32 tms320c54x_device::saturated_store(u64 value) const
+u32 tms320c54x_device::saturated_store(u64 value, bool sign_extension) const
 {
 	value &= ACC_MASK;
 	if (!BIT(m_pmst, 0)) // SST
 		return u32(value);
-	if (!BIT(m_st1, 8)) // SXM clear: unsigned saturation
+	if (!sign_extension) // SXM clear: unsigned saturation
 		return value > 0xffffffffULL ? 0xffffffffU : u32(value);
 	return u32(std::clamp(s64(value << 24) >> 24,
 			s64(-0x80000000LL), s64(0x7fffffffLL)));
@@ -1386,6 +1387,7 @@ void tms320c54x_device::reset_pipeline()
 	for (auto &slot : m_slot) slot.before_intr = false;
 	for (auto &slot : m_slot) slot.direct_status = 0;
 	for (auto &slot : m_slot) slot.alu_mode = 0;
+	m_pipeline_alu_mode_before = m_st1 & 0x011f;
 	for (auto &slot : m_slot) slot.t = 0;
 	for (auto &slot : m_slot) slot.cmpt = false;
 	for (auto &slot : m_slot) slot.bk = 0;
@@ -3612,10 +3614,19 @@ void tms320c54x_device::pipeline_step()
 				m_pipeline_retd_target = (m_slot[4].address & 0x7f0000) | m_slot[4].operand;
 		}
 	}
-	if (m_slot[4].valid)
-		// Tables 7-20/7-22: short SXM/ASM consumers sample before an
-		// older store retires. Long-offset Decode adds its documented gap.
-		m_slot[4].alu_mode = m_st1 & 0x011f;
+	// Tables 7-20/7-22: SXM and ASM consumers sample before an older
+	// instruction's Execute, so a new value reaches the second one after it.
+	// Long-offset Decode adds its documented gap. The other two-word consumers
+	// Read a clock later as well, yet table 7-20 gives them the same latency:
+	// they keep the sample of the clock before. Execute reads this through
+	// alu_mode().
+	if (u16 const sample = m_st1 & 0x011f; true)
+	{
+		if (m_slot[4].valid)
+			m_slot[4].alu_mode = sample != m_pipeline_alu_mode_before && staged_two_word_sxm(m_slot[4].word) ?
+					m_pipeline_alu_mode_before : sample;
+		m_pipeline_alu_mode_before = sample;
+	}
 	// Older Execute follows operand capture, but precedes Read-owned register
 	// publications below. Preserve this order when separating further phases.
 	if (!pipeline_execute()) return;
@@ -4122,13 +4133,10 @@ bool tms320c54x_device::pipeline_execute()
 		break;
 	case 24: // staged_memory_load(m_op)
 		{
-			u16 const status = m_st1;
-			m_st1 = (m_st1 & ~u16(0x011f)) | m_slot[5].alu_mode;
 			u64 const value = (m_op & 0xfe00) == 0x1200 ? m_slot[5].operand : data_operand(m_slot[5].operand);
 			accumulator(BIT(m_op, 8)) = (m_op & 0xfe00) == 0x1400 ? shifted_by_t(m_slot[5].operand, m_slot[5].immediate) :
 				(m_op & 0xfe00) == 0x1600 ? ((value << 16) | 0x8000) & ACC_MASK :
 				(m_op & 0xfe00) == 0x4400 ? (value << 16) & ACC_MASK : value;
-			m_st1 = status;
 			if (staged_offset_load(m_op) || staged_absolute_load(m_op)) ++m_pc;
 		}
 		break;
@@ -4174,7 +4182,7 @@ bool tms320c54x_device::pipeline_execute()
 	case 32: // staged_dld(m_op)
 		{
 			u64 value = (u64(m_slot[5].operand) << 16) | m_slot[5].immediate;
-			if (BIT(m_st1, 8) && BIT(m_slot[5].operand, 15)) value |= u64(0xff) << 32;
+			if (sxm() && BIT(m_slot[5].operand, 15)) value |= u64(0xff) << 32;
 			accumulator(BIT(m_op, 8)) = value;
 			if (staged_extended_dld(m_op)) ++m_pc;
 		}
@@ -4216,7 +4224,7 @@ bool tms320c54x_device::pipeline_execute()
 			// SPRU131G table 7-5: store-type DAGEN writes belong to Execute.
 			// Direct MMR addressing ignores DP/CPL (SPRU172C 4-175).
 			// PMST also publishes here; later Prefetch owns mapping (7.5.9).
-			u16 const value = u16(saturated_store(accumulator(BIT(m_op, 8))));
+			u16 const value = u16(saturated_store(accumulator(BIT(m_op, 8)), sxm()));
 			if (u8(m_op) == 7 && !(value & ST1_BRAF) && m_pipeline_block_active)
 			{
 				// Software may suspend an interrupted loop outside its body.
@@ -4350,22 +4358,22 @@ bool tms320c54x_device::pipeline_execute()
 			if (BIT(m_st1, 6)) distance *= 2;
 			m_b = BIT(m_op, 8) ? add_sub(m_b, u64(distance), false, true) :
 				multiply_result((s64(m_b << 24) >> 24) + multiply_product(distance), true);
-			s64 const x = BIT(m_st1, 8) ? s64(s16(m_slot[5].operand)) : s64(m_slot[5].operand);
-			s64 const y = BIT(m_st1, 8) ? s64(s16(m_slot[5].immediate)) : s64(m_slot[5].immediate);
+			s64 const x = sxm() ? s64(s16(m_slot[5].operand)) : s64(m_slot[5].operand);
+			s64 const y = sxm() ? s64(s16(m_slot[5].immediate)) : s64(m_slot[5].immediate);
 			m_a = add_sub(u64(x * 65536) & ACC_MASK, u64(y * 65536) & ACC_MASK, true, false);
 		}
 		break;
 	case 52: // staged_dual_arithmetic(m_op)
 		{
-			s64 const x = BIT(m_st1, 8) ? s64(s16(m_slot[5].operand)) : s64(m_slot[5].operand);
-			s64 const y = BIT(m_st1, 8) ? s64(s16(m_slot[5].immediate)) : s64(m_slot[5].immediate);
+			s64 const x = sxm() ? s64(s16(m_slot[5].operand)) : s64(m_slot[5].operand);
+			s64 const y = sxm() ? s64(s16(m_slot[5].immediate)) : s64(m_slot[5].immediate);
 			accumulator(BIT(m_op, 8)) = add_sub(u64(x * 0x10000) & ACC_MASK,
 				u64(y * 0x10000) & ACC_MASK, BIT(m_op, 9), BIT(m_op, 8));
 		}
 		break;
 	case 53: // staged_lms(m_op)
 		{
-			s64 const x = BIT(m_st1, 8) ? s64(s16(m_slot[5].operand)) : s64(m_slot[5].operand);
+			s64 const x = sxm() ? s64(s16(m_slot[5].operand)) : s64(m_slot[5].operand);
 			m_a = add_sub(m_a, u64(x * 65536 + 32768) & ACC_MASK, false, false);
 			s64 product = s64(s16(m_slot[5].operand)) * s16(m_slot[5].immediate);
 			if (BIT(m_st1, 6)) product *= 2;
@@ -4560,12 +4568,7 @@ bool tms320c54x_device::pipeline_execute()
 		}
 		break;
 	case 74: // (m_op & 0xfcff) == 0xf480 || (m_op & 0xfcff) == 0xf481 || (m_op & 0xfcff) == 0xf482
-		{
-			u16 const status = m_st1;
-			m_st1 = (m_st1 & ~u16(0x011f)) | m_slot[5].alu_mode;
-			execute_register_effects(m_op);
-			m_st1 = status;
-		}
+		execute_register_effects(m_op);
 		break;
 	case 75: // !staged_xc(m_op)
 		execute_register_effects(m_op);
@@ -4646,7 +4649,7 @@ void tms320c54x_device::pipeline_publish_read_results(u64 gates, bool smem_t_pro
 		{
 			// Retain the source after older Execute writes, then occupy both
 			// write clocks (SPRU172C classes 13A/13B). Placement is a partial model.
-			u32 const value = saturated_store(accumulator(BIT(m_slot[4].word, 8)));
+			u32 const value = saturated_store(accumulator(BIT(m_slot[4].word, 8)), BIT(m_slot[4].alu_mode, 8));
 			m_slot[4].operand = u16(value >> 16);
 			m_slot[4].immediate = u16(value);
 		}
@@ -4960,7 +4963,7 @@ u16 tms320c54x_device::pipeline_store_word() const
 		int const shift = signed_shift5(m_slot[5].direct_status);
 		u64 const source = BIT(word, 9) ? m_b : m_a;
 		u64 const value = shift_accumulator(source, shift);
-		return u16(saturated_store(value) >> 16);
+		return u16(saturated_store(value, sxm()) >> 16);
 	}
 	if (staged_shifted_memory_store(word, m_slot[5].immediate))
 	{
@@ -4968,7 +4971,7 @@ u16 tms320c54x_device::pipeline_store_word() const
 		int const shift = signed_shift5(extension);
 		u64 const source = BIT(extension, 8) ? m_b : m_a;
 		u64 const value = shift_accumulator(source, shift);
-		return u16(saturated_store(value) >> ((extension & 0xfee0) == 0x0c60 ? 16 : 0));
+		return u16(saturated_store(value, sxm()) >> ((extension & 0xfee0) == 0x0c60 ? 16 : 0));
 	}
 	if ((word & 0xff00) == 0x7600 || staged_ram_stm(word))
 		return m_slot[5].immediate;
@@ -4982,7 +4985,7 @@ u16 tms320c54x_device::pipeline_store_word() const
 	}
 	else if (staged_xmem_store(word))
 		value = (value << (word & 15)) & ACC_MASK;
-	return u16(saturated_store(value) >> (BIT(word, 9) ? 16 : 0));
+	return u16(saturated_store(value, sxm()) >> (BIT(word, 9) ? 16 : 0));
 }
 
 bool tms320c54x_device::observe_staged_data_read(u16 address, u32 &instruction, u16 &opcode) const
@@ -5073,8 +5076,8 @@ bool tms320c54x_device::sample_branch_condition(u16 word)
 
 u16 tms320c54x_device::add_memory_word(u16 value, u16 immediate, bool publish_status)
 {
-	const s32 left = BIT(m_st1, 8) ? s16(value) : s32(value);
-	const s32 right = BIT(m_st1, 8) ? s16(immediate) : s32(immediate);
+	const s32 left = sxm() ? s16(value) : s32(value);
+	const s32 right = sxm() ? s16(immediate) : s32(immediate);
 	const s32 result = left + right;
 	const bool overflow = result < -0x8000 || result > 0x7fff;
 	// ADDM stores 16 bits, but the ALU carry is taken at bit 32.
@@ -5157,7 +5160,7 @@ void tms320c54x_device::execute_register_effects(u16 const op)
 	}
 	if ((op & 0xfcff) == 0xf480 || (op & 0xfcff) == 0xf481) // ADD/SUB src, ASM, dst
 	{
-		const int shift = signed_shift5(m_st1);
+		const int shift = signed_shift5(alu_mode());
 		const u64 source = accumulator(BIT(op, 9)) & ACC_MASK;
 		const u64 operand = shift_accumulator(source, shift);
 		u64 &destination = accumulator(BIT(op, 8));
@@ -5166,7 +5169,7 @@ void tms320c54x_device::execute_register_effects(u16 const op)
 	}
 	if ((op & 0xfcff) == 0xf482) // LD source accumulator, ASM, destination accumulator
 	{
-		const int shift = signed_shift5(m_st1);
+		const int shift = signed_shift5(alu_mode());
 		const u64 source = accumulator(BIT(op, 9));
 		accumulator(BIT(op, 8)) = shifted_load(source, shift, BIT(op, 8));
 		return;

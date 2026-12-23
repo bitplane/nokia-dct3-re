@@ -187,6 +187,7 @@ struct tms320c54x_state
 		bool cmpt = {};
 	};
 	std::array<stage_slot, 6> m_slot = {};
+	u16 m_pipeline_alu_mode_before = {}; // SXM and ASM one clock ago, before Execute
 };
 static_assert(std::is_trivially_copyable_v<tms320c54x_state>);
 
@@ -412,12 +413,16 @@ private:
 	u64 memory_t_multiply(u16 op, u16 memory, u16 t, u64 source);
 	s64 multiply_product(s64 product) const;
 	u64 multiply_result(s64 result, bool destination_b);
-	u32 saturated_store(u64 value) const;
+	u32 saturated_store(u64 value, bool sign_extension) const;
 	u64 arithmetic_shift_right(u64 value, unsigned shift) const;
+	// SXM and ASM as the executing instruction sees them: its own Read sample
+	// (SPRU131G tables 7-20/7-22). A repeated instruction keeps one context.
+	u16 alu_mode() const { return m_pipeline_repeat_stream ? m_st1 : m_slot[5].alu_mode; }
+	bool sxm() const { return BIT(alu_mode(), 8); }
 	// A right shift extends the sign only while SXM is set.
 	u64 shift_accumulator(u64 value, int shift) const
 	{
-		return shift < 0 ? BIT(m_st1, 8) ? arithmetic_shift_right(value, -shift) : value >> -shift :
+		return shift < 0 ? sxm() ? arithmetic_shift_right(value, -shift) : value >> -shift :
 				(value << shift) & ACC_MASK;
 	}
 	// Single-address operand of the repeated instruction: indirect, SP or DP relative.
