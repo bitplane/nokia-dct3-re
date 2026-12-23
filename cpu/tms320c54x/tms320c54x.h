@@ -9,9 +9,188 @@
 #include <map>
 #include <cstdio>
 #include <cstring>
+#include <type_traits>
 #include <vector>
 
-class tms320c54x_device : public cpu_device
+// Everything the processor itself changes while it runs. Loop skipping and the
+// native loops' check mode compare and copy it whole, so a new member of this
+// kind belongs here; configuration, callbacks, timers and diagnostics do not.
+struct tms320c54x_state
+{
+	u16 m_pc = 0;
+	u8 m_xpc = 0;
+	u16 m_op = 0;
+	u64 m_a = 0;
+	u64 m_b = 0;
+	u16 m_t = 0;
+	u16 m_trn = 0;
+	u16 m_sp = 0;
+	u16 m_st0 = 0;
+	u16 m_st1 = 0;
+	u16 m_pmst = 0;
+	u16 m_ar[8] = {};
+	u16 m_brc = 0;
+	u16 m_bk = 0;
+	u16 m_rsa = 0;
+	u16 m_rea = 0;
+	u16 m_rtn = 0;
+	u16 m_rptc = 0;
+	u16 m_rpt_iteration = 0;
+	bool m_pipeline_xc_active = false;
+	u32 m_pipeline_xc_end = 0;
+	u8 m_pipeline_xc_skip_words = 0;
+	u16 m_ifr = 0;
+	u16 m_imr = 0;
+	bool m_nmi_pending = false;
+	bool m_nmi_asserted = false;
+	u16 m_vector_prefetch_word = 0;
+	bool m_vector_prefetch_valid = false;
+	u8 m_interrupt_entry_stage = 0;
+	u16 m_interrupt_vector_pc = 0;
+	u16 m_interrupt_stack_address = 0;
+	int m_interrupt_ack_source = 0;
+	u16 m_clkmd = 0;
+	u16 m_swwsr = 0;
+	u16 m_bscr = 0;
+	u16 m_swcr = 0;
+	u32 m_timer_clock = 0;
+	u32 m_pending_clock = 0;
+	bool m_observed_data_read = false;
+	bool m_observed_mvdd_write = false;
+	u16 m_observed_data_address = 0, m_observed_data_opcode = 0;
+	u32 m_observed_data_instruction = 0;
+	bool m_pll_locked = false;
+	u16 m_tim = 0xffff;
+	u16 m_prd = 0xffff;
+	u16 m_tcr = 0;
+	u16 m_timer_head_tim = 0xffff;
+	bool m_idle = false;
+	u8 m_idle_mode = 0;
+	u64 m_idle_timer_ticks = 0;
+	bool m_illegal = false;
+	bool m_pipeline_decode_block_body = false;
+	bool m_pipeline_block_active = false;
+	bool m_pipeline_block_fetch_enabled = false;
+	bool m_pipeline_decode_block_first_final = false;
+	u32 m_pipeline_block_start = 0;
+	u32 m_pipeline_block_end_address = 0;
+	u32 m_pipeline_block_fetch_remaining = 0;
+	bool m_pipeline_peripheral_read_pending = false;
+	u8 m_pipeline_io_wait_remaining = 0;
+	bool m_pipeline_io_ready_required = false;
+	u16 m_pipeline_compiler_sp_previous = 0;
+	bool m_pipeline_idle_barrier = false;
+	bool m_pipeline_idle_resume_pending = false;
+	u32 m_pipeline_idle_resume_address = 0;
+	bool m_pipeline_intm_follow = false;
+	u8 m_pipeline_decode_remaining = 0;
+	u16 m_pipeline_decode_extension = 0;
+	u16 m_pipeline_decode_word = 0;
+	u32 m_pipeline_decode_address = 0;
+	u32 m_pipeline_fetch_address = 0;
+	u16 m_pipeline_return_pc = 0;
+	bool m_pipeline_flush_front = false;
+	bool m_pipeline_vector_pending = false;
+	u8 m_pipeline_decode_flush = 0;
+	u8 m_pipeline_control_words = 0;
+	u8 m_pipeline_delay_decode_words = 0;
+	u32 m_pipeline_control_address = 0;
+	u16 m_pipeline_control_word = 0;
+	bool m_pipeline_bc_held = false;
+	u16 m_pipeline_bc_word = 0;
+	u32 m_pipeline_bc_address = 0;
+	bool m_pipeline_bc_block_body = false;
+	bool m_pipeline_bc_block_end = false;
+	bool m_pipeline_bc_block_first_final = false;
+	u8 m_pipeline_retd_stage = 0;
+	std::array<u16, 2> m_pipeline_retd_words = {};
+	std::array<u32, 2> m_pipeline_retd_addresses = {};
+	u32 m_pipeline_retd_target = 0;
+	u32 m_pipeline_coefficient_source = 0;
+	bool m_pipeline_repeat_coefficient_started = false;
+	bool m_pipeline_repeat_active = false;
+	bool m_pipeline_repeat_body_latched = false;
+	bool m_pipeline_repeat_stream = false;
+	bool m_pipeline_repeat_store_pending = false;
+	bool m_pipeline_repeat_io_started = false;
+	u16 m_pipeline_repeat_io_value = 0;
+	u16 m_pipeline_repeat_store_address = 0;
+	u16 m_pipeline_repeat_issue_remaining = 0;
+	u16 m_pipeline_repeat_word = 0;
+	u16 m_pipeline_repeat_source = 0;
+	u16 m_pipeline_repeat_status = 0;
+	u16 m_pipeline_repeat_sp = 0;
+	u32 m_pipeline_repeat_address = 0;
+	bool m_pipeline_repeat_redirect_pending = false;
+	u32 m_pipeline_repeat_redirect_target = 0;
+	u32 m_pipeline_write_a_target = 0;
+	u32 m_pipeline_write_a_logical = 0;
+	u32 m_pipeline_acc_transfer_target = 0;
+	u32 m_pipeline_read_a_source = 0;
+	u32 m_pipeline_repeat_program_source = 0;
+	// Transfers that hold the pipeline for extra clocks, retired by
+	// pipeline_service_pending_transfer. One byte each, so a clock with none
+	// pending is recognised with two loads instead of a call.
+	struct pending_holds
+	{
+		u8 compiler_sp_wait = 0;
+		u8 dp_wait = 0;
+		bool long_store = false;
+		bool far_return = false;
+		bool acc_transfer = false;
+		bool cc = false;
+		u8 memory_repeat_wait = 0;
+		u8 mvdp_wait = 0;
+		u8 write_a_wait = 0;
+		u8 read_a_wait = 0;
+		bool program_move = false;
+		bool coefficient = false;
+
+		bool any() const
+		{
+			u64 low; u32 high;
+			std::memcpy(&low, this, sizeof(low));
+			std::memcpy(&high, reinterpret_cast<char const *>(this) + sizeof(low), sizeof(high));
+			return low | high;
+		}
+	};
+	static_assert(sizeof(pending_holds) == 12);
+	pending_holds m_hold;
+	// Prefetch, Fetch, Decode, Access, Read, Execute. Addresses and words are
+	// owned by their slots; no speculative instruction executes at acceptance.
+	struct stage_slot
+	{
+		u32 address = {};
+		u32 physical_address = {};
+		u16 word = {};
+		u16 operand_address = {};
+		u16 operand = {};
+		u16 immediate = {};
+		u16 extension_first = {};
+		u16 direct_status = {};
+		u16 alu_mode = {};
+		u16 t = {};
+		u16 bk = {};
+		u16 direct_sp = {};
+		u16 far_call_stack = {};
+		u8 far_call_page = {};
+		bool valid = {};
+		bool block_first_final = {};
+		bool block_end = {};
+		bool block_body = {};
+		bool annulled = {};
+		bool early_write_deferred = {};
+		bool peripheral_wait_paid = {};
+		bool io_wait_paid = {};
+		bool intm_protected = {};
+		bool before_intr = {}; // decoded before an accepted maskable INTR
+		bool cmpt = {};
+	};
+	std::array<stage_slot, 6> m_slot = {};
+};
+static_assert(std::is_trivially_copyable_v<tms320c54x_state>);
+
+class tms320c54x_device : public cpu_device, private tms320c54x_state
 {
 public:
 	tms320c54x_device(const machine_config &mconfig, const char *tag,
@@ -292,49 +471,13 @@ private:
 		return m_cache.read_word(address);
 	}
 
-	u16 m_pc = 0;
-	u8 m_xpc = 0;
 	u32 m_debug_pc = 0;
 	u32 m_debug_pipeline_pc = 0xffffffff;
 	u16 m_debug_timer = 0;
-	u16 m_op = 0;
-	u64 m_a = 0;
-	u64 m_b = 0;
-	u16 m_t = 0;
-	u16 m_trn = 0;
-	u16 m_sp = 0;
-	u16 m_st0 = 0;
-	u16 m_st1 = 0;
-	u16 m_pmst = 0;
-	u16 m_ar[8] = {};
-	u16 m_brc = 0;
-	u16 m_bk = 0;
-	u16 m_rsa = 0;
-	u16 m_rea = 0;
-	u16 m_rtn = 0;
-	u16 m_rptc = 0;
-	u16 m_rpt_iteration = 0;
-	bool m_pipeline_xc_active = false;
-	u32 m_pipeline_xc_end = 0;
-	u8 m_pipeline_xc_skip_words = 0;
-	u16 m_ifr = 0;
-	u16 m_imr = 0;
-	bool m_nmi_pending = false;
-	bool m_nmi_asserted = false;
-	u16 m_vector_prefetch_word = 0;
-	bool m_vector_prefetch_valid = false;
-	u8 m_interrupt_entry_stage = 0;
-	u16 m_interrupt_vector_pc = 0;
-	u16 m_interrupt_stack_address = 0;
-	int m_interrupt_ack_source = 0;
 	u16 m_power_on_imr = 0;
 	bool m_extended_program = false;
-	u16 m_clkmd = 0;
 	bool m_c5416_bus_profile = false;
 	bool m_standard_swwsr = false;
-	u16 m_swwsr = 0;
-	u16 m_bscr = 0;
-	u16 m_swcr = 0;
 	devcb_write8 m_clkout_divisor_cb;
 	devcb_write_line m_iack_enable_cb;
 	u32 m_pll_reference_clock = 0;
@@ -342,118 +485,11 @@ private:
 	u16 m_reset_clkmd = 0;
 	bool m_reset_clkmd_enabled = false;
 	u32 m_reset_clock = 0;
-	u32 m_timer_clock = 0;
-	u32 m_pending_clock = 0;
 	emu_timer *m_clock_timer = nullptr;
 	devcb_write32 m_system_clock_cb;
 	devcb_write16 m_instruction_observer_cb;
-	bool m_observed_data_read = false;
-	bool m_observed_mvdd_write = false;
-	u16 m_observed_data_address = 0, m_observed_data_opcode = 0;
-	u32 m_observed_data_instruction = 0;
-	bool m_pll_locked = false;
 	emu_timer *m_pll_timer = nullptr;
-	u16 m_tim = 0xffff;
-	u16 m_prd = 0xffff;
-	u16 m_tcr = 0;
-	u16 m_timer_head_tim = 0xffff;
 	emu_timer *m_timer = nullptr;
-	bool m_idle = false;
-	u8 m_idle_mode = 0;
-	u64 m_idle_timer_ticks = 0;
-	bool m_illegal = false;
-	// Prefetch, Fetch, Decode, Access, Read, Execute. Addresses and words are
-	// owned by their slots; no speculative instruction executes at acceptance.
-	// Original first extension for three-word diagnostic tuples; DAGEN may
-	// subsequently replace operand_address with the resolved address.
-	bool m_pipeline_decode_block_body = false;
-	bool m_pipeline_block_active = false;
-	bool m_pipeline_block_fetch_enabled = false;
-	bool m_pipeline_decode_block_first_final = false;
-	u32 m_pipeline_block_start = 0;
-	u32 m_pipeline_block_end_address = 0;
-	u32 m_pipeline_block_fetch_remaining = 0;
-	bool m_pipeline_peripheral_read_pending = false;
-	u8 m_pipeline_io_wait_remaining = 0;
-	bool m_pipeline_io_ready_required = false;
-	u16 m_pipeline_compiler_sp_previous = 0;
-	bool m_pipeline_idle_barrier = false;
-	bool m_pipeline_idle_resume_pending = false;
-	u32 m_pipeline_idle_resume_address = 0;
-	bool m_pipeline_intm_follow = false;
-	u8 m_pipeline_decode_remaining = 0;
-	u16 m_pipeline_decode_extension = 0;
-	u16 m_pipeline_decode_word = 0;
-	u32 m_pipeline_decode_address = 0;
-	u32 m_pipeline_fetch_address = 0;
-	u16 m_pipeline_return_pc = 0;
-	bool m_pipeline_flush_front = false;
-	bool m_pipeline_vector_pending = false;
-	u8 m_pipeline_decode_flush = 0;
-	u8 m_pipeline_control_words = 0;
-	u8 m_pipeline_delay_decode_words = 0;
-	u32 m_pipeline_control_address = 0;
-	u16 m_pipeline_control_word = 0;
-	bool m_pipeline_bc_held = false;
-	u16 m_pipeline_bc_word = 0;
-	u32 m_pipeline_bc_address = 0;
-	bool m_pipeline_bc_block_body = false;
-	bool m_pipeline_bc_block_end = false;
-	bool m_pipeline_bc_block_first_final = false;
-	u8 m_pipeline_retd_stage = 0;
-	std::array<u16, 2> m_pipeline_retd_words = {};
-	std::array<u32, 2> m_pipeline_retd_addresses = {};
-	u32 m_pipeline_retd_target = 0;
-	u32 m_pipeline_coefficient_source = 0;
-	bool m_pipeline_repeat_coefficient_started = false;
-	bool m_pipeline_repeat_active = false;
-	bool m_pipeline_repeat_body_latched = false;
-	bool m_pipeline_repeat_stream = false;
-	bool m_pipeline_repeat_store_pending = false;
-	bool m_pipeline_repeat_io_started = false;
-	u16 m_pipeline_repeat_io_value = 0;
-	u16 m_pipeline_repeat_store_address = 0;
-	u16 m_pipeline_repeat_issue_remaining = 0;
-	u16 m_pipeline_repeat_word = 0;
-	u16 m_pipeline_repeat_source = 0;
-	u16 m_pipeline_repeat_status = 0;
-	u16 m_pipeline_repeat_sp = 0;
-	u32 m_pipeline_repeat_address = 0;
-	bool m_pipeline_repeat_redirect_pending = false;
-	u32 m_pipeline_repeat_redirect_target = 0;
-	u32 m_pipeline_write_a_target = 0;
-	u32 m_pipeline_write_a_logical = 0;
-	u32 m_pipeline_acc_transfer_target = 0;
-	u32 m_pipeline_read_a_source = 0;
-	u32 m_pipeline_repeat_program_source = 0;
-	// Transfers that hold the pipeline for extra clocks, retired by
-	// pipeline_service_pending_transfer. One byte each, so a clock with none
-	// pending is recognised with two loads instead of a call.
-	struct pending_holds
-	{
-		u8 compiler_sp_wait = 0;
-		u8 dp_wait = 0;
-		bool long_store = false;
-		bool far_return = false;
-		bool acc_transfer = false;
-		bool cc = false;
-		u8 memory_repeat_wait = 0;
-		u8 mvdp_wait = 0;
-		u8 write_a_wait = 0;
-		u8 read_a_wait = 0;
-		bool program_move = false;
-		bool coefficient = false;
-
-		bool any() const
-		{
-			u64 low; u32 high;
-			std::memcpy(&low, this, sizeof(low));
-			std::memcpy(&high, reinterpret_cast<char const *>(this) + sizeof(low), sizeof(high));
-			return low | high;
-		}
-	};
-	static_assert(sizeof(pending_holds) == 12);
-	pending_holds m_hold;
 	u64 m_pipeline_cycles = 0;
 	// Allocated only for explicit verbose coverage; never architectural state.
 	struct opcode_coverage
@@ -467,35 +503,6 @@ private:
 	};
 	// Each pipeline stage's slot: the instruction it holds and what that
 	// instruction has sampled so far. Slots move one stage older per clock.
-	struct stage_slot
-	{
-		u32 address = {};
-		u32 physical_address = {};
-		u16 word = {};
-		u16 operand_address = {};
-		u16 operand = {};
-		u16 immediate = {};
-		u16 extension_first = {};
-		u16 direct_status = {};
-		u16 alu_mode = {};
-		u16 t = {};
-		u16 bk = {};
-		u16 direct_sp = {};
-		u16 far_call_stack = {};
-		u8 far_call_page = {};
-		bool valid = {};
-		bool block_first_final = {};
-		bool block_end = {};
-		bool block_body = {};
-		bool annulled = {};
-		bool early_write_deferred = {};
-		bool peripheral_wait_paid = {};
-		bool io_wait_paid = {};
-		bool intm_protected = {};
-		bool before_intr = {}; // decoded before an accepted maskable INTR
-		bool cmpt = {};
-	};
-	std::array<stage_slot, 6> m_slot = {};
 	std::unique_ptr<opcode_coverage> m_coverage;
 	// Development state-trace oracle (see start_state_trace).
 	bool m_state_trace = false;
@@ -523,13 +530,14 @@ private:
 	u64 m_effects = 0;
 	u32 m_run_serial = 0;
 	spin_watch m_spin;
-	std::vector<u8> m_spin_state;
+	tms320c54x_state m_spin_state;
 	std::array<std::array<u64, 7>, SPIN_PERIOD_MAX> m_spin_trace{};
 	// Opcodes counted by coverage since the last backward jump.
 	std::array<u16, SPIN_PERIOD_MAX> m_spin_ops{};
 	unsigned m_spin_op_count = 0;
 	void spin_backward(u32 address);
-	bool spin_state(bool compare);
+	bool same_state(tms320c54x_state const &other) const { return !std::memcmp(static_cast<tms320c54x_state const *>(this), &other, sizeof(other)); }
+	void copy_state(tms320c54x_state &to) const { std::memcpy(&to, static_cast<tms320c54x_state const *>(this), sizeof(to)); }
 	// Native add-compare-select loop (see acs_loop). The check mode runs the
 	// model over the same clocks and compares everything.
 	enum : u8 { ACS_OFF, ACS_ON, ACS_CHECK };
@@ -537,7 +545,7 @@ private:
 	struct acs_check
 	{
 		u64 until = 0;
-		std::vector<u8> expected;
+		tms320c54x_state expected;
 		std::vector<std::pair<u16, u16>> memory;
 		bool bits = false;
 		std::array<u64, 2> passed{}; // butterfly, bit loop
@@ -553,7 +561,6 @@ private:
 	void acs_run(unsigned iterations);
 	void acs_store(u16 address, u16 value);
 	void acs_verify();
-	std::vector<u8> acs_state() const;
 	u16 data_word_r(u16 address)
 	{
 		m_effects += address < m_pure_data_start;

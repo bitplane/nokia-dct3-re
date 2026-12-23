@@ -5399,9 +5399,9 @@ void tms320c54x_device::spin_backward(u32 address)
 		m_spin.armed = false;
 		return;
 	}
-	if (!m_spin.armed || period != m_spin.period || !spin_state(true))
+	if (!m_spin.armed || period != m_spin.period || !same_state(m_spin_state))
 	{
-		spin_state(false);
+		copy_state(m_spin_state);
 		m_spin.period = period;
 		m_spin.armed = true;
 		return;
@@ -5420,22 +5420,6 @@ void tms320c54x_device::spin_backward(u32 address)
 			m_coverage->count[m_spin_ops[n]] += clocks / period;
 	m_icount -= int(clocks);
 	m_spin.cycles = m_pipeline_cycles;
-}
-
-// The core's whole mutable state: m_pc through the hold flags (everything
-// before m_pipeline_cycles), then the stage slots. Compare or store it.
-bool tms320c54x_device::spin_state(bool compare)
-{
-	auto const *const core = reinterpret_cast<u8 const *>(&m_pc);
-	size_t const core_size = reinterpret_cast<u8 const *>(&m_pipeline_cycles) - core;
-	auto const *const slots = reinterpret_cast<u8 const *>(m_slot.data());
-	size_t const slots_size = sizeof(m_slot);
-	if (compare)
-		return !std::memcmp(m_spin_state.data(), core, core_size) && !std::memcmp(m_spin_state.data() + core_size, slots, slots_size);
-	m_spin_state.resize(core_size + slots_size);
-	std::memcpy(m_spin_state.data(), core, core_size);
-	std::memcpy(m_spin_state.data() + core_size, slots, slots_size);
-	return true;
 }
 
 // Called as the loop's first instruction finishes Execute. When the pipeline
@@ -5468,9 +5452,8 @@ void tms320c54x_device::acs_loop(bool bits)
 		return;
 	}
 	// Run it, remember the result, and put everything back for the model.
-	auto const core = reinterpret_cast<u8 *>(&m_pc);
-	size_t const core_size = reinterpret_cast<u8 *>(&m_pipeline_cycles) - core;
-	std::vector<u8> const before = acs_state();
+	tms320c54x_state before;
+	copy_state(before);
 	u64 const cycles = m_pipeline_cycles, effects = m_effects;
 	std::vector<std::pair<u16, u16>> undo;
 	m_acs_undo = &undo;
@@ -5478,12 +5461,11 @@ void tms320c54x_device::acs_loop(bool bits)
 	m_acs_undo = nullptr;
 	m_acs_check->until = m_pipeline_cycles;
 	m_acs_check->bits = bits;
-	m_acs_check->expected = acs_state();
+	copy_state(m_acs_check->expected);
 	m_acs_check->memory.clear();
 	for (auto const &[address, value] : undo) m_acs_check->memory.emplace_back(address, data_word_r(address));
 	for (auto entry = undo.rbegin(); entry != undo.rend(); ++entry) data_word_w(entry->first, entry->second);
-	std::memcpy(core, before.data(), core_size);
-	std::memcpy(reinterpret_cast<u8 *>(m_slot.data()), before.data() + core_size, sizeof(m_slot));
+	std::memcpy(static_cast<tms320c54x_state *>(this), &before, sizeof(before));
 	m_pipeline_cycles = cycles;
 	m_effects = effects;
 }
@@ -5558,15 +5540,6 @@ bool tms320c54x_device::acs_ready(unsigned iterations)
 		return false;
 	// The head reads its pair on the clock the last store writes: keep apart.
 	return cell + 1 < source || cell + 1 >= source + int(iterations) * 2;
-}
-
-std::vector<u8> tms320c54x_device::acs_state() const
-{
-	auto const core = reinterpret_cast<u8 const *>(&m_pc);
-	std::vector<u8> state(core, reinterpret_cast<u8 const *>(&m_pipeline_cycles));
-	auto const slots = reinterpret_cast<u8 const *>(m_slot.data());
-	state.insert(state.end(), slots, slots + sizeof(m_slot));
-	return state;
 }
 
 void tms320c54x_device::acs_store(u16 address, u16 value)
@@ -5702,13 +5675,14 @@ void tms320c54x_device::bits_run(unsigned iterations)
 void tms320c54x_device::acs_verify()
 {
 	acs_check &check = *m_acs_check;
-	std::vector<u8> const actual = acs_state();
-	if (actual != check.expected)
+	if (!same_state(check.expected))
 	{
+		auto const *const model = reinterpret_cast<u8 const *>(static_cast<tms320c54x_state const *>(this));
+		auto const *const native = reinterpret_cast<u8 const *>(&check.expected);
 		std::string differences;
-		for (size_t index = 0; index < actual.size(); ++index)
-			if (actual[index] != check.expected[index])
-				differences += util::string_format(" %u:%02x/%02x", unsigned(index), check.expected[index], actual[index]);
+		for (size_t index = 0; index < sizeof(tms320c54x_state); ++index)
+			if (model[index] != native[index])
+				differences += util::string_format(" %u:%02x/%02x", unsigned(index), native[index], model[index]);
 		fatalerror("C54x ACS kernel: state differs at clock %llu (offset:native/model)%s\n",
 				(unsigned long long)m_pipeline_cycles, differences);
 	}
