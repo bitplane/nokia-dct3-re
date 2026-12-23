@@ -3,7 +3,8 @@ import shutil
 import tempfile
 import unittest
 
-from tools.c54x_dispatch_audit import ALL, Flow, Guards, Reader, clang_library, constant_alias, lex
+from tools.c54x_dispatch_audit import (ALL, Flow, Guards, Reader, clang_library, constant_alias, execute_chain,
+                                       execute_routes, lex)
 
 
 try:
@@ -69,6 +70,28 @@ class DispatchFlowTests(unittest.TestCase):
         self.assertEqual(constant_alias(reader, root, 'narrow')[2], '( low & 3 ) == 2')
         with self.assertRaises(ValueError):
             constant_alias(reader, root, 'missing')
+
+    CHAIN = 'if (first(word)) return 0; if (second(word)) return 1; return 2;'
+
+    def routes(self, cases, chain=CHAIN, admitted=14, **guards):
+        selector_reader, selector = function(chain)
+        reader, root = function('switch (execute_entry_table[m_op]) {' + cases + '}')
+        return execute_routes(reader, root, GuardMap(**(guards or {'first ( m_op )': 2, 'second ( m_op )': 6})),
+                              admitted, 'effects', execute_chain(selector_reader, selector))
+
+    def test_execute_switch_routes_first_matching_case(self):
+        self.assertEqual(self.routes('case 0: note(); break; case 1: { effects(m_op); } break;'),
+                         {'second ( m_op )': 4})
+
+    def test_execute_switch_rejects_unreviewed_shapes(self):
+        for cases in ('case 0: effects(m_op); case 1: note(); break;', 'case 0: case 1: effects(m_op); break;',
+                      'case 0: effects(m_op); break;', 'case 0: break; case 1: effects(m_op); effects(m_op); break;'):
+            with self.subTest(cases=cases), self.assertRaises(ValueError):
+                self.routes(cases)
+        with self.assertRaisesRegex(ValueError, 'opcode-only'):
+            self.routes('case 0: break; case 1: break;', **{'first ( m_op )': 2})
+        with self.assertRaisesRegex(ValueError, 'once'):
+            self.routes('case 0: break;', chain='if (first(word)) return 0; if (second(word)) return 0; return 1;')
 
 
 @unittest.skipUnless(shutil.which('g++') and (Path(__file__).resolve().parents[1]/'mame/src/emu').is_dir(),

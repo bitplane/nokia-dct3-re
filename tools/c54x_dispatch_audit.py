@@ -291,24 +291,53 @@ def ranges(bits):
     return [[f'{a:04x}', f'{b:04x}'] for a, b in result]
 
 
-def execute_routes(reader, function, guards, admitted, callee):
-    candidates = [n for n in function.children if n.kind == 'if' and
-                  n.expression.startswith('staged_immediate_repeat (')]
-    if len(candidates) != 1:
-        raise ValueError('cannot identify the ordered Execute dispatch chain')
-    node, remaining, routes = candidates[0], admitted, {}
-    while node:
-        if node.kind != 'if' or guards.get(node.expression) is None:
+def execute_chain(reader, selector):
+    """The generated table's ordered (condition, case) list, first match wins."""
+    chain = []
+    for node in selector.children:
+        if node.kind == 'if' and not node.otherwise:
+            body = node.children[0]
+            words = reader.words[body.start:body.end]
+            if len(words) != 3 or words[0] != 'return' or not words[1].isdigit():
+                raise ValueError('Execute case selector is not a plain return')
+            chain.append((re.sub(r'\bword\b', 'm_op', node.expression), words[1]))
+        elif node.kind != 'return' or node is not selector.children[-1]:
+            raise ValueError('unsupported statement in the Execute case selector')
+    if not chain or len({case for _, case in chain}) != len(chain):
+        raise ValueError('Execute case selector does not name each case once')
+    return chain
+
+
+def execute_routes(reader, function, guards, admitted, callee, chain):
+    switches = [n for n in function.children if n.kind == 'switch' and
+                n.expression == 'execute_entry_table [ m_op ]']
+    if len(switches) != 1:
+        raise ValueError('cannot identify the ordered Execute dispatch switch')
+    arms, case, ended = {}, None, True
+    for child in switches[0].children[0].children:
+        if child.kind == 'label':
+            if not ended or child.expression in arms:
+                raise ValueError('Execute cases must not share or fall through')
+            case, ended = child.expression, False
+            arms[case] = 0
+        elif case is None or ended:
+            raise ValueError('statement outside an Execute case')
+        else:
+            arms[case] += reader.calls(child, callee)
+            ended = child.kind == 'break'
+    if not ended or set(arms) != {case for _, case in chain}:
+        raise ValueError('Execute cases differ from the generated selector')
+    remaining, routes = admitted, {}
+    for expression, case in chain:
+        bits = guards.get(expression)
+        if bits is None:
             raise ValueError('Execute dispatch condition is not opcode-only')
-        selected = remaining & guards.get(node.expression)
-        calls = reader.calls(node.children[0], callee)
-        if calls:
-            if calls != 1:
+        if arms[case]:
+            if arms[case] != 1:
                 raise ValueError('ambiguous Execute caller')
-            routes[node.expression] = selected
-        remaining &= ~guards.get(node.expression)
-        node = node.otherwise
-    # A final false guard is a no-call path (e.g. XC), not a residual caller.
+            routes[expression] = remaining & bits
+        remaining &= ~bits
+    # A word matching no condition reaches no case (e.g. XC), so no caller.
     return routes
 
 
@@ -425,18 +454,23 @@ def audit(source_path, header, directory, compiler='g++', library=None, callee='
     if bus_names - {'op', 'software_wait_enabled', 'm_c5416_bus_profile', 'true', 'false'}:
         raise ValueError('unmodeled configuration in bus admission')
     guards = Guards(header, aliases, bus)
+    gates_header = header.with_name('tms320c54x_gates.h')
+    gates_reader = Reader(lex(gates_header.read_bytes(), library))
+    chain = execute_chain(gates_reader, gates_reader.function('execute_entry', qualified=False))
+    for expression, _ in chain:
+        guards.collect(expression)
     for function in (execute, repeat[0].children[0], residual):
         for node in reader.walk(function):
             if node.kind == 'if':
                 guards.collect(node.expression)
-            elif node.kind == 'switch':
+            elif node.kind == 'switch' and node.expression != 'execute_entry_table [ m_op ]':
                 for label in node.children[0].children:
                     if label.kind == 'label' and label.expression != 'default':
                         guards.collect(f'({node.expression}) == ({label.expression})')
     admitted = guards.compile(directory, compiler)
     routes, combined = {}, 0
     for mode, words in zip(('base', 'extended'), admitted):
-        mode_routes = execute_routes(reader, execute, guards, words, callee)
+        mode_routes = execute_routes(reader, execute, guards, words, callee, chain)
         flow = Flow(reader, guards, callee)
         flow.run(repeat[0].children[0], words)
         if len(flow.calls) != 1:
@@ -464,6 +498,7 @@ def audit(source_path, header, directory, compiler='g++', library=None, callee='
                          has_else=bool(node.otherwise)))
     return dict(source_sha256=hashlib.sha256(source).hexdigest(),
                 cpu_header_sha256=hashlib.sha256(cpu_header).hexdigest(),
+                gates_sha256=hashlib.sha256(gates_header.read_bytes()).hexdigest(),
                 decode_sha256=hashlib.sha256(header.read_bytes()).hexdigest(),
                 guard_count=len(guards.expressions), caller_sites=3, opcode_universe=65536,
                 routes=routes, combined_words=combined.bit_count(), combined_ranges=ranges(combined),
