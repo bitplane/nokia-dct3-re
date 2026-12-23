@@ -39,7 +39,7 @@ def boot(mame, work, flash=None):
     subprocess.run([str(mame), MACHINE, '-rompath', f'{work / "roms"};{ROOT / "roms"}',
                     '-nvram_directory', str(work / 'nvram'), '-cfg_directory', str(work / 'cfg'),
                     '-noreadconfig', '-skip_gameinfo', '-video', 'none', '-sound', 'none', '-nothrottle',
-                    '-seconds_to_run', '7', '-autoboot_delay', '0',
+                    '-seconds_to_run', '14', '-autoboot_delay', '0',
                     '-autoboot_script', str(ROOT / 'tools/nsb7_rom6_shadow.lua')],
                    cwd=work, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
     return (nvram / 'flash').read_bytes(), (work / 'nsb7_nv_shadow.bin').read_bytes()
