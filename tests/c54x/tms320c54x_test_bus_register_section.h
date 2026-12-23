@@ -18,6 +18,7 @@ inline std::vector<clocked_register_case> bus_register_cases(bool standard)
 	std::vector<clocked_register_case> cases;
 	auto append=[&](u16 raw_wait,u16 raw_control,u16 raw_multiplier) {
 		auto initial=initial_case("bus-register-bit-basis-and-boundaries",{0xf4e1});
+		initial.program.push_back({0xff80,0xf4e1}); // Reset vector: the restart case runs from here.
 		initial.data={{0x28,raw_wait},{0x29,raw_control},{0x2b,raw_multiplier}};
 		clocked_register_case c{{{0,std::move(initial)},{1,bus_register_observation(standard,
 			u16(raw_wait&(standard ? 0x7fff : 0xffff)),u16(raw_control&(standard ? 0xffff : 0xf006)),
