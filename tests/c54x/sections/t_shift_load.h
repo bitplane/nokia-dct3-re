@@ -21,7 +21,8 @@ inline std::vector<clocked_register_case> section_cases()
 		auto const f = smem_address(form,reg,cmpt,pattern,flags & 1);
 		unsigned const read = f.read + prefix;
 		u16 const memory = std::array<u16,4>{0,1,0x8000,0xffff}[pattern], t = 0xa500 | code;
-		u64 const result = shifted_word40(memory,code,flags & 1);
+		// Codes 32..47 follow the inferred alias that ts_shift_aliases pins.
+		u64 const result = shifted_word40(memory,code >= 32 && code < 48 ? code + 16 : code,flags & 1);
 		u16 const st0 = 0x1804 | (cmpt ? 0x6000 : 0) | (pattern & 1 ? 0x600 : 0);
 		u16 const addressed_st0 = cmpt && reg && form >= 2 && form != 17 ? (st0 & 0x1fff) | (reg << 13) : st0;
 		u16 const st1 = 0x800 | (flags & 1 ? 0x100 : 0) | (flags & 2 ? 0x200 : 0) | (cmpt ? 0x20 : 0) | (form == 1 ? 0x4000 : 0);

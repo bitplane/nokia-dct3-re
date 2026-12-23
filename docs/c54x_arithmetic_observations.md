@@ -1235,8 +1235,8 @@ SXM and OVM. Both are one-cycle instructions. Fixtures reproduce TI's EXP
 examples for -53 (T=25) and a positive guard-byte value (T=-4), and its
 NORM examples for A shifted left by 19 and B shifted right by seven into A.
 Additional cases assert EXP zero, NORM saturation/overflow, carry preservation,
-and timing. Neither family occurs in the observed 5110 trace union; TS values
-outside TI's -16..31 range remain unasserted.
+and timing. Neither family occurs in the observed 5110 trace union. TS codes
+outside TI's -16..31 range follow ROM4's Pow2 (see `c54x_execution_contracts.md`).
 TI SPRU172C assigns `RND` to `f49f/f59f/f69f/f79f`: it adds `8000h`
 to the selected source, clamps on OVM, writes the destination, and does not
 change status flags. `SAT A/B` (`f483/f583`) instead clamps the signed

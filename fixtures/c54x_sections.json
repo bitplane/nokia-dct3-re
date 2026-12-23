@@ -546,5 +546,6 @@
   "xmem_accumulator_bit": 78,
   "repeated_long_load": 96,
   "block_body_delay": 64,
-  "sxm_latency": 456
+  "sxm_latency": 456,
+  "ts_shift_aliases": 256
 }

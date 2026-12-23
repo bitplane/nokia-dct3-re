@@ -23,10 +23,12 @@ constexpr u16 ST1_BRAF = 0x8000;
 constexpr u16 ST1_INTM = 0x0800;
 constexpr u16 ST1_RESERVED = 0x0400;
 
-constexpr int normalization_shift(u16 t)
+constexpr int ts_shift(u16 t)
 {
-	// Negative NORM counts alias by sixteen outside the documented range.
-	// ROM4 Pow2 uses this together with a conditional SFTA -16.
+	// Shift count in T(5-0) for NORM and LD/ADD/SUB Smem,TS. TI defines only
+	// -16..31 (SPRU172C 4-122, SPRU131G 4.4). Codes 32..47 alias by sixteen:
+	// inferred from ROM4 Pow2's NORM followed by a conditional SFTA -16, and
+	// applied to every TS form because they share the one barrel shifter.
 	unsigned const code = t & 63;
 	return code < 32 ? int(code) : int(code & 15) - 16;
 }
@@ -998,9 +1000,7 @@ u64 tms320c54x_device::data_operand(u16 value) const
 
 u64 tms320c54x_device::shifted_by_t(u16 memory, u16 t) const
 {
-	const int shift = s8(u8(t << 2)) >> 2;
-	const u64 source = data_operand(memory);
-	return shift_accumulator(source, shift);
+	return shift_accumulator(data_operand(memory), ts_shift(t));
 }
 
 u64 tms320c54x_device::shifted_load(u64 source, int shift, bool destination_b)
@@ -3356,11 +3356,6 @@ void tms320c54x_device::pipeline_step()
 			// TS belongs to Read. Table 7-13's Category-I restriction applies
 			// to short forms; extension clocks already separate long consumers.
 			m_slot[4].immediate = m_t;
-			unsigned const code = m_t & 63;
-			if (staged_ts_arithmetic(m_slot[4].word) && code >= 32 && code < 48)
-			{
-				reject("%s: staged TS arithmetic shift outside documented -16..31 range\n", machine().describe_context()); return;
-			}
 		}
 	}
 	if (BIT(gates, 14)) // stage gate 14
@@ -4170,7 +4165,7 @@ bool tms320c54x_device::pipeline_execute()
 		break;
 	case 30: // staged_norm(m_op)
 		{
-			accumulator(BIT(m_op, 8)) = shifted_load(accumulator(BIT(m_op, 9)), normalization_shift(m_slot[5].immediate), BIT(m_op, 8));
+			accumulator(BIT(m_op, 8)) = shifted_load(accumulator(BIT(m_op, 9)), ts_shift(m_slot[5].immediate), BIT(m_op, 8));
 		}
 		break;
 	case 31: // staged_long_arithmetic(m_op)

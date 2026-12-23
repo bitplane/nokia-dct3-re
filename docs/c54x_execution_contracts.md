@@ -3230,8 +3230,9 @@ physical phases remain unvalidated.
 ADD/SUB Smem,TS,A/B retains both the RAM word and T in Read before older
 Execute publications, then shifts and adds/subtracts in Execute. Only T bits
 5..0 select the shift. SPRU172C defines the supported domain as -16..31;
-raw codes 32..47 are excluded by the staged prototype, not claimed silicon
-traps. Arithmetic uses SXM, 32-bit carry, sticky destination overflow and OVM
+raw codes 32..47 decode as -16..-1, the alias ROM4's Pow2 needs from NORM on
+the same shifter. That is an inference, not a TI statement; `ts_shift_aliases`
+pins it as one policy for every TS form. Arithmetic uses SXM, 32-bit carry, sticky destination overflow and OVM
 saturation through the existing shared helper. `ts-alu` passes 153,984
 cases/restores in two factored matrices: 6,528 address cases over 17 read-capable
 address forms, eight AR fields, both CMPT states, all four selectors, two pages
@@ -3601,7 +3602,7 @@ NORM (`f48f/f58f/f68f/f78f`) retains T in Read before older Execute publishes
 and decodes that retained count at Execute. SPRU172C 4-122 defines the
 documented shift domain as -16..31. ROM4's Pow2 helper additionally uses raw
 TS codes 32..47 as aliases of right shifts -16..-1, followed by conditional
-SFTA -16 for larger shifts. Atomic and staged NORM share this decode; see
+SFTA -16 for larger shifts. LD/ADD/SUB Smem,TS share the decode. Atomic and staged NORM share this decode; see
 [native EFR](native_efr_codec.md#native-efr-decoder-acceptance) for the
 Pow2 `d54e`/T=`ffe5` witness, independent reference result and limits.
 The shared shift helper supplies SXM right shifts, sticky destination overflow
