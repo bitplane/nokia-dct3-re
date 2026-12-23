@@ -40,11 +40,11 @@ class FdnPhasePlanTest(unittest.TestCase):
     def test_existing_four_and_six_process_paths_keep_their_own_sources_and_timings(self):
         ordinary=phase_plan()
         self.assertEqual([(p.name,p.source,p.seconds,p.validity) for p in ordinary],
-                         [('on',None,68,0),('cold-on','on',58,1),('off','cold-on',68,2),('cold-off','off',58,3)])
+                         [('on',None,72,0),('cold-on','on',62,1),('off','cold-on',72,2),('cold-off','off',62,3)])
         records=phase_plan(records=True)
         self.assertEqual(records[:4],ordinary)
         self.assertEqual([(p.name,p.source,p.seconds,p.record_mode) for p in records[4:]],
-                         [('write','on',88,'write'),('read','write',70,'read')])
+                         [('write','on',92,'write'),('read','write',74,'read')])
 
     def test_complete_lifecycle_is_a_unique_topological_cold_storage_graph(self):
         phases=phase_plan(lifecycle=True)

@@ -43,6 +43,21 @@ class AnsweredCallLifecycleTraceCheckTest(unittest.TestCase):
         result = verify(trace)
         self.assertEqual("full-word", result["connected_producer_path"])
 
+    def connected_before_connect(self, alerting_first):
+        connect, first, second, publication, *rest = GOOD.strip().split("\n")
+        alerting = connect.replace("message=07", "message=01")
+        state = [first, second, publication]
+        head = [alerting, *state] if alerting_first else [*state, alerting]
+        return "\n".join([*head, connect, *rest]) + "\n"
+
+    def test_state_may_be_published_while_connect_is_in_flight(self):
+        result = verify(self.connected_before_connect(alerting_first=True))
+        self.assertEqual("split", result["connected_producer_path"])
+
+    def test_rejects_connected_state_before_alerting(self):
+        with self.assertRaisesRegex(ValueError, "connected-state publication"):
+            verify(self.connected_before_connect(alerting_first=False))
+
     def test_rejects_unidentified_connected_producer(self):
         with self.assertRaisesRegex(ValueError, "connected-state producer"):
             verify(GOOD.replace("pc=0028d9a8 task=05 t=2", "pc=0028d9aa task=05 t=2"))

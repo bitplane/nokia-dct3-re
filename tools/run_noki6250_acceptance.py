@@ -163,6 +163,26 @@ def prerequisite_trace(text, scenario):
     return before
 
 
+COHERENT_SCENARIOS = ('ussd', 'divert', 'divert-lifecycle', 'divert-state')
+
+
+def select_coherent_cell(path):
+    """Put a run on the coherent laboratory pair 19/20.
+
+    The legacy fixture's only real carrier is ARFCN 1, to which the start-up
+    PLMN search correctly re-camps.
+    """
+    if path.exists():
+        config = ET.parse(path).getroot()
+        inputs = config.find("system/input")
+    else:
+        config = ET.Element('mameconfig', version='10')
+        inputs = ET.SubElement(ET.SubElement(config, 'system', name='nhm3hle'), 'input')
+    ET.SubElement(inputs, 'port', tag=':NEIGHBORCFG', type='CONFIG',
+                  mask='512', defvalue='0', value='512')
+    ET.ElementTree(config).write(path, encoding='utf-8', xml_declaration=True)
+
+
 def apply_coherent_config(path, fixture, *, a5_1=False):
     """Overlay lab carrier/host inputs without losing a physical Reply target."""
     source = ET.parse(fixture).getroot().find('system')
@@ -289,6 +309,8 @@ def main():
             ET.ElementTree(config).write(config_path, encoding="utf-8", xml_declaration=True)
         if args.scenario in ('coherent-registration', 'slow-pin-registration', 'pin-retry', 'pin2-change', 'power-cycle') or args.coherent_cell:
             apply_coherent_config(run / 'cfg/nhm3hle.cfg', root / 'fixtures/noki6250_host_gsm900/nhm3hle.cfg', a5_1=args.a5_1)
+        if args.scenario in COHERENT_SCENARIOS:
+            select_coherent_cell(run / 'cfg/nhm3hle.cfg')
         if args.coherent_cell and args.scenario in ('idle-state', 'call-state', 'sms-state'):
             config_path = run / 'cfg/nhm3hle.cfg'
             configuration = ET.parse(config_path)
@@ -337,7 +359,7 @@ def main():
             script = "noki6250_sms_silence_input.lua"
         seconds = "50" if args.scenario in ("sms-reply", "host-outgoing-sms") else "35" if call or sms else "45"
         if args.scenario=='pin2-change':
-            seconds='84'
+            seconds='88'
         if args.scenario == 'toolkit-menu':
             seconds = '75'
         if args.scenario == 'toolkit-sms':
@@ -351,7 +373,9 @@ def main():
         if args.scenario in ('divert-lifecycle', 'divert-state'):
             seconds = '80'
         if args.pin_enabled and args.scenario in ('host-outgoing-call', 'host-outgoing-sms'):
-            seconds = '60'
+            seconds = '68'
+        elif args.pin_enabled and (sms or args.scenario in ('sms-state', 'phonebook')):
+            seconds = str(int(seconds) + 14)
         command = [str(mame), "nhm3hle", "-rompath",
                    f"{run / 'roms'};{rompath}",
                    "-nvram_directory", "nvram", "-cfg_directory", "cfg",
@@ -362,9 +386,9 @@ def main():
                    "-log", "-verbose"]
         if host:
             if args.scenario == "host-silent-sms":
-                command[command.index("-seconds_to_run") + 1] = "135"
+                command[command.index("-seconds_to_run") + 1] = "149" if args.pin_enabled else "135"
             if args.scenario == "host-rejected-sms":
-                command[command.index("-seconds_to_run") + 1] = "60"
+                command[command.index("-seconds_to_run") + 1] = "74" if args.pin_enabled else "60"
             if host_call:
                 command[command.index("-seconds_to_run") + 1] = "60"
             command.extend(["-http", "-http_port", str(args.port)])
@@ -409,7 +433,7 @@ def main():
             "provisioning": "derived acquired initial-record PMM comparison",
             "audio": "not tested", "normal_machine_boot": "not tested",
             "requested_cipher": "a5_1" if args.a5_1 else "a5_0",
-            "laboratory_carrier": 19 if args.scenario in ('coherent-registration', 'slow-pin-registration', 'pin-retry', 'pin2-change', 'power-cycle') or args.coherent_cell or args.scenario.startswith('toolkit') else None,
+            "laboratory_carrier": 19 if args.scenario in ('coherent-registration', 'slow-pin-registration', 'pin-retry', 'pin2-change', 'power-cycle') or args.coherent_cell or args.scenario.startswith('toolkit') or args.scenario in COHERENT_SCENARIOS else None,
             "slow_physical_pin": args.pin_enabled or args.scenario in ('slow-pin-registration','pin-retry','pin2-change'),
             "shared_rom_audit_members": audit_members,
             "accessory_contract": accessory_contract,
@@ -466,10 +490,6 @@ def main():
         elif sms:
             frame_index = {"sms-read": 2, "sms-delete": 5, "sms-reply": 8,
                            "host-incoming-sms": 2, "host-incoming-sms-text": 2, "host-outgoing-sms": 8}[args.scenario]
-            if args.pin_enabled and host_incoming_sms:
-                # Late SIM initialization reaches the same reviewed body
-                # after the 22-second Read input, not the 18-second input.
-                frame_index = 3
             frames = list((run / "snap").rglob(f"6250_sms_{frame_index}.png"))
             if len(frames) != 1:
                 raise ValueError(f"expected one SMS frame, found {len(frames)}")

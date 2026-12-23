@@ -36,26 +36,26 @@ class Phase(NamedTuple):
 
 
 def phase_plan(*,records=False,lifecycle=False,rejections=False,dial=False):
-    phases=([Phase('reject-on','noki6250_fdn_enable_wrong.lua',None,68,0,rejected=True)] if rejections else [])
-    phases += [Phase('on','noki6250_fdn_enable.lua','reject-on' if rejections else None,68,0,pin2_attempts=2 if rejections else 3),
-            Phase('cold-on','noki6250_fdn.lua','on',58,1),
-            Phase('off','noki6250_fdn_disable.lua','cold-on',68,2),
-            Phase('cold-off','noki6250_fdn.lua','off',58,3)]
+    phases=([Phase('reject-on','noki6250_fdn_enable_wrong.lua',None,72,0,rejected=True)] if rejections else [])
+    phases += [Phase('on','noki6250_fdn_enable.lua','reject-on' if rejections else None,72,0,pin2_attempts=2 if rejections else 3),
+            Phase('cold-on','noki6250_fdn.lua','on',62,1),
+            Phase('off','noki6250_fdn_disable.lua','cold-on',72,2),
+            Phase('cold-off','noki6250_fdn.lua','off',62,3)]
     if records or lifecycle or rejections or dial:
-        if rejections:phases += [Phase('wrong','noki6250_fdn_write_wrong.lua','on',76,record_mode='wrong')]
-        phases += [Phase('write','noki6250_fdn_write.lua','wrong' if rejections else 'on',88,record_mode='write',pin2_attempts=2 if rejections else 3),
-                   Phase('read','noki6250_fdn_read.lua','write',70,record_mode='read')]
+        if rejections:phases += [Phase('wrong','noki6250_fdn_write_wrong.lua','on',80,record_mode='wrong')]
+        phases += [Phase('write','noki6250_fdn_write.lua','wrong' if rejections else 'on',92,record_mode='write',pin2_attempts=2 if rejections else 3),
+                   Phase('read','noki6250_fdn_read.lua','write',74,record_mode='read')]
     if lifecycle:
-        phases += [Phase('edit','noki6250_fdn_edit.lua','read',90,record_mode='edit'),
-                   Phase('edited-read','noki6250_fdn_read.lua','edit',70,record_mode='edited-read'),
-                   Phase('cancel','noki6250_fdn_cancel.lua','edited-read',82,record_mode='cancel'),
-                   Phase('erase','noki6250_fdn_erase.lua','cancel',82,record_mode='erase'),
-                   Phase('empty','noki6250_fdn_empty.lua','erase',64,record_mode='empty')]
+        phases += [Phase('edit','noki6250_fdn_edit.lua','read',94,record_mode='edit'),
+                   Phase('edited-read','noki6250_fdn_read.lua','edit',74,record_mode='edited-read'),
+                   Phase('cancel','noki6250_fdn_cancel.lua','edited-read',86,record_mode='cancel'),
+                   Phase('erase','noki6250_fdn_erase.lua','cancel',86,record_mode='erase'),
+                   Phase('empty','noki6250_fdn_empty.lua','erase',68,record_mode='empty')]
     if dial:
-        phases += [Phase('listed','noki6250_fdn_dial.lua','read',48,dial_mode='listed'),
-                   Phase('denied','noki6250_fdn_dial_unlisted.lua','read',48,dial_mode='denied'),
-                   Phase('off-record','noki6250_fdn_disable.lua','read',68,2,saved_record=True),
-                   Phase('off-call','noki6250_fdn_dial_unlisted.lua','off-record',48,dial_mode='off')]
+        phases += [Phase('listed','noki6250_fdn_dial.lua','read',53,dial_mode='listed'),
+                   Phase('denied','noki6250_fdn_dial_unlisted.lua','read',53,dial_mode='denied'),
+                   Phase('off-record','noki6250_fdn_disable.lua','read',72,2,saved_record=True),
+                   Phase('off-call','noki6250_fdn_dial_unlisted.lua','off-record',53,dial_mode='off')]
     return phases
 
 

@@ -93,7 +93,7 @@ def check(text):
     first_ack=int(requests[0][0])+1
     # Boot initializes the old context address before this new transaction.
     transaction=after[after.index(f'nsb7_radio_tx: index={first_ack-1} '):]
-    check_location_update(transaction.split(f'nsb7_radio_tx: index={first_ack+3} ',1)[0],
+    check_location_update(transaction.split(f'nsb7_radio_tx: index={first_ack+4} ',1)[0],
                           first_ack=first_ack,request=request(True))
 
 

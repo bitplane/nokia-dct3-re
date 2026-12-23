@@ -106,6 +106,19 @@ int main()
 			rp_error.data(), rp_error.size(), 0x09, 0x40).kind ==
 			uplink_kind::rp_error);
 
+	// Captured shapes: 6210 while loading its SIM, 3210 with a full store.
+	constexpr std::array<std::uint8_t, 7> rp_error_loading = {
+		0x89, 0x01, 0x04, 0x04, 0x40, 0x01, 0x6f
+	};
+	assert(parse_uplink(rp_error_loading.data(), rp_error_loading.size(),
+			0x09, 0x40).rp_cause == 111);
+	constexpr std::array<std::uint8_t, 7> rp_error_full = {
+		0x89, 0x01, 0x04, 0x04, 0x4a, 0x01, 0x16
+	};
+	assert(parse_uplink(rp_error_full.data(), rp_error_full.size(),
+			0x09, 0x4a).rp_cause == 22);
+	assert(parsed.rp_cause == 0);
+
 	auto malformed = rp_ack;
 	malformed[2] = 3;
 	assert(parse_uplink(

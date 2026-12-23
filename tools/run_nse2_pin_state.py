@@ -29,7 +29,7 @@ def main():
     run=args.run_directory.resolve()
     mame=(args.mame or root/'mame/mame').resolve()
     common=[sys.executable,str(root/'tools/run_nse2_native.py')]
-    options=['--mame',str(mame),'--record-checksum-only','--nominal-vbat','--insert-sim','--pin-enabled','--seconds','14']
+    options=['--mame',str(mame),'--record-checksum-only','--nominal-vbat','--insert-sim','--pin-enabled','--seconds','16']
     try:
         run.mkdir(parents=True,exist_ok=False)
         seed=run/'seed'

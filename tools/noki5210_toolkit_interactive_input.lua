@@ -1,4 +1,6 @@
 -- Physical NSM-5 Toolkit replies; the card and firmware own the transactions.
+local directory = assert(debug.getinfo(1, 'S').source:sub(2):match('^(.*[/])'))
+dofile(directory .. 'toolkit_anchor.lua')
 local machine = manager.machine
 local function key(name)
     for _, port in pairs(machine.ioport.ports) do
@@ -18,7 +20,7 @@ local input = coroutine.create(function()
     local function snapshot(phase)
         machine.screens[':screen']:snapshot('5210_toolkit_interactive_' .. phase .. '.png')
     end
-    assert(emu.wait(34))
+    assert(toolkit_wait(34))
     snapshot('display')
     press('Left Softkey / Menu', 'dismiss')
     assert(emu.wait(3))

@@ -172,9 +172,12 @@ inline constexpr nokia_radio_peer_device::protocol_contract RADIO_NSE8 = {
 	nokia_radio_peer_device::neighbour_bsic_encoding::low_six_bits
 };
 
+// After a reselection NHM-5, NSM-5 and NHM-2 stay on the new carrier, publish
+// the former serving ARFCN in their neighbour array and send no further
+// channel configuration, so that list is what commits the serving cell.
 inline constexpr nokia_radio_peer_device::protocol_contract RADIO_NHM5 = {
 	nokia_radio_peer_device::acquisition_strategy::candidate_window,
-	0x14, 0x01, 0x01, 1'000, true, 0, true, false,
+	0x14, 0x01, 0x01, 1'000, true, 0, true, true,
 	nokia_radio_peer_device::neighbour_arfcn_encoding::direct_octet,
 	nokia_radio_peer_device::neighbour_bsic_encoding::direct
 };
@@ -191,7 +194,7 @@ inline constexpr nokia_radio_peer_device::protocol_contract RADIO_NHM6 = {
 // owned while subsequent channel-confirmation and idle behavior are observed.
 inline constexpr nokia_radio_peer_device::protocol_contract RADIO_NSM5 = {
 	nokia_radio_peer_device::acquisition_strategy::candidate_window,
-	0x14, 0x01, 0x01, 0, true, 0x57, true, false,
+	0x14, 0x01, 0x01, 0, true, 0x57, true, true,
 	nokia_radio_peer_device::neighbour_arfcn_encoding::direct_octet,
 	nokia_radio_peer_device::neighbour_bsic_encoding::direct
 };
@@ -204,7 +207,7 @@ inline constexpr nokia_radio_peer_device::protocol_contract RADIO_NHM2 = {
 	// NHM-2 v5.46 organically publishes 0x57 after a serving-cell
 	// DOWNLINK_SIGNALLING_FAIL and channel reconfiguration. Independent ROM6
 	// analysis identifies it as the request for a serving-cell SCH observation.
-	0x14, 0x01, 0x01, 0, false, 0x57, false, false,
+	0x14, 0x01, 0x01, 0, false, 0x57, false, true,
 	nokia_radio_peer_device::neighbour_arfcn_encoding::direct_octet,
 	nokia_radio_peer_device::neighbour_bsic_encoding::none
 };

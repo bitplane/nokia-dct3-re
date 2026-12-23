@@ -24,8 +24,8 @@ local actions = {
 }
 local deadlines = {17, 19, 22, 25, 27, 29.5, 31, 33}
 if pin_enabled then
-    for _, action in ipairs(actions) do action[1] = action[1] + 6 end
-    for index, time in ipairs(deadlines) do deadlines[index] = time + 6 end
+    for _, action in ipairs(actions) do action[1] = action[1] + 10 end
+    for index, time in ipairs(deadlines) do deadlines[index] = time + 10 end
 end
 local next_action, next_capture = 1, 1
 emu.register_periodic(function()

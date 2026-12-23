@@ -16,15 +16,17 @@ REQUEST = re.compile(
 REGISTER = re.compile(
     r"GSM service downlink kind=\d+ sapi=0 pd=0b message=3b "
     r"length=(?P<length>\d+) ")
+# Bit 6 of the message type is the handset's own send number N(SD); it counts
+# earlier MM and CC messages on the connection.
 REQUEST_RESULT = re.compile(
     r"gsm_ss: network_initiated handset_response message=3a length=21 "
-    r"data=8b7a12a210020101300b02013c300604010f040132 ")
+    r"data=8b[37]a12a210020101300b02013c300604010f040132 ")
 PARSED_RESULT = re.compile(
     r"gsm_ss: network_result transaction=8b invoke=1 dcs=0f "
     r"packed_length=1 empty=0 ")
 NOTIFICATION_RESULT = re.compile(
     r"gsm_ss: network_initiated handset_response message=3a length=8 "
-    r"data=8b7a05a203020101 ")
+    r"data=8b[37]a05a203020101 ")
 NETWORK_RELEASE = re.compile(
     r"GSM service downlink kind=\d+ sapi=0 pd=0b message=2a length=2 ")
 RR_RELEASE = re.compile(r"LAPDm service Channel Release acknowledged")

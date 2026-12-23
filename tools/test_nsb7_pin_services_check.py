@@ -75,7 +75,7 @@ class PinServicesTest(unittest.TestCase):
 
     @patch('tools.nsb7_pin_services_check.check_registered')
     def test_scopes_preserve_raw_trace(self, registration):
-        text = ('raw startup\nnsb7_radio_tx: index=58 service\n'
+        text = ('raw startup\nnsb7_radio_tx: index=59 service\n'
                 'nsb7_security_input: key=Left Softkey / Menu state=0 t=21.200000000\nlater file writes')
         check_authentication(text)
         registration.assert_called_once_with('raw startup\n', cold=True, require_complete=False,

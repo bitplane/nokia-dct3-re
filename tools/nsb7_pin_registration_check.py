@@ -18,6 +18,22 @@ from tools.nsb7_storage_check import inspect
 LOCI = bytes.fromhex('ffffffff00f1100001ff00')
 
 
+# The same reviewed idle at the three minutes these runs can end in.
+IDLE_BY_MINUTE = {
+    '13:47': IDLE_HASH,
+    '13:48': '32c41625e02a87a0ec97ec98a250040fc87ad8c5722c78200c54b27f7de2d560',
+    '13:49': '29dcc2200f6f5c170afea80e751d1d3afefd83332964c4bdc0f2a843be5e2567',
+}
+
+
+def idle_hash(text):
+    """Reviewed idle frame for the minute the run's own retained clock shows."""
+    ticks = re.findall(r'ccont_rtc: event=second time=(\d\d:\d\d):', text)
+    if not ticks or ticks[-1] not in IDLE_BY_MINUTE:
+        raise ValueError('retained clock is outside the reviewed idle minutes')
+    return IDLE_BY_MINUTE[ticks[-1]]
+
+
 def request(cold):
     return bytes.fromhex('05087200f110000120080910101032547698' if cold else
                          '05087000f000fffe20080910101032547698')
@@ -31,7 +47,7 @@ def check_registered(text, cold=False, require_complete=True, authentication_tex
     if require_complete and 'nsb7_pin_registration: complete' not in text:
         raise ValueError('authenticated observation incomplete')
     rows = PACKET.findall(text)
-    if [int(row[0]) for row in rows] != list(range(1, 58)):
+    if [int(row[0]) for row in rows] != list(range(1, 59)):
         raise ValueError('authenticated TX inventory differs')
     packets = {int(row[0]): (row[1], bytes.fromhex(row[3])) for row in rows}
     expected = request(cold)
@@ -44,9 +60,9 @@ def check_registered(text, cold=False, require_complete=True, authentication_tex
         raise ValueError('network request preceded successful physical PIN verification')
     # PIN-gated startup adds three earlier packets; payload/consumer checks
     # remain identical. Scope ends at the first post-release receiver return.
-    check_location_update(text.split('nsb7_radio_tx: index=49 ', 1)[0], first_ack=46, request=expected)
+    check_location_update(text.split('nsb7_radio_tx: index=50 ', 1)[0], first_ack=46, request=expected)
     common = bytes.fromhex('0412020200000016600002580000000001297000')
-    if [packets[i] for i in range(49, 53)] != [
+    if [packets[i] for i in range(50, 54)] != [
             ('46', bytes.fromhex('3210321000010000')), ('02', common), ('02', common),
             ('57', bytes.fromhex('03050000'))]:
         raise ValueError('post-registration common-control/background sequence differs')
@@ -95,7 +111,7 @@ def main():
                        (run / 'nvram/nsb7hle/sim_card').read_bytes()]
         check_cards(*values)
         for run in (args.fresh, args.cold):
-            frame(run / 'snap/nsb7_pin_registered.png', IDLE_HASH)
+            frame(run / 'snap/nsb7_pin_registered.png', idle_hash((run / 'error.log').read_text()))
     except (OSError, ValueError) as error:
         parser.exit(1, f'NSB-7 PIN registration: FAIL: {error}\n')
     print('PASS: physical PIN gates fresh/cold lab registration; exact LOCI/idle; wrong PIN remains unregistered')

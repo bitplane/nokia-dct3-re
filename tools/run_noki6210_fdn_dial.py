@@ -30,8 +30,8 @@ def run_chain(root,output,mame):
         raise ValueError('dial controls require the exact physically saved A/12345 card')
     ids=set(report['launches'])
     phases=[]
-    for mode,script,seconds in (('listed','fdn_dial',46),('denied','fdn_dial_unlisted',46),
-                                ('disable','fdn_disable',66),('off','fdn_dial_unlisted',46)):
+    for mode,script,seconds in (('listed','fdn_dial',51),('denied','fdn_dial_unlisted',51),
+                                ('disable','fdn_disable',71),('off','fdn_dial_unlisted',51)):
         source=output/'disable' if mode=='off' else saved
         target=output/mode
         command=build_command(root,mame,'npe3hle',script,seconds)

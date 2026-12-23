@@ -722,7 +722,8 @@ TIMER_CALLBACK_MEMBER(nokia_gsm_call_adapter_device::poll_host)
 	}
 	if (m_incoming_sms_request_id && !m_radio_peer->host_incoming_sms_pending())
 	{
-		publish_incoming_sms_state("delivered");
+		publish_incoming_sms_state(
+				m_radio_peer->host_incoming_sms_refused() ? "rejected" : "delivered");
 		m_incoming_sms_request_id = 0;
 		m_incoming_sms_queue_ticks = 0;
 	}

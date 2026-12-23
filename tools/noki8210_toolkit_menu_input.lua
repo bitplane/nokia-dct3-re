@@ -15,7 +15,7 @@ local input = coroutine.create(function()
         field:set_value(0)
         assert(emu.wait(1.85))
     end
-    assert(emu.wait(50))
+    assert(toolkit_wait(50))
     press('Menu', 'menu')
     press('Scroll Up', 'menu_last')
     machine.screens[':screen']:snapshot('8210_toolkit_menu_entry.png')

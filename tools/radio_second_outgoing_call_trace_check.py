@@ -7,6 +7,8 @@ import pathlib
 import re
 
 
+# Bit 6 of the CC message type is N(SD), the handset's own send number, which
+# depends on the MM and CC messages before it; either value is accepted.
 EVENTS = (
     ("first CONNECT", re.compile(r"GSM service uplink .*data=83(?:07|47) ")),
     ("hold first", re.compile(
@@ -15,7 +17,7 @@ EVENTS = (
         r"second outgoing CM service request transaction=05 live_legs=1 ")),
     ("second SETUP", re.compile(
         r"second outgoing SETUP transaction=13 leg=1 digits=8 ")),
-    ("second CONNECT ACK", re.compile(r"GSM service uplink .*data=134f ")),
+    ("second CONNECT ACK", re.compile(r"GSM service uplink .*data=13(?:0f|4f) ")),
 )
 
 UPLINK = re.compile(r"GSM service uplink .*data=([0-9a-f]+) ")

@@ -33,7 +33,7 @@ class Scenario:
 # The early and negative controls deliberately retain the default cell topology.
 SCENARIOS = {
     'toolkit-interactive': Scenario('noki5210_toolkit_interactive_input.lua',
-                                    seconds=65, coherent_cell=False, pin=False),
+                                    seconds=100, coherent_cell=False, pin=False),
     'pin-registration': Scenario('noki5210_pin_input.lua', coherent_cell=False),
     'late-pin-boundary': Scenario('noki5210_pin_late_input.lua', '--late-boundary',
                                   coherent_cell=False),

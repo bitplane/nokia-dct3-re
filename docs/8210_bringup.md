@@ -762,7 +762,7 @@ unchanged; native DSP completion and speech are explicitly not claimed.
 ### DCS Host SMS Acceptance
 
 All four host SMS outcomes pass without PIN and with early physical PIN
-entry (`--pin-enabled --pin-start 7`). Standard targets use prefix
+entry (`--pin-enabled --pin-start 6.3`; see below). Standard targets use prefix
 `verify-8210-dcs-`; supply a new `RUN_DIR` for each:
 
 | Outcome | No-PIN Suffix | Early-PIN Suffix | Additional Required Evidence |
@@ -1398,7 +1398,13 @@ eight-second fixture remains failing and is not replaced by the favorable
 control. A four-second attempt captured a blank pre-editor screen and
 VERIFY `9804`; it is not evidence about registration recovery.
 
-Reproduce the valid control with
+Early-PIN gates start at 6.3 s since SIMI runs at its real speed (2026-12-22).
+A start of 7 had exposed a 0.3 s window in which the handset camped but sent no
+Location Updating Request. The window came from the radio peer confirming the
+camp 285 ms late, not from the firmware; see `sim_subsystem.md`. With that fixed,
+all tested starts from 6.2 to 7.8 s register.
+
+The recorded control below used the former timing:
 `tools/run_noki8210_acceptance.py RUN --pin-enabled --dcs1800 --pin-start 7`.
 The option affects physical input only, is restricted to PIN registration,
 incoming-call, host call/SMS, phonebook or idle/call/SMS restoration fixtures,

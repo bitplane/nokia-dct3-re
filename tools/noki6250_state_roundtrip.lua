@@ -94,7 +94,7 @@ local post_load = emu.add_machine_post_load_notifier(function()
 end)
 local runner = coroutine.create(function()
     -- Physical PIN entry delays SIM initialization and outgoing dialing.
-    assert(emu.wait(divert and 36 or pin and (sms and 25 or 31) or (sms and 17 or 25)))
+    assert(emu.wait(divert and 36 or pin and (sms and 35 or 31) or (sms and 17 or 25)))
     machine:save('6250_' .. scenario)
     assert(emu.wait(1))
     assert(saved, 'save did not execute')

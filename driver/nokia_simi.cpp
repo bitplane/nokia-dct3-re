@@ -15,9 +15,12 @@ constexpr u8 SIMI_INT_SERIAL_ERROR = 0x02;
 constexpr u8 SIMI_INT_WORK_WAITING_TIMEOUT = 0x20;
 constexpr u8 SIMI_INT_RX_READY = 0x40;
 constexpr u8 SIMI_INT_UNCLASSIFIED_80 = 0x80;
-// The firmware answers ATR TA1=0x05 with PPS ff 00 ff, retaining default
-// parameters. Model one ten-bit character at 9,600 bit/s throughout.
-const attotime SIMI_CHARACTER_TIME = attotime::from_hz(960);
+// The firmware answers ATR TA1=0x05 with PPS ff 00 ff, retaining the default
+// 372 clocks per etu. A T=0 character occupies 12 etu (start, eight data,
+// parity, two guard) at the 3.25 MHz card clock: approximately 1.374 ms.
+constexpr u32 SIMI_CARD_CLOCK = 3'250'000;
+constexpr u32 SIMI_CHARACTER_CLOCKS = 12 * 372;
+const attotime SIMI_CHARACTER_TIME = attotime::from_ticks(SIMI_CHARACTER_CLOCKS, SIMI_CARD_CLOCK);
 }
 
 nokia_simi_device::nokia_simi_device(
@@ -140,7 +143,7 @@ void nokia_simi_device::control_w(u8 data)
 		m_card_activate_cb(1);
 	// Deliver ATR outside the control-register write so its FIQ cannot
 	// re-enter the firmware's activation routine.
-	schedule_card_bytes(false, m_card_present);
+	schedule_card_bytes(0, m_card_present);
 }
 
 void nokia_simi_device::card_rx_w(u8 data)
@@ -175,8 +178,9 @@ void nokia_simi_device::signal_serial_fault(serial_fault fault)
 }
 
 void nokia_simi_device::schedule_card_bytes(
-		bool tx_complete, bool response_added)
+		unsigned tx_characters, bool response_added)
 {
+	const bool tx_complete = tx_characters != 0;
 	// A card cannot answer while the CPU is still writing the final transmit
 	// byte. Deferring receive-ready also prevents the firmware's FIQ handler
 	// from observing the previous transaction descriptor during that write.
@@ -195,7 +199,11 @@ void nokia_simi_device::schedule_card_bytes(
 		return;
 	}
 
-	if (m_tx_ready_pending || (response_added && m_rx_count != 0))
+	// The UART shifts the FIFO out one character at a time, so TX-empty and
+	// any card reply follow the last queued character, not the first.
+	if (m_tx_ready_pending)
+		m_rx_timer->adjust(SIMI_CHARACTER_TIME * tx_characters);
+	else if (response_added && m_rx_count != 0)
 		m_rx_timer->adjust(SIMI_CHARACTER_TIME);
 }
 
@@ -274,9 +282,11 @@ void nokia_simi_device::tx_fifo_control_w(u8 data)
 		return;
 
 	const u16 rx_count_before = m_rx_count;
+	// An empty start still completes after one character time.
+	const unsigned tx_characters = std::max<unsigned>(m_uart_tx_count, 1);
 	if (m_card_present)
 		for (unsigned i = 0; i < m_uart_tx_count; i++)
 			m_card_tx_cb(m_uart_tx_fifo[i]);
 	m_uart_tx_count = 0;
-	schedule_card_bytes(true, m_rx_count != rx_count_before);
+	schedule_card_bytes(tx_characters, m_rx_count != rx_count_before);
 }

@@ -50,7 +50,7 @@ protected:
 private:
 	TIMER_CALLBACK_MEMBER(rx_ready);
 	void clear_transfer_state();
-	void schedule_card_bytes(bool tx_complete, bool response_added);
+	void schedule_card_bytes(unsigned tx_characters, bool response_added);
 
 	devcb_write_line m_card_activate_cb;
 	devcb_write8 m_card_tx_cb;

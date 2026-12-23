@@ -54,8 +54,11 @@ def verify(text, frames, storage, *, interactive=False, menu=False, sms=False, c
     if interactive or menu or sms or call or call_decline:
         expected = (
             ('display', DISPLAY),
-            ('inkey', '90351a3228bbcbd52db78482a153a49a3988869afdf35dcf0d74af02d43a0458'),
-            ('get_input', 'c26d453971ea775fd7bdee10235bba195eb70254ce522fda3fbc6cab13bc09f9'),
+            # Entry fields pin both halves of the cursor's one-second blink.
+            ('inkey', ('90351a3228bbcbd52db78482a153a49a3988869afdf35dcf0d74af02d43a0458',
+                       '564276bf766550d88a9984502474758ec27374c07a134c7f1b20042bd6d41459')),
+            ('get_input', ('c26d453971ea775fd7bdee10235bba195eb70254ce522fda3fbc6cab13bc09f9',
+                           'dd89cc96b100e01f3020ba72454031ee0493c35905068986ec93bd0966e2c3cd')),
             ('interactive_idle', '08737c08772c99df2b41fc8560587820c2c209f5f74c12893a657bd6f623e555'),
         )
     if menu or sms or call or call_decline:
@@ -74,7 +77,8 @@ def verify(text, frames, storage, *, interactive=False, menu=False, sms=False, c
                       if call_decline else '90679abc2694f759ce89182ad0b397099755488389728b95074066a0037d12b4'),)
     for phase, digest in expected:
         with Image.open(frames / f'8850_toolkit_{phase}.png') as frame:
-            if frame.size != (84, 48) or hashlib.sha256(frame.convert('L').tobytes()).hexdigest() != digest:
+            if frame.size != (84, 48) or hashlib.sha256(frame.convert('L').tobytes()).hexdigest() not in (
+                    digest if isinstance(digest, tuple) else (digest,)):
                 raise ValueError('missing reviewed NSM-2 Toolkit frame: ' + phase)
 
 

@@ -35,7 +35,7 @@ def main():
         protected={}
         launches=[]
         binary_hash=hashlib.sha256(binary.read_bytes()).hexdigest()
-        for name,script,seconds in (('change','noki6250_pin_change.lua',84),
+        for name,script,seconds in (('change','noki6250_pin_change.lua',88),
                                     ('reauth','noki6250_pin_rotated.lua',40)):
             phase=run/name
             if previous is None:

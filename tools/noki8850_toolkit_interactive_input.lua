@@ -3,6 +3,7 @@ local directory = assert(debug.getinfo(1, 'S').source:sub(2):match('^(.*[/])'))
 _G.noki8850_security_only = true
 dofile(directory .. 'noki8850_security_input.lua')
 local machine = manager.machine
+dofile(assert(debug.getinfo(1, 'S').source:sub(2):match('^(.*[/])')) .. 'toolkit_anchor.lua')
 local input = coroutine.create(function()
     local function press(name, action)
         local field
@@ -16,7 +17,7 @@ local input = coroutine.create(function()
         field:set_value(0)
         assert(emu.wait(0.85))
     end
-    assert(emu.wait(33))
+    assert(toolkit_wait(33))
     machine.screens[':screen']:snapshot('8850_toolkit_display.png')
     assert(emu.wait(1))
     press('Menu', 'dismiss')

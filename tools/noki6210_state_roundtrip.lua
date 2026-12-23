@@ -8,6 +8,7 @@ dofile(directory .. 'noki6210_' .. assert(inputs[scenario]) .. '.lua')
 if scenario == 'idle' and os.getenv('NOKIA_DCT3_6210_PIN_ENTRY') == '1' then
     dofile(directory .. 'noki6210_security_input.lua')
 end
+local pin = os.getenv('NOKIA_DCT3_6210_PIN_ENTRY') == '1'
 local machine = manager.machine
 local save_time = ({idle=19, incoming_alerting=40, incoming_connected=41, call=31, sms=15.02, divert=36})[scenario]
 local saved, completed
@@ -63,7 +64,7 @@ local post_load = emu.add_machine_post_load_notifier(function()
             assert(emu.wait(8))
             machine.screens[':screen']:snapshot('6210_state_call_after_release.png')
         elseif scenario == 'sms' then
-            assert(emu.wait(22 - machine.time:as_double()))
+            assert(emu.wait((pin and 32 or 22) - machine.time:as_double()))
             for index = 1, 2 do
                 local key = assert(machine.ioport.ports[':COL.1'].fields['Left Softkey / Menu'])
                 machine:logerror('6210_sms_physical: action=read_' .. index .. '\n')
@@ -80,7 +81,11 @@ local post_load = emu.add_machine_post_load_notifier(function()
     assert(coroutine.resume(replay))
 end)
 local runner = coroutine.create(function()
-    assert(emu.wait(save_time))
+    if scenario == 'call' then
+        assert(dofile(directory .. 'sim_loading_schedule.lua').wait(save_time))
+    else
+        assert(emu.wait(save_time))
+    end
     machine:save('6210_' .. scenario)
     assert(emu.wait(1))
     assert(saved, 'save did not execute')

@@ -18,14 +18,14 @@ from tools.noki8210_registration_check import verify as verify_registration
 from tools.noki8210_staged_check import verify as verify_stage
 
 SCENARIOS = {
-    'toolkit': ('toolkit_input', 43, 'toolkit_check'),
-    'toolkit-inkey': ('toolkit_inkey_input', 43, 'toolkit_inkey_check'),
-    'toolkit-input': ('toolkit_input_digits', 50, 'toolkit_inkey_check'),
-    'toolkit-menu': ('toolkit_menu_input', 65, 'toolkit_inkey_check'),
-    'toolkit-menu-state': ('toolkit_menu_state', 65, 'toolkit_menu_state_check'),
-    'toolkit-sms': ('toolkit_sms_input', 85, 'toolkit_inkey_check'),
-    'toolkit-call': ('toolkit_call_input', 90, 'toolkit_inkey_check'),
-    'toolkit-call-decline': ('toolkit_call_decline_input', 90, 'toolkit_inkey_check'),
+    'toolkit': ('toolkit_input', 74, 'toolkit_check'),
+    'toolkit-inkey': ('toolkit_inkey_input', 74, 'toolkit_inkey_check'),
+    'toolkit-input': ('toolkit_input_digits', 81, 'toolkit_inkey_check'),
+    'toolkit-menu': ('toolkit_menu_input', 96, 'toolkit_inkey_check'),
+    'toolkit-menu-state': ('toolkit_menu_state', 96, 'toolkit_menu_state_check'),
+    'toolkit-sms': ('toolkit_sms_input', 116, 'toolkit_inkey_check'),
+    'toolkit-call': ('toolkit_call_input', 121, 'toolkit_inkey_check'),
+    'toolkit-call-decline': ('toolkit_call_decline_input', 121, 'toolkit_inkey_check'),
     'power-cycle': ('power_cycle_input', 73, 'power_check'),
     'ussd': ('ussd_input', 40, 'ussd_check'),
     'divert': ('divert_input', 40, 'divert_check'),

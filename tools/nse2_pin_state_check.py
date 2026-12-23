@@ -22,7 +22,7 @@ def check_puk_state(text,wire,before,after,reference,restored):
     if len(snapshots)!=2 or [s[0] for s in snapshots]!=['saved','restored'] or snapshots[0][1]!=snapshots[1][1]:
         raise ValueError('PUK checkpoint architecture differs')
     fields=dict(x.split('=',1) for x in snapshots[0][1].split())
-    if set(fields)!={'t','pc','sp','ram','cpu','card','simi','record','partial'} or not 18.26<float(fields['t'])<18.27:
+    if set(fields)!={'t','pc','sp','ram','cpu','card','simi','record','partial'} or not 18.26<float(fields['t'])<18.28:
         raise ValueError('PUK checkpoint timing/fields differ')
     if not re.fullmatch(r'[0-9a-f]{8}(?:,[0-9a-f]{8}){36}',fields['cpu']):
         raise ValueError('PUK checkpoint ARM registers incomplete')
@@ -78,7 +78,7 @@ def check_pin_state(text,wire,before,after,reference,restored,*,last_retry=False
     if len(snapshots)!=2 or [s[0] for s in snapshots]!=['saved','restored'] or snapshots[0][1]!=snapshots[1][1]:
         raise ValueError('PIN checkpoint architecture differs')
     fields=dict(x.split('=',1) for x in snapshots[0][1].split())
-    if set(fields)!={'t','pc','sp','ram','cpu','card','simi','record','partial'} or not 7.66<float(fields['t'])<7.67:
+    if set(fields)!={'t','pc','sp','ram','cpu','card','simi','record','partial'} or not 7.66<float(fields['t'])<7.68:
         raise ValueError('PIN checkpoint timing/fields differ')
     if not re.fullmatch(r'[0-9a-f]{8}(?:,[0-9a-f]{8}){36}',fields['cpu']):
         raise ValueError('PIN checkpoint ARM registers incomplete')

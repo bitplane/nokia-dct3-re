@@ -1,5 +1,6 @@
 """Own NHM-3 protected FDN records and cold persistence."""
 import re
+from tools.noki6210_fdn_record_check import SAVED_NOTE
 from tools.noki6250_fdn_check import actions as fdn_actions,initial_card
 from tools.nsk3_phonebook_check import expected_record
 from tools.noki6210_puk_check import contacts,check_rgb_frame
@@ -107,7 +108,7 @@ def check_frames(directory,mode):
         50:'de9dd2e4fb6d913c2a51dc9fd1c2b4d1f88bdd1b2ae4281a031bcbb7a7816612',
         57:'f65dfa98b41b8e71a94b214c3f854e49c9576aaad7a0a326e6066c2509d6ad37',
         65:'ac4453b4898f9ed8653596e933f81f3987ab2b0dadc849461333b74d6394b7a0',
-        71:'c7629e485ea995654253901d181e1b828206d89c5981bf55c1adadaae430e3eb',
+        71:SAVED_NOTE,
         78:FRAMES[76],80:FRAMES[78],
     },'read':{
         50:'4ac94e50abdc52b7104a8811343ff57e647f8bd0f1f552cf8666f5ec19f88b53',
@@ -117,7 +118,7 @@ def check_frames(directory,mode):
         54:'de9dd2e4fb6d913c2a51dc9fd1c2b4d1f88bdd1b2ae4281a031bcbb7a7816612',
         61:'fe0186ba9b510d906b413464db711156bc6a74bc28dfbdd7e9e83cdf3fb53905',
         64:'346299a94fc3900e921663377ad1191b0f099ba8d7d1933401543171615c0620',
-        73:'c7629e485ea995654253901d181e1b828206d89c5981bf55c1adadaae430e3eb',
+        73:SAVED_NOTE,
         80:FRAMES[76],82:FRAMES[78],
     },'edited-read':{
         50:'99cc0b0c75030851acbbcc1624bb2e89eb491a4cb328f4ff3e9a3a5cfa9b49b0',

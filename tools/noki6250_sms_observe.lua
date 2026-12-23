@@ -40,10 +40,10 @@ if os.getenv("NOKIA_DCT3_6250_SMS_REPLY") == "1" then
 end
 local captures = {17, 20, 24, 28, 34, 37, 40, 44, 48}
 _G.noki6250_sms_input_delay = 0
-if os.getenv('NOKIA_DCT3_6250_PIN_ENTRY') == '1' and
-        os.getenv('NOKIA_DCT3_6250_SMS_REPLY') == '1' then
-    -- Preserve the reviewed reply sequence after late SIM initialization.
-    _G.noki6250_sms_input_delay = 6
+if os.getenv('NOKIA_DCT3_6250_PIN_ENTRY') == '1' then
+    -- The first delivery meets post-PIN SIM loading, is refused and is repeated
+    -- by the laboratory service centre about nine seconds later.
+    _G.noki6250_sms_input_delay = 14
     for _, action in ipairs(actions) do
         action[1] = action[1] + _G.noki6250_sms_input_delay
     end

@@ -239,6 +239,13 @@ The former cause-`0x60` request rejection used the wrong direction's field and
 does not establish a handset limitation. This gate qualifies one laboratory
 request/reply, not arbitrary host-controlled multi-turn dialogue.
 
+The gate enters the security code early enough for the request to arrive after
+the blank 3210's welcome note has gone. A request that lands while the note is
+on screen still opens the reply editor, but the firmware then beeps for digits
+without inserting them (2026-12-23). `a7bf985f` had brought the request 0.2 s
+forward, into that window. The result's message type reads `3a` or `7a`: bit 6
+is the handset's own send number.
+
 The notification result and transaction ownership match the network-initiated
 procedure in [ETSI TS 124 090](https://www.etsi.org/deliver/etsi_ts/124000_124099/124090/10.00.00_60/ts_124090v100000p.pdf).
 The exact displayed frame, request/reply bytes, paging order and RR release are

@@ -32,9 +32,9 @@ class PowerTest(unittest.TestCase):
             self.assertEqual(stage.call_count, 2)
             self.assertTrue(all(call.kwargs == {'runtime': True, 'selftest': True}
                                 for call in stage.call_args_list))
-            self.assertEqual(registration.call_args_list[0].kwargs, {})
+            self.assertEqual(registration.call_args_list[0].kwargs, {'channel_header': '1202'})
             self.assertEqual(registration.call_args_list[1].kwargs,
-                             {'preserved_location': True})
+                             {'preserved_location': True, 'channel_header': '1202'})
 
     def test_two_own_boots_and_distinct_registration_checks(self):
         self.verify(sample())

@@ -59,7 +59,7 @@ def main():
             script=root/'tools'/script
             if hashlib.sha256(binary.read_bytes()).hexdigest()!=binary_hash or hashlib.sha256(shared.read_bytes()).hexdigest()!=shared_hash:
                 raise ValueError('PIN-request executable or shared input fixture changed')
-            command=mame_command(binary,root,phase,script,36 if cold else 60)
+            command=mame_command(binary,root,phase,script,46 if cold else 64)
             launch={'phase':name,'invocation_id':str(uuid.uuid4()),'command':command,
                     'initial_storage':hashes(phase/'nvram'),'mame_sha256':binary_hash,
                     'fixture_base_sha256':shared_hash,

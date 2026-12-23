@@ -209,7 +209,7 @@ class KeypadInputTest(unittest.TestCase):
         makefile = ((ROOT / "Makefile").read_text() + "\n"
                      + (ROOT / "gates.mk").read_text())
         target = makefile.split("verify-3310-navigation:", 1)[1].split("\n\n", 1)[0]
-        self.assertIn("enter,wait1000,enter,wait700,enter,wait700,down", target)
+        self.assertIn("KEYS=enter,wait1000,enter,wait700,down", target)
         self.assertIn("down,wait700,c,wait700,c", target)
         self.assertIn("ORACLE_3310_PHONEBOOK_NAV_SHA", target)
         self.assertIn("ORACLE_3310_IDLE_SHA", target)

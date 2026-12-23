@@ -40,7 +40,7 @@ async def run(args):
         async with websocket:
             ready = await next_message(websocket, "call_adapter_ready")
             epoch = ready.get("epoch")
-            await wait_for_registration(pathlib.Path(args.cwd) / "error.log", process)
+            await wait_for_registration(args.log, process)
             outgoing = await next_message(websocket, "outgoing_call")
             if outgoing.get("epoch") != epoch or outgoing.get("request_id") != 1:
                 raise RuntimeError(f"unexpected outgoing request {outgoing!r}")
@@ -91,9 +91,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--cwd", required=True)
+    parser.add_argument("--log", type=pathlib.Path,
+                        help="MAME error log (default: error.log in --cwd)")
     parser.add_argument("--caller", default="447700900123")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    args.log = args.log or pathlib.Path(args.cwd) / "error.log"
     if args.command[:1] == ["--"]:
         args.command = args.command[1:]
     if not args.command:

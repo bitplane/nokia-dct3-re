@@ -5,6 +5,7 @@ if os.getenv('NOKIA_DCT3_6210_PIN_ENTRY') == '1' then
     dofile(assert(source:match('^(.*[/])')) .. 'noki6210_security_input.lua')
 end
 local machine = manager.machine
+local schedule = dofile(assert(source:match('^(.*[/])')) .. 'sim_loading_schedule.lua')
 machine.devices[':maincpu'].debug:bpset(0x4fad30, nil,
     'logerror "6210_keypad_decoded: key=%02x\\n",r0;g')
 local function press(column, name, action)
@@ -16,7 +17,7 @@ local function press(column, name, action)
     return emu.wait(0.85)
 end
 local input = coroutine.create(function()
-    if not emu.wait(20) then return end
+    if not schedule.wait(20) then return end
     for digit = 1, 7 do
         if not press(2 + (digit - 1) % 3, 'Keypad ' .. digit, 'digit_' .. digit) then return end
     end

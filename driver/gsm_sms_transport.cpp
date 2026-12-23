@@ -187,7 +187,11 @@ uplink_message parse_uplink(
 	if (information[3] == 0x02 && length == 5)
 		return { uplink_kind::rp_ack, information[4] };
 	if (information[3] == 0x04 && length >= 6)
-		return { uplink_kind::rp_error, information[4] };
+	{
+		const bool has_cause = length >= 7 && information[5] != 0;
+		return { uplink_kind::rp_error, information[4],
+				std::uint8_t(has_cause ? information[6] & 0x7f : 0) };
+	}
 	return {};
 }
 

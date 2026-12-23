@@ -24,7 +24,7 @@ def check_authentication(text):
     end = re.search(r'nsb7_security_input: key=Left Softkey / Menu state=0 t=21\.200000000', text)
     if not end:
         raise ValueError('complete physical phone-code input absent')
-    startup = text.split('nsb7_radio_tx: index=58 ', 1)[0]
+    startup = text.split('nsb7_radio_tx: index=59 ', 1)[0]
     # Authentication completes before service file writes, while the first
     # service packet may precede the last phone-code key. Keep both scopes raw.
     check_registered(startup, cold=True, require_complete=False, authentication_text=text[:end.end()])

@@ -5,6 +5,10 @@ import pathlib
 import re
 import sys
 
+try:
+    from tools.radio_call_lifecycle_common import require_ordered
+except ModuleNotFoundError:
+    from radio_call_lifecycle_common import require_ordered
 
 COMMON_CHECKPOINTS = (
     ("registration release", re.compile(
@@ -38,6 +42,17 @@ COMMON_CHECKPOINTS = (
     ("EF_SMS record update", re.compile(
         r"sim_device: update fid=6f3c record=1 length=176")),
 )
+
+CP_ACK = ("CP ACK", re.compile(r"GSM service uplink sapi=3 pd=09 message=04 length=2"))
+RP_ACK = ("RP ACK", re.compile(
+    r"GSM service uplink sapi=3 pd=09 message=01 length=5 data=8901020240"))
+
+
+def require_cp_ack(text: str, product: str) -> None:
+    """CP-ACK answers the CP-DATA and may precede the SIM store; RP-ACK, which
+    says the message is kept, must follow both (GSM 04.11)."""
+    require_ordered(text, (COMMON_CHECKPOINTS[-2], CP_ACK, RP_ACK), f"{product} CP acknowledgement")
+
 
 CIPHER_CONTROL = {
     "nse8": re.compile(

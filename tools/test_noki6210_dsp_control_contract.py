@@ -20,7 +20,7 @@ class ControlContractTest(unittest.TestCase):
 
     def test_observer_cli_is_restricted_before_launch(self):
         from tools.run_noki6210_acceptance import main
-        for options in ([], ['--scenario', 'outgoing-call'],
+        for options in ([], ['--scenario', 'incoming-call'],
                         ['--scenario', 'outgoing-call', '--foreign-cell']):
             with self.subTest(options=options), \
                     patch('sys.argv', ['runner', 'unused', '--trace-dsp-control'] + options), \

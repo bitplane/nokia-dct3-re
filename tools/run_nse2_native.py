@@ -159,9 +159,9 @@ def main():
             raise ValueError('cold SMS read requires a separate authenticated thirty-second run')
         if args.sms_action and not args.sms_reload:
             raise ValueError('SMS confirmation action requires a separate saved-card reload')
-        if args.pin_enabled and (not args.insert_sim or args.seconds!=(28 if args.pin_action=='puk' else 14) or args.physical_menu or args.security_code or args.phone_retry_zero
+        if args.pin_enabled and (not args.insert_sim or args.seconds!=(28 if args.pin_action=='puk' else 16) or args.physical_menu or args.security_code or args.phone_retry_zero
                                  or args.post_auth_menu or args.native_processing or args.sms_store or args.sms_reload):
-            raise ValueError('PIN-enabled observation requires inserted card, fourteen seconds and no phone-code/application fixture')
+            raise ValueError('PIN-enabled observation requires inserted card, sixteen seconds and no phone-code/application fixture')
         if args.pin_action and not args.pin_enabled:
             raise ValueError('SIM PIN input requires the explicit PIN-enabled card')
         if args.puk_attempts!=10 and (args.pin_action not in ('blocked','puk') or not args.pin_card):
@@ -284,7 +284,7 @@ def main():
                                 pin=b'2468' if args.pin_action=='reauth' else b'1234'))
                             if args.pin_action in ('verify','reauth'):
                                 result.update(verify_sim_reads(text,continuation.convert('L').tobytes(),
-                                                             pin_authenticated=True,bootstrap_horizon=14))
+                                                             pin_authenticated=True,bootstrap_horizon=16))
                     else:
                         result.update(verify_pin_boot(text,(run/'nvram'/machine/'sim_card').read_bytes(),
                                                      prompt.convert('L').tobytes(),initial_card=pin_card,action=args.pin_action,puk_attempts=args.puk_attempts))

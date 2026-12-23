@@ -64,15 +64,17 @@ def check_frames(directory):
         # Columns 0-4 and 81-83 hold the signal and battery bars and the
         # antenna icon; the caller number and 'calling' text lie between.
         ('8850_incoming_ringing.png', (5, 8, 81, 32),
-         '5623db8d10e5040fc8d17f745c99c2e3e39337c90d4500c6b45c2502a443b90c'),
+         # Reviewed with 'calling' shown, then in the blank half of its blink.
+         ('5623db8d10e5040fc8d17f745c99c2e3e39337c90d4500c6b45c2502a443b90c',
+          '8a1fc3d7f546d92cb905be2aa55252fc65ed6783c851c53a0268c1cdae73a694')),
         ('8850_after_incoming_call.png', (15, 0, 69, 16),
-         '59b772b8dd4715490911ec43c4969b76a4cb57708473d2345b31f8e22fd77b7b'),
+         ('59b772b8dd4715490911ec43c4969b76a4cb57708473d2345b31f8e22fd77b7b',)),
     ):
         with Image.open(directory / filename) as source:
             frame = source.convert('L')
         # Caller and operator text only; signal and battery animations are excluded.
         if frame.size != (84, 48) or hashlib.sha256(
-                frame.crop(crop).tobytes()).hexdigest() != expected:
+                frame.crop(crop).tobytes()).hexdigest() not in expected:
             raise ValueError(f'missing reviewed incoming presentation: {filename}')
 
 

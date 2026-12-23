@@ -43,7 +43,7 @@ async def run(args):
             if not isinstance(epoch, int):
                 raise RuntimeError("adapter ready omitted transport epoch")
             marker = ACTIVE_QUERY if getattr(args, 'ready_source', 'registration') == 'active-query' else REGISTERED
-            await wait_for_registration(pathlib.Path(args.cwd) / "error.log", process, marker)
+            await wait_for_registration(args.log, process, marker)
             await websocket.send(json.dumps({
                 "type": "incoming_call",
                 "epoch": epoch,
@@ -86,11 +86,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--cwd", required=True)
+    parser.add_argument("--log", type=pathlib.Path,
+                        help="MAME error log (default: error.log in --cwd)")
     parser.add_argument("--caller", default="447700900123")
     parser.add_argument("--ready-source", choices=('registration', 'active-query'),
                         default='registration', help='organic readiness before host call')
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    args.log = args.log or pathlib.Path(args.cwd) / "error.log"
     if args.command[:1] == ["--"]:
         args.command = args.command[1:]
     if not args.command:

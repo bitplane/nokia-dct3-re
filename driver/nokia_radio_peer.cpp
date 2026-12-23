@@ -73,6 +73,9 @@ bool nokia_radio_peer_device::queue_host_incoming_sms(
 		return false;
 	m_page_transmitted = false;
 	m_host_incoming_sms_pending = true;
+	m_host_incoming_sms_refused = false;
+	m_incoming_sms_attempts = 0;
+	m_incoming_sms_retry_at = attotime::zero;
 	return true;
 }
 
@@ -126,7 +129,8 @@ nokia_radio_peer_device::nokia_radio_peer_device(
 	m_gsm_network(*this, "^gsm_network"),
 	m_gsm_session(*this, "^gsm_session"),
 	m_voice_peer(*this, "^gsm_voice_peer"),
-	m_lapdm_link(*this, "^lapdm_link")
+	m_lapdm_link(*this, "^lapdm_link"),
+	m_random_access_output(*this, "nokia_gsm_random_access")
 {
 }
 
@@ -189,6 +193,9 @@ void nokia_radio_peer_device::device_start()
 	save_item(NAME(m_host_incoming_call_pending));
 	save_item(NAME(m_host_incoming_sms_pending));
 	save_item(NAME(m_host_incoming_sms_active));
+	save_item(NAME(m_host_incoming_sms_refused));
+	save_item(NAME(m_incoming_sms_attempts));
+	save_item(NAME(m_incoming_sms_retry_at));
 	save_item(NAME(m_host_incoming_ussd_pending));
 	save_item(NAME(m_host_incoming_ussd_active));
 	save_item(NAME(m_last_host_forwarding_condition));
@@ -202,6 +209,7 @@ void nokia_radio_peer_device::device_start()
 	save_item(NAME(m_traffic_channel_active));
 	save_item(NAME(m_downlink_offset));
 	save_item(NAME(m_followup_downlink_opportunity));
+	save_item(NAME(m_link_acknowledgement_due));
 	save_item(NAME(m_lapdm_retransmission_queued));
 	save_item(NAME(m_downlink_speech));
 	save_item(NAME(m_downlink_speech_good));
@@ -369,6 +377,9 @@ void nokia_radio_peer_device::device_reset()
 	m_host_incoming_call_pending = false;
 	m_host_incoming_sms_pending = false;
 	m_host_incoming_sms_active = false;
+	m_host_incoming_sms_refused = false;
+	m_incoming_sms_attempts = 0;
+	m_incoming_sms_retry_at = attotime::zero;
 	m_host_incoming_ussd_pending = false;
 	m_host_incoming_ussd_active = false;
 	m_last_host_forwarding_condition = u8(
@@ -1178,9 +1189,34 @@ void nokia_radio_peer_device::trace_layer3_uplink(const char *direction)
 
 void nokia_radio_peer_device::complete_service_release()
 {
+	// A handset may refuse a message with RP-ERROR, for example while it is
+	// still reading its SIM. The service centre keeps the message and tries
+	// again later; the interval and limit are its own (3GPP TS 23.040), so
+	// these are laboratory values. A full store is different: delivery resumes
+	// only once the handset reports free memory, so it is not repeated here.
+	constexpr unsigned SMS_DELIVERY_ATTEMPTS = 3;
+	constexpr u8 RP_CAUSE_MEMORY_CAPACITY_EXCEEDED = 22;
+	const bool sms_refused = m_gsm_session->incoming_service_completed() &&
+			m_gsm_session->incoming_sms_refused();
+	const bool sms_retry = sms_refused &&
+			m_gsm_session->incoming_sms_refusal_cause() !=
+				RP_CAUSE_MEMORY_CAPACITY_EXCEEDED &&
+			(m_host_incoming_sms_active || m_incoming_sms_after_registration) &&
+			++m_incoming_sms_attempts < SMS_DELIVERY_ATTEMPTS;
+	if (sms_retry)
+	{
+		m_incoming_sms_retry_at = machine().time() + attotime::from_seconds(5);
+		m_host_incoming_sms_pending = m_host_incoming_sms_active;
+		m_host_incoming_sms_active = false;
+		LOGMASKED(LOG_RADIO,
+				"dsp_hle: GSM incoming SMS refused attempt=%u retry_at=%.6f t=%.6f\n",
+				m_incoming_sms_attempts, m_incoming_sms_retry_at.as_double(),
+				machine().time().as_double());
+	}
 	if (m_host_incoming_sms_active &&
 			m_gsm_session->incoming_service_completed())
 	{
+		m_host_incoming_sms_refused = sms_refused;
 		m_host_incoming_sms_active = false;
 		m_gsm_network->clear_host_incoming_sms();
 	}
@@ -1197,6 +1233,7 @@ void nokia_radio_peer_device::complete_service_release()
 	// alone leaves a successor queued and therefore re-arms it.
 	// Outgoing services must preserve an already consumed incoming page.
 	m_page_transmitted =
+			!sms_retry &&
 			(m_page_transmitted || m_gsm_session->incoming_service_completed()) &&
 			!m_gsm_session->incoming_service_queued();
 	m_pch_fill_delivered = false;
@@ -1370,24 +1407,25 @@ bool nokia_radio_peer_device::decode_neighbour_measurement_list(
 					m_neighbour_arfcn_count < m_neighbour_arfcns.size())
 				m_neighbour_arfcns[m_neighbour_arfcn_count++] = cell->arfcn;
 		}
-		// NSE-8's post-validation bitmap is relative to the newly selected
-		// receiver: it contains the former serving ARFCN as the new neighbour.
-		// Combined with a successfully decoded candidate BCCH, that
-		// firmware-owned publication commits the receiver as serving.
-		bool former_serving_published = false;
-		for (unsigned index = 0; index < m_neighbour_arfcn_count; ++index)
-			former_serving_published |=
-					m_neighbour_arfcns[index] == m_serving_arfcn;
-		if (m_protocol.serving_list_commits_receiver &&
-				m_candidate_bcch_valid &&
-				m_receiver_arfcn != m_serving_arfcn &&
-				former_serving_published)
-		{
-			commit_receiver_as_serving();
-			m_candidate_bcch_valid = false;
-			m_reselection_validation_pending = false;
-			restart_downlink_signalling_counter();
-		}
+	}
+
+	// The published list is relative to the newly selected receiver: it
+	// contains the former serving ARFCN as a neighbour, in NSE-8's bitmap and
+	// in the ROM6 arrays. Combined with a successfully decoded candidate BCCH,
+	// that firmware-owned publication commits the receiver as serving.
+	bool former_serving_published = false;
+	for (unsigned index = 0; index < m_neighbour_arfcn_count; ++index)
+		former_serving_published |=
+				m_neighbour_arfcns[index] == m_serving_arfcn;
+	if (m_protocol.serving_list_commits_receiver &&
+			m_candidate_bcch_valid &&
+			m_receiver_arfcn != m_serving_arfcn &&
+			former_serving_published)
+	{
+		commit_receiver_as_serving();
+		m_candidate_bcch_valid = false;
+		m_reselection_validation_pending = false;
+		restart_downlink_signalling_counter();
 	}
 
 	if (m_trace_enabled)
@@ -1741,10 +1779,11 @@ bool nokia_radio_peer_device::handle_search_request(search_request request)
 	case phase::initial_search:
 		if (m_reports_remaining == 0)
 		{
-			// A cached EF_BCCH request takes the same bounded terminal path as
-			// the explicit deactivation transition.
-			set_phase(phase::post_deactivate_search);
-			m_reports_remaining = 2;
+			// The repeated SEARCH_LIST starts the power scan. Firmware posts it
+			// and DEACTIVATE from different tasks about 10 ms apart, in either
+			// order, so the answer must not depend on which arrives first.
+			set_phase(phase::candidate_measurement);
+			m_reports_remaining = 1;
 			return true;
 		}
 		break;
@@ -2188,7 +2227,15 @@ void nokia_radio_peer_device::receive_packet(const nokia_dspif_device::packet &p
 			m_report_deferred = false;
 		}
 		else
+		{
+			// The receiver is already synchronised, so the change completes at
+			// once and does not wait for the next BCCH block. On the native
+			// NPE-3 DSP firmware follows a camp request with its next one after
+			// 15 ms. A later confirmation leaves a window in which an MM
+			// selection reports limited service and registration stalls.
+			m_wait_ticks = 0;
 			m_report_deferred = true;
+		}
 	}
 	else if (packet.type == 0x02 && current_phase() == phase::selected_bcch &&
 			packet.length >= 9 && packet.payload[8] == 0x60)
@@ -2530,6 +2577,7 @@ void nokia_radio_peer_device::receive_packet(const nokia_dspif_device::packet &p
 			set_phase(queued_information ?
 					phase::service_downlink :
 					phase::service_uplink_acknowledgement);
+			m_link_acknowledgement_due = true;
 			m_reports_remaining = 1;
 			m_report_deferred = true;
 		}
@@ -2537,6 +2585,7 @@ void nokia_radio_peer_device::receive_packet(const nokia_dspif_device::packet &p
 				nokia_lapdm_link_device::uplink_result::information_segment)
 		{
 			set_phase(phase::service_uplink_acknowledgement);
+			m_link_acknowledgement_due = true;
 			m_reports_remaining = 1;
 			m_wait_ticks = 0;
 			m_report_deferred = true;
@@ -2641,6 +2690,17 @@ void nokia_radio_peer_device::receive_packet(const nokia_dspif_device::packet &p
 			m_reports_remaining = 0;
 			m_wait_ticks = 0;
 			m_report_deferred = false;
+		}
+		else if (current_phase() == phase::service_uplink_acknowledgement &&
+				m_link_acknowledgement_due && m_reports_remaining != 0)
+		{
+			// An idle block, such as the SACCH fill, can follow an accepted
+			// I frame before its acknowledgement has gone out. It carries
+			// nothing for the link layer, so the acknowledgement still
+			// follows. Dropping it leaves the handset repeating that frame
+			// and blocks every later one (3GPP TS 44.006 8.4.2). A spare
+			// downlink opportunity owes nothing and yields to the block below:
+			// on a traffic channel each one would steal a speech frame.
 		}
 		else
 		{
@@ -2954,6 +3014,8 @@ void nokia_radio_peer_device::emit_report()
 						m_call_waiting_page_delay >= 3) &&
 					(!m_page_requires_reselection || m_has_reselected) &&
 					!m_page_transmitted &&
+					(service != nokia_gsm_session_device::incoming_service::sms ||
+						machine().time() >= m_incoming_sms_retry_at) &&
 					service_admissible &&
 					m_gsm_session->queue_incoming_page(service);
 			const auto &identity =
@@ -3024,10 +3086,14 @@ void nokia_radio_peer_device::emit_report()
 		// The scalar controller reads byte 2.  The independently captured DCT3
 		// trace and ROM consumer agree that bytes 4..5 carry the measured
 		// neighbour ARFCN; the adjacent signed values are radio measurements,
-		// not candidate-selection outcomes.
+		// not candidate-selection outcomes. The scalar is the level of the
+		// carrier the firmware last tuned the receiver to. The DSP has no
+		// notion of a selected cell, and reporting the previous one makes the
+		// firmware see no gain from a reselection and undo it after the five
+		// seconds of 3GPP TS 45.008 6.6.2.
 		const s8 serving_rssi =
 				m_gsm_network->cell_rssi(
-						m_serving_arfcn, m_idle_measurement_sample);
+						m_receiver_arfcn, m_idle_measurement_sample);
 		payload[2] = u8(serving_rssi);
 		payload[3] = u8(serving_rssi);
 		if (m_neighbour_arfcn_count)
@@ -3279,10 +3345,14 @@ void nokia_radio_peer_device::advance_after_report(u8 report_type)
 				((m_reports_remaining + 1) % 3) == 2;
 		if (!pch_report)
 			m_wait_ticks = 59;
-		// Partial acquisition omits the unqualified type-83 measurement
-		// report, so its registered BCCH/PCH cycle ends on type 80 instead.
-		if (m_protocol.coverage >= acquisition_coverage::candidate_paging &&
-				m_registered && m_reports_remaining == 0)
+		// The cycle normally ends on its type-83 measurement. It ends on type
+		// 80 when a requested neighbour BCCH block takes that last slot, and in
+		// partial acquisition, which omits the unqualified measurement. The
+		// serving cell keeps broadcasting in every case.
+		if (m_reports_remaining == 0 &&
+				(m_protocol.coverage == acquisition_coverage::full ||
+					(m_protocol.coverage >= acquisition_coverage::candidate_paging &&
+						m_registered)))
 			m_reports_remaining = serving_cycle_reports();
 	}
 	else if (current_phase() == phase::serving_bcch && report_type == 0x83 &&
@@ -3505,6 +3575,7 @@ void nokia_radio_peer_device::advance_after_report(u8 report_type)
 		if (m_followup_downlink_opportunity)
 		{
 			m_followup_downlink_opportunity = false;
+			m_link_acknowledgement_due = false;
 			set_phase(phase::service_uplink_acknowledgement);
 			m_reports_remaining = 1;
 			m_report_deferred = true;

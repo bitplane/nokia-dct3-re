@@ -3,7 +3,7 @@ local source = debug.getinfo(1, 'S').source:sub(2)
 dofile(assert(source:match('^(.*[/])')) .. 'noki8210_toolkit_inkey_input.lua')
 local machine = manager.machine
 local input = coroutine.create(function()
-    assert(emu.wait(42))
+    assert(toolkit_wait(42))
     machine.screens[':screen']:snapshot('8210_toolkit_get_input.png')
     for _, item in ipairs({{2, 'Keypad 4', 'input_4'}, {3, 'Keypad 2', 'input_2'},
             {1, 'Menu', 'input_confirm'}}) do

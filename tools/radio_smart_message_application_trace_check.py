@@ -49,6 +49,7 @@ def stable_digest(frame: bytes) -> str | None:
 
 DOWNLINK = re.compile(
     r"GSM service downlink kind=16 sapi=3 pd=09 message=01 .*t=([0-9.]+)")
+KEY_PRESS = re.compile(r"input-press: t=([0-9.]+) ")
 PUP_NOTE = re.compile(
     r"buzzer: enabled=1 divider=(\d+) frequency=(\d+) volume=(\d+) "
     r"t=([0-9.]+)")
@@ -63,12 +64,21 @@ def verify(log: str, frame: bytes, outcome: str) -> None:
     if not re.search(r"LAPDm service Channel Release acknowledged nr=", log):
         raise ValueError("missing firmware-owned release after Smart Message")
 
+    # The notification sounds before anyone touches the phone. Notes after the
+    # next key press belong to playback and are not evidence of arrival.
+    arrival_end = min(
+        [deliveries[1] + 4.0] +
+        [float(time) for time in KEY_PRESS.findall(log)
+         if float(time) > deliveries[1]])
     arrival = [
         (int(divider), int(frequency), int(volume), float(time))
         for divider, frequency, volume, time in PUP_NOTE.findall(log)
-        if deliveries[1] <= float(time) < deliveries[1] + 4.0
+        if deliveries[1] <= float(time) < arrival_end
     ]
-    if not arrival:
+    # NHM-5 v6.39 sounds nothing for a message or a call on the laboratory
+    # profile, although it plays tones; its evidence of arrival is the
+    # "tone received" menu the physical keys then open.
+    if not arrival and outcome.removesuffix("-state") != "accepted-3310":
         raise ValueError("missing completed-message application notification")
 
     playback = [

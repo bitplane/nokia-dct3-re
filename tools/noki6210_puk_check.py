@@ -26,9 +26,11 @@ PERMANENT_INPUT_FRAMES={
 
 
 def check_rgb_frame(path,digest):
+    """Require a reviewed frame; an animated screen pins a tuple of its phases."""
     from PIL import Image
+    allowed=digest if isinstance(digest,tuple) else (digest,)
     with Image.open(path) as image:
-        if image.size!=(96,60) or hashlib.sha256(image.convert('RGB').tobytes()).hexdigest()!=digest:
+        if image.size!=(96,60) or hashlib.sha256(image.convert('RGB').tobytes()).hexdigest() not in allowed:
             raise ValueError('6210 PUK frame differs: '+str(path))
 
 

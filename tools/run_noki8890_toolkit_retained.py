@@ -16,16 +16,22 @@ from tools.dct3_toolkit_menu_state_check import verify_state
 from tools.sim_toolkit_trace_check import require_in_order
 from tools.noki8890_registration_check import verify as verify_registration
 
+# The retained clock shows 12:01 or 12:02 depending on when the card's request
+# is discovered; both idle frames are reviewed.
+IDLE = (
+    '8187cbe68f4b7fe0a15cf10c16b742b3236f3240af3f79556c319d5ed337f2ee',
+    'f3785458b0b7e3fb6017a0b523b1fbad2c5a5a32c6d2ace53bba4ee3ba8fb756',
+)
 FRAMES = {
     '8890_toolkit_display.png': '6a0bd20bfe0a7f57ae82a570eceb3a0f29fdc8a9a1e047fb294e85d61e610f6f',
-    '8890_toolkit_after_dismiss.png': '8187cbe68f4b7fe0a15cf10c16b742b3236f3240af3f79556c319d5ed337f2ee',
+    '8890_toolkit_after_dismiss.png': IDLE,
 }
 INTERACTIVE_FRAMES = {
     '8890_toolkit_interactive_display.png': '6a0bd20bfe0a7f57ae82a570eceb3a0f29fdc8a9a1e047fb294e85d61e610f6f',
     '8890_toolkit_interactive_inkey.png': '7b31b9248d0fe79ded4ff5f6ea40136ee11f2257b0969513d878c7bfee71ff17',
     '8890_toolkit_interactive_input.png': '2adee3ccafa0c386614b674ff9ec35685e57223e0aee691756a8eb04f7d62191',
     '8890_toolkit_interactive_entered.png': '16ed0527e2ff95760f4c4e68897f185357fcdcc66d54ad565284e4b02f6f4b0d',
-    '8890_toolkit_interactive_idle.png': '8187cbe68f4b7fe0a15cf10c16b742b3236f3240af3f79556c319d5ed337f2ee',
+    '8890_toolkit_interactive_idle.png': IDLE,
 }
 MENU_FRAMES = {
     '8890_toolkit_menu_entry.png': 'f216cca9df295bfeb68ab9592ecfe9206834ef523947da3f8cda2f45b52ab2a3',

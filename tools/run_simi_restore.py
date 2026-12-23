@@ -47,7 +47,7 @@ def main():
         command = [str(args.mame.resolve()), "simitest", "-noreadconfig",
                    "-nvram_directory", "nvram", "-cfg_directory", "cfg",
                    "-video", "none", "-sound", "none", "-nothrottle",
-                   "-seconds_to_run", "24"]
+                   "-seconds_to_run", "60"]
         with (run / "console.log").open("w") as output:
             result = subprocess.run(command, cwd=run, stdout=output,
                                     stderr=subprocess.STDOUT, timeout=90)

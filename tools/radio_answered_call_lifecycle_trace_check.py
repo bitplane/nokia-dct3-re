@@ -69,6 +69,8 @@ EVENTS = (
     ),
 )
 
+ALERTING = "GSM service uplink sapi=0 pd=03 message=01 "
+
 CONNECTED_PRODUCERS = (
     (
         "split",
@@ -95,11 +97,24 @@ def verify(text: str) -> dict[str, int]:
     positions = {}
     connected_producer_path = None
     for label, pattern in EVENTS:
-        match = pattern.search(text, cursor)
+        start = cursor
+        if label == "connected-state publication":
+            # Task 05 publishes the state while CONNECT is on its way to the
+            # air, so either can come first. Both follow Alerting and precede
+            # the network's Connect Acknowledge.
+            alerting = text.rfind(ALERTING, 0, positions["CC Connect"])
+            if alerting >= 0:
+                start = alerting
+        match = pattern.search(text, start)
         if not match:
             raise ValueError(f"missing or out-of-order call lifecycle: {label}")
         if label == "connected-state publication":
-            producer_text = text[cursor:match.start()]
+            # The producer belongs to this publication, so it follows the
+            # previous one. Task 05 may write it just before CONNECT reaches
+            # the air: the two are sent by different tasks.
+            previous = text.rfind(
+                "dsp_shared_control: command=08 ", 0, match.start())
+            producer_text = text[max(previous, 0):match.start()]
             connected_producer_path = next((
                 name for name, producer in CONNECTED_PRODUCERS
                 if producer.search(producer_text)
@@ -109,7 +124,7 @@ def verify(text: str) -> dict[str, int]:
                     "missing or out-of-order call lifecycle: "
                     "connected-state producer")
         positions[label] = match.start()
-        cursor = match.end()
+        cursor = max(cursor, match.end())
 
     stable_polls = len(re.findall(
         r"TX packet type=1b .*radio_phase=service_uplink_request ",

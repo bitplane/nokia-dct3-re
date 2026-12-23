@@ -12,6 +12,7 @@ if __package__ in (None, ''):
 from tools.noki6210_staged_check import verify as verify_stage
 from tools.run_noki6210_acceptance import (
     OPERATOR_SHA256, check_frame, check_output, check_registration,
+    write_coherent_config,
 )
 
 FRAMES = {
@@ -256,6 +257,7 @@ def main():
                         '--entry-seconds', str(seconds)], check=True, timeout=2400)
         alarm = run / ('armed' if args.cold else 'alarm')
         alarm.mkdir()
+        write_coherent_config(alarm / 'cfg')
         shutil.copytree(run / 'clock/entry/nvram', alarm / 'nvram')
         command = [str(mame), 'npe3hle', '-rompath', str(root / 'roms'),
                    '-nvram_directory', 'nvram', '-cfg_directory', 'cfg', '-noreadconfig',
@@ -309,13 +311,14 @@ def main():
         else:
             verify_stage(text, runtime=True, selftest=True)
         check_registration(text, (alarm / 'nvram/npe3hle/sim_card').read_bytes(),
-                           preserved_location=True)
+                           preserved_location=True, channel_header='1202')
         if args.cold:
             check_alarm_set(text)
             if 'armed_checkpoint=1' not in text or 'time=13:48:00' in text:
                 raise ValueError('armed checkpoint absent or alarm expired before cold boot')
             cold = run / 'cold'
             cold.mkdir()
+            write_coherent_config(cold / 'cfg')
             shutil.copytree(alarm / 'nvram', cold / 'nvram')
             command[command.index('-autoboot_script') + 1] = str(
                 root / 'tools/noki6210_alarm_cold.lua')
@@ -327,7 +330,7 @@ def main():
             text = (alarm / 'error.log').read_text(errors='replace')
             verify_stage(text, runtime=True, selftest=True)
             check_registration(text, (alarm / 'nvram/npe3hle/sim_card').read_bytes(),
-                               preserved_location=True)
+                               preserved_location=True, channel_header='1202')
         if args.snooze:
             check_snooze(text)
         elif not args.power_off:

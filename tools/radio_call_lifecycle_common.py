@@ -92,6 +92,17 @@ def require_ordered(
     return cursor
 
 
+def require_single_sms_delivery(text: str, message: str) -> None:
+    """Require one page per delivery attempt.
+
+    A handset still loading its SIM refuses a message and the service centre
+    repeats it, so each logged refusal accounts for one further page.
+    """
+    refused = text.count('GSM incoming SMS refused attempt=')
+    if text.count('PCH IMSI page transmitted channel=60') != 1 + refused:
+        raise ValueError(message)
+
+
 def require_count(
         text: str, pattern: PatternLike, expected: int, message: str) -> None:
     compiled = re.compile(pattern) if isinstance(pattern, str) else pattern

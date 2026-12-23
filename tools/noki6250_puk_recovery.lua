@@ -16,9 +16,11 @@ local function press(key,when)
     machine:logerror(string.format('6250_puk_input: key=%s state=0 t=%.9f\n',key,machine.time:as_double()))
 end
 local runner=coroutine.create(function()
-    assert(emu.wait(7))
+    -- A flashing 'SIM blocked' note gives way to the PUK editor at about 9.4 s.
+    -- A permanently blocked card never reaches the editor; capture its note.
+    local delay=2
+    assert(emu.wait(_G.nhm3_permanent_puk and 7.9 or 9.9))
     machine.screens[':screen']:snapshot('6250_puk_prompt.png')
-    local delay=_G.nhm3_permanent_puk and 2 or 0
     for index=1,8 do press('Keypad '..(_G.nhm3_wrong_puk and 9 or index),7+index+delay) end
     press('Left Softkey / Menu',16+delay)
     assert(emu.wait(2))
@@ -26,10 +28,10 @@ local runner=coroutine.create(function()
     for group=0,1 do
         for index,digit in ipairs({2,4,6,8}) do press('Keypad '..digit,19+group*8+index+delay) end
         press('Left Softkey / Menu',24+group*8+delay)
-        -- An accepted PUK lets the phone register about a second later; the
-        -- network's time (MM Information) then replaces the note. Capture
-        -- the accepted note before that.
-        assert(emu.wait((group==1 and not _G.nhm3_wrong_puk) and 0.8 or 2))
+        -- 'Code accepted' finishes drawing its tick about 1.0 s after OK and
+        -- keeps it for at least another second; later the network's time
+        -- (MM Information) replaces the note.
+        assert(emu.wait((group==1 and not _G.nhm3_wrong_puk) and 1.5 or 2))
         machine.screens[':screen']:snapshot(group==0 and '6250_puk_confirm.png' or '6250_puk_result.png')
     end
     if _G.nhm3_wrong_puk then

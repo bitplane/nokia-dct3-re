@@ -21,8 +21,8 @@ def verify(text: str, frame_dir: pathlib.Path, profile: str) -> dict:
     if "radio_phase=release_channel_change" in text[connect_at:]:
         raise ValueError("negative call-waiting input released the live RR channel")
 
-    confirmations = len(re.findall(r"GSM service uplink .*data=9308", text))
-    alerting = len(re.findall(r"GSM service uplink .*data=9341 ", text))
+    confirmations = len(re.findall(r"GSM service uplink .*data=93(?:08|48)", text))
+    alerting = len(re.findall(r"GSM service uplink .*data=93(?:01|41) ", text))
     if profile == "duplicate":
         if text.count("malformed=0 duplicate=0") != 1 or \
                 text.count("malformed=0 duplicate=1") != 1:
@@ -32,7 +32,8 @@ def verify(text: str, frame_dir: pathlib.Path, profile: str) -> dict:
     elif profile == "malformed":
         if text.count("malformed=1 duplicate=0") != 1:
             raise ValueError("malformed profile did not transmit exactly once")
-        if "data=93080401a00802e091150101 " not in text or alerting != 1:
+        if not re.search(r"data=93(?:08|48)0401a00802e091150101 ", text) or \
+                alerting != 1:
             raise ValueError("firmware did not produce the observed bounded malformed response")
     else:
         raise ValueError(f"unknown profile: {profile}")

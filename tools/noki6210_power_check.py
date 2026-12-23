@@ -63,8 +63,8 @@ def verify(text, storage, *, minimum_off=8):
         raise ValueError('NPE-3 RTC did not remain continuous after wake')
     for boot in (before, after):
         verify_stage(boot, runtime=True, selftest=True)
-    check_registration(before, storage)
-    check_registration(after, storage, preserved_location=True)
+    check_registration(before, storage, channel_header='1202')
+    check_registration(after, storage, preserved_location=True, channel_header='1202')
     if not re.search(r'6210_keypad_decoded: key=19\b', text[actions[4].end():]):
         raise ValueError('NPE-3 physical Menu did not decode after restart')
 

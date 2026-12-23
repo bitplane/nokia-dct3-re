@@ -7,12 +7,22 @@ from tools.nsk3_phonebook_check import expected_record
 from tools.sim_security_trace_check import statuses
 from tools.radio_call_lifecycle_common import require_ordered
 
+# "Saved to SIM card" animates its SIM icon through these seven phases.
+SAVED_NOTE=(
+    'c89ffb053af02df055c75152c634d8a478a67386de1e88f222dbbeee33341685',
+    '5a301f66e97e6611e41f01b0c65ead57d6cec714611a0670b4dbf15f675b87af',
+    '63ba56bc999a2c3be3e99810da69a6106cc05d298a92f76a76dc2358bca123da',
+    'd7ea01bbcf978429d0c517d4325d2b6b2ad2f071fd91f4fa40fdc97cbbb38687',
+    'c7629e485ea995654253901d181e1b828206d89c5981bf55c1adadaae430e3eb',
+    '1f3cd3c83c00b42f5c20b63b5f877ad7e1b1742374fa1677807364392d1e5737',
+    '623d32a20ad4152fff070e02896c4ad2e0a965f93a443d31a90e93572c1da603',
+)
 FRAMES={
     'write':{
         '6210_fdn_key_50.png':'de9dd2e4fb6d913c2a51dc9fd1c2b4d1f88bdd1b2ae4281a031bcbb7a7816612',
         '6210_fdn_key_57.png':'f65dfa98b41b8e71a94b214c3f854e49c9576aaad7a0a326e6066c2509d6ad37',
         '6210_fdn_key_65.png':'ac4453b4898f9ed8653596e933f81f3987ab2b0dadc849461333b74d6394b7a0',
-        '6210_fdn_key_71.png':'c7629e485ea995654253901d181e1b828206d89c5981bf55c1adadaae430e3eb',
+        '6210_fdn_key_71.png':SAVED_NOTE,
     },
     'read':{
         '6210_fdn_key_50.png':'4ac94e50abdc52b7104a8811343ff57e647f8bd0f1f552cf8666f5ec19f88b53',
@@ -22,7 +32,7 @@ FRAMES={
         '6210_fdn_key_54.png':'de9dd2e4fb6d913c2a51dc9fd1c2b4d1f88bdd1b2ae4281a031bcbb7a7816612',
         '6210_fdn_key_61.png':'fe0186ba9b510d906b413464db711156bc6a74bc28dfbdd7e9e83cdf3fb53905',
         '6210_fdn_key_64.png':'346299a94fc3900e921663377ad1191b0f099ba8d7d1933401543171615c0620',
-        '6210_fdn_key_73.png':'c7629e485ea995654253901d181e1b828206d89c5981bf55c1adadaae430e3eb',
+        '6210_fdn_key_73.png':SAVED_NOTE,
     },
     'edited-read':{
         '6210_fdn_key_50.png':'99cc0b0c75030851acbbcc1624bb2e89eb491a4cb328f4ff3e9a3a5cfa9b49b0',

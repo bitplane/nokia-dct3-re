@@ -308,6 +308,10 @@ async def connected_session(args: argparse.Namespace, websocket: Any,
             protocol.stats.sms += 1
             print("incoming SMS delivered", flush=True)
             return args.once
+        if (message.get("type") == "incoming_sms_state" and
+                message.get("phase") in ("rejected", "expired")):
+            print(f"incoming SMS {message['phase']}", flush=True)
+            return args.once
         if (message.get("type") == "incoming_ussd_state" and
                 message.get("phase") == "delivered"):
             print("incoming USSD delivered", flush=True)

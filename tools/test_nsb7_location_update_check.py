@@ -8,12 +8,13 @@ def trace():
     for block in (
             '01734905087000f000fffe200809101010325476982b2b2b',
             '030045050200f1100001170809101010325476982b2b2b2b',
-            '03020d060d002b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b'):
+            '03022905324762704221000000' + '2b'*11,
+            '03040d060d002b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b'):
         for pc, task in [('002e49e6', 4), ('002645ec', 14)]:
             rows.append(f'nsb7_lapdm_downlink: pc={pc} task={task} selector=80 block={block} t=11')
-    for index, prefix in [(43, '0080032101'), (44, '0080034101')]:
+    for index, prefix in [(43, '0080032101'), (44, '0080034101'), (45, '0080036101')]:
         rows.append(f'nsb7_radio_tx: index={index} type=1b length=28 data={prefix}' + '2b'*20 + '000000 t=11')
-    rows.append('nsb7_radio_tx: index=45 type=02 length=20 data=041202000000001a600002580000000f00000000 t=12')
+    rows.append('nsb7_radio_tx: index=46 type=02 length=20 data=041202000000001a600002580000000f00000000 t=12')
     for state, pc in [(4, '002665c0'), (3, '0026644a'), (0, '00265674')]:
         rows.append(f'nsb7_lapdm_state: context=0012a6dc state={state} pc={pc} task=14 t=11')
     return '\n'.join(rows)
@@ -42,10 +43,10 @@ class LocationUpdateCheckTests(unittest.TestCase):
             ' t=12', ' cursor=00 producer=01 pc=002cb0ec t=12.0 observer_writes=0')
         rows.append(text)
         for index, kind, data in [
-                (46, '46', '3210321000010000'),
-                (47, '02', '0412020200000016600002580000000001297000'),
+                (47, '46', '3210321000010000'),
                 (48, '02', '0412020200000016600002580000000001297000'),
-                (49, '57', '03050000')]:
+                (49, '02', '0412020200000016600002580000000001297000'),
+                (50, '57', '03050000')]:
             rows.append(f'nsb7_radio_tx: index={index} type={kind} length={len(data)//2} data={data} cursor=00 producer=01 pc=002cb0ec t=15.0 observer_writes=0')
         for index in range(26, 29):
             rows.append(f'nsb7_radio_rx: index={index} type=89 length=8 t=15')
@@ -155,11 +156,11 @@ class LocationUpdateCheckTests(unittest.TestCase):
         rows = [text, 'nsb7_radio_rx: index=29 type=8b length=166 t=15',
                 'nsb7_service_completion: pending=00102138 tag=03ec caller=00220deb t=17',
                 'nsb7_9c8_completion: event=1584 record=0012f2e8 t=17']
-        for index in range(50, 70):
+        for index in range(51, 71):
             kind, data = '00', ''
-            if index == 57:
+            if index == 58:
                 kind, data = '0c', '0000186c00000000'
-            if index == 61:
+            if index == 62:
                 kind, data = '1b', '0080013f41062707032058810809101010325476982b2b2b2b000000'
             rows.append(f'nsb7_radio_tx: index={index} type={kind} length={len(data)//2} data={data} cursor=00 producer=01 pc=002cb0ec t=18.0 observer_writes=0')
         ua = '01734106270703205881080910101032547698' + '2b'*5
@@ -189,15 +190,19 @@ class LocationUpdateCheckTests(unittest.TestCase):
         text, card = self.response_fixture()
         rows = text.splitlines()
         payloads = {
-            64: '00800140090632' + '2b'*18 + '000000',
-            67: '008001622d8308040460020180150101' + '2b'*9 + '000000',
-            68: '00800184098341' + '2b'*18 + '000000',
+            67: '00800120090632' + '2b'*18 + '000000',
+            70: '008001422d8308040460020180150101' + '2b'*9 + '000000',
+            71: '00800164098341' + '2b'*18 + '000000',
         }
         for index, payload in payloads.items():
             replacement = f'nsb7_radio_tx: index={index} type=1b length=28 data={payload} cursor=00 producer=01 pc=002cb0ec t=19.0 observer_writes=0'
             rows = [replacement if row.startswith(f'nsb7_radio_tx: index={index} ') else row for row in rows]
-        rows.append('nsb7_radio_tx: index=70 type=02 length=20 data=041202000271012fc10002580000000400000000 cursor=00 producer=01 pc=002cb0ec t=19.0 observer_writes=0')
-        block = '032445030504046002008134015c0581551532f4' + '2b'*4
+        for index in (71, 72):
+            data = payloads.get(index, '')
+            kind = '1b' if data else '00'
+            rows.append(f'nsb7_radio_tx: index={index} type={kind} length={len(data)//2} data={data} cursor=00 producer=01 pc=002cb0ec t=19.0 observer_writes=0')
+        rows.append('nsb7_radio_tx: index=73 type=02 length=20 data=041202000271012fc10002580000000400000000 cursor=00 producer=01 pc=002cb0ec t=19.0 observer_writes=0')
+        block = '032245030504046002008134015c0581551532f4' + '2b'*4
         for pc, task in [('002e49e6', 4), ('002645ec', 14)]:
             rows.append(f'nsb7_lapdm_downlink: pc={pc} task={task} selector=80 block={block} t=19')
         rows.append('nsb7_channel_pending: address=00102168 tag=0402 bit=00 armed=01 t=19')
@@ -209,7 +214,7 @@ class LocationUpdateCheckTests(unittest.TestCase):
     def test_call_without_alerting_fails(self):
         text, card = self.call_fixture()
         with self.assertRaises(ValueError):
-            check_incoming_call_setup(text.replace('00800184098341', '00800184098342'), card)
+            check_incoming_call_setup(text.replace('00800164098341', '00800164098342'), card)
 
     def test_call_wrong_traffic_descriptor(self):
         text, card = self.call_fixture()
@@ -219,26 +224,26 @@ class LocationUpdateCheckTests(unittest.TestCase):
     def test_call_packet_order_is_not_a_set(self):
         text, card = self.call_fixture()
         with self.assertRaises(ValueError):
-            check_incoming_call_setup(text.replace('index=67 type=1b', 'index=68 type=1b'), card)
+            check_incoming_call_setup(text.replace('index=70 type=1b', 'index=71 type=1b'), card)
 
     def physical_call_fixture(self):
         text, card = self.call_fixture()
         rows = text.splitlines()
         def block(prefix):
             return prefix + '2b'*(25-len(bytes.fromhex(prefix))) + '000000'
-        payloads = {71: block('00b0013f01'), 72: block('00b001000d062900'),
-                    75: block('00b00104098307'), 78: block('00b0012615836502e090'),
-                    80: block('00b0014809832a'),
-                    83: '041202001117001a600002580000001400000001',
-                    86: '0412020200000016600002580000000001297000', 87: '03050000'}
-        for index in range(71, 93):
-            key = 'Send' if index == 75 else 'End' if index == 78 else None
+        payloads = {74: block('00b0013f01'), 75: block('00b001000d062900'),
+                    78: block('00b00104098307'), 81: block('00b0012615836502e090'),
+                    83: block('00b0014809832a'),
+                    86: '041202001117001a600002580000001400000001',
+                    89: '0412020200000016600002580000000001297000', 90: '03050000'}
+        for index in range(74, 96):
+            key = 'Send' if index == 78 else 'End' if index == 81 else None
             if key:
                 when = 22 if key == 'Send' else 27
                 rows.append(f'nsb7_call_input: key={key} state=1 t={when}.000000000')
             data = payloads.get(index, '')
-            kind = '02' if index in (83, 86) else '57' if index == 87 else '1b'
-            time = 19.14 if index < 75 else 22.04 if index < 78 else 27.04 if index < 84 else 30.0
+            kind = '02' if index in (86, 89) else '57' if index == 90 else '1b'
+            time = 18.60 if index < 78 else 22.04 if index < 81 else 27.04 if index < 87 else 30.0
             rows.append(f'nsb7_radio_tx: index={index} type={kind} length={len(data)//2} data={data} cursor=00 producer=01 pc=002cb0ec t={time} observer_writes=0')
             if key:
                 rows.append(f'nsb7_call_input: key={key} state=0 t={when}.200000000')
@@ -246,7 +251,7 @@ class LocationUpdateCheckTests(unittest.TestCase):
             data = prefix + '2b'*(24-len(bytes.fromhex(prefix)))
             for pc, task in [('002e49e6', 4), ('002645ec', 14)]:
                 rows.append(f'nsb7_lapdm_downlink: pc={pc} task={task} selector=b0 block={data} t=28')
-        rows.append('nsb7_dedicated_armed: address=00102168 value=00 pc=002e5086 task=4 t=19.13')
+        rows.append('nsb7_dedicated_armed: address=00102168 value=00 pc=002e5086 task=4 t=18.59')
         return '\n'.join(rows), card
 
     def test_physical_answer_end_signalling(self):

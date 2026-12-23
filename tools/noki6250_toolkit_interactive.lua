@@ -1,6 +1,7 @@
 -- Own NHM-3 physical replies to card-owned DISPLAY TEXT/INKEY/INPUT.
 local directory = assert(debug.getinfo(1, 'S').source:sub(2):match('^(.*[/])'))
 dofile(directory .. 'noki6250_runtime_observe.lua')
+dofile(directory .. 'toolkit_anchor.lua')
 local machine = manager.machine
 local function key(name)
     for _, port in pairs(machine.ioport.ports) do
@@ -17,7 +18,7 @@ local input = coroutine.create(function()
         field:set_value(0)
         assert(emu.wait(1.85))
     end
-    assert(emu.wait(33))
+    assert(toolkit_wait(33))
     machine.screens[':screen']:snapshot('6250_toolkit_interactive_display.png')
     press('Left Softkey / Menu', 'dismiss')
     assert(emu.wait(3))

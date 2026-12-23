@@ -46,13 +46,13 @@ class ConnectedSignalingTest(unittest.TestCase):
                 elif incoming and product == '6250':
                     verify_call.assert_called_once_with(log, configured_carrier=True)
                 elif incoming:
-                    verify_call.assert_called_once_with(log)
+                    verify_call.assert_called_once_with(log, coherent_pin=True)
                 elif product == '8890':
                     verify_call.assert_called_once_with(log, number='1234567', configured_gsm900=True)
                 elif product == '6250':
                     verify_call.assert_called_once_with(log, number='123', configured_carrier=True)
                 else:
-                    verify_call.assert_called_once_with(log, number='1234567')
+                    verify_call.assert_called_once_with(log, number='1234567', coherent_pin=True)
             return json.loads((root / 'sip-result.json').read_text())
 
     def test_8890_uses_own_gsm900_checker_without_promoting_speech(self):

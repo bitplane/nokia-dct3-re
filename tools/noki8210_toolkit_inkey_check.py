@@ -21,7 +21,9 @@ EVENTS = display_text_events('8210')[:-1] + (
 )
 FRAMES = {
     'display': '0c609d0fc7f1f59534f7e29ccaa995d441ff52f701b76093661b2458380ff558',
-    'inkey': '90351a3228bbcbd52db78482a153a49a3988869afdf35dcf0d74af02d43a0458',
+    # Entry fields pin both halves of the cursor's one-second blink.
+    'inkey': ('90351a3228bbcbd52db78482a153a49a3988869afdf35dcf0d74af02d43a0458',
+              '564276bf766550d88a9984502474758ec27374c07a134c7f1b20042bd6d41459'),
     'inkey_complete': '08737c08772c99df2b41fc8560587820c2c209f5f74c12893a657bd6f623e555',
 }
 INPUT_EVENTS = EVENTS[:-1] + (
@@ -36,7 +38,8 @@ INPUT_EVENTS = EVENTS[:-1] + (
 )
 INPUT_FRAMES = {key: FRAMES[key] for key in ('display', 'inkey')}
 INPUT_FRAMES.update({
-    'get_input': 'c26d453971ea775fd7bdee10235bba195eb70254ce522fda3fbc6cab13bc09f9',
+    'get_input': ('c26d453971ea775fd7bdee10235bba195eb70254ce522fda3fbc6cab13bc09f9',
+                  'dd89cc96b100e01f3020ba72454031ee0493c35905068986ec93bd0966e2c3cd'),
     'input_complete': FRAMES['inkey_complete'],
 })
 MENU_EVENTS = INPUT_EVENTS[:-1] + (
@@ -113,7 +116,8 @@ def main():
             })
         for phase, digest in expected.items():
             with Image.open(run / f'snap/8210_toolkit_{phase}.png') as frame:
-                if frame.size != (84, 48) or hashlib.sha256(frame.convert('L').tobytes()).hexdigest() != digest:
+                if frame.size != (84, 48) or hashlib.sha256(frame.convert('L').tobytes()).hexdigest() not in (
+                        digest if isinstance(digest, tuple) else (digest,)):
                     raise ValueError('unreviewed GET INKEY frame: ' + phase)
     except (OSError, ValueError) as error:
         parser.exit(1, f'8210 GET INKEY FAIL: {error}\n')

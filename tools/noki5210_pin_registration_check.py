@@ -11,11 +11,11 @@ from tools.sim_security_trace_check import validate
 from tools.sim_toolkit_trace_check import require_in_order
 from tools.radio_registration_trace_check import verify as registration
 
-# "Message sent" text only: the envelope at the right edge (x >= 70) is an
+# "Message sent" text only: the envelope crossing the right side (x >= 60) is an
 # animation whose phase at capture depends on timing. A pre-change run and a
 # post-a7bf985f run differ only there.
-SMS_SENT_TEXT_REGION = (0, 0, 70, 48)
-SMS_SENT_TEXT_SHA256 = '0d7748631f77fac8377f4d5e3e7afcb915f6ce477e961ad73aab06c35ce026dd'
+SMS_SENT_TEXT_REGION = (0, 0, 60, 48)
+SMS_SENT_TEXT_SHA256 = '1fa6ea4b01501ab3c62283126a2ccf6f34a22ca976b0ba6ca507ae1411e4b415'
 
 FRAMES = {
     'entered': '00da16bf71bbf2ea5cc5efd9080724b626b84e555c5d49305e685d092dee0546',
@@ -66,9 +66,14 @@ def verify_pin_sms(text, card, state=False):
     verify_coherent_late(text, card)
     sms_lifecycle(text, card, 'nsm5', read=True)
     physical = '5210_pin_state_physical' if state else '5210_pin_physical'
+    # CP-ACK confirms transport only and may precede the store. RP-ACK, the
+    # CP-DATA below, tells the network the message is kept: it must follow.
+    require_in_order(text, (
+        'GSM service uplink sapi=3 pd=09 message=04 length=2 data=8904',
+        'GSM service uplink sapi=3 pd=09 message=01 length=5 data=8901020240',
+    ))
     require_in_order(text, (
         'sim_device: update fid=6f3c record=1 length=176',
-        'GSM service uplink sapi=3 pd=09 message=04 length=2 data=8904',
         'GSM service uplink sapi=3 pd=09 message=01 length=5 data=8901020240',
         'GSM service downlink kind=17 sapi=3 pd=09 message=04 length=2',
         'LAPDm service Channel Release acknowledged nr=',
@@ -337,7 +342,8 @@ def main():
                   {'entered': FRAMES['entered'],
                    'sms_read': '6a101291e5215012ec718748cca30958cf55e688c0075678c34bcd30c2c9eea3'} if args.incoming_sms or args.sms_state else
                   {'entered': FRAMES['entered'], 'recovered': FRAMES['recovered'],
-                   'ringing': '1617c0312a2bc1ed203df4e42874561ecbf1eca2c3e141b8faf6db2de8eee716'
+                   'ringing': ('1617c0312a2bc1ed203df4e42874561ecbf1eca2c3e141b8faf6db2de8eee716',
+                               'e718b473da96dd768aab2cc5f27277618810b2853273706314851d13100b950b')  # 'calling' blinks
                    if args.host_incoming_call else '1b60299914790655da2e596290642a5bc16581debf66626cc018f08823ce787b',
                    **({'host_idle': FRAMES['idle']} if args.host_incoming_call else {})}
                   if args.incoming_call else {} if args.late_boundary else
@@ -347,7 +353,8 @@ def main():
                 pixels = frame.convert('L')
                 if phase == 'sms_sent':
                     pixels = pixels.crop(SMS_SENT_TEXT_REGION)
-                if frame.size != (84, 48) or hashlib.sha256(pixels.tobytes()).hexdigest() != digest:
+                if frame.size != (84, 48) or hashlib.sha256(pixels.tobytes()).hexdigest() not in (
+                        digest if isinstance(digest, tuple) else (digest,)):
                     raise ValueError('unexpected PIN/menu recovery pixels: ' + phase)
     except (OSError, ValueError) as error:
         parser.exit(1, f'5210 PIN registration FAIL: {error}\n')

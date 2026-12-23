@@ -12,7 +12,10 @@ local sequence = {
     {1, 'Left Softkey / Menu', 'contact'},
 }
 local input = coroutine.create(function()
-    if not emu.wait(_G.noki6210_phonebook_start or 20) then return end
+    if os.getenv('NOKIA_DCT3_6210_PIN_ENTRY') == '1' then
+        local schedule = dofile(assert(source:match('^(.*[/])')) .. 'sim_loading_schedule.lua')
+        if not schedule.wait(_G.noki6210_phonebook_start or 20) then return end
+    elseif not emu.wait(_G.noki6210_phonebook_start or 20) then return end
     for _, step in ipairs(sequence) do
         local key = assert(machine.ioport.ports[':COL.' .. step[1]].fields[step[2]])
         machine:logerror(string.format('6210_phonebook_read_physical: action=%s t=%.6f\n',step[3],machine.time:as_double()))

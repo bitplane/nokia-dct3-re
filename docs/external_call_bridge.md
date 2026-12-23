@@ -90,7 +90,7 @@ it must not resend an `incoming_call` that MAME has already accepted.
 | Host to MAME | `outgoing_sms_decision` | identity plus `decision`: `accept`, `rp_error`, or `rp_silence` |
 | MAME to host | `outgoing_sms_state` | identity and `phase`: `accepted`, `rejected`, or `ended` |
 | Host to MAME | `incoming_sms` | identity, decimal `sender`, `alphabet`, user-data length and packed user data |
-| MAME to host | `incoming_sms_state` | identity and `phase`: `queued`, `delivered` or `expired` |
+| MAME to host | `incoming_sms_state` | identity and `phase`: `queued`, `delivered`, `rejected` or `expired`. A handset that answers RP-ERROR is retried every five seconds; `rejected` follows its third refusal |
 | MAME to host | `network_state` | `epoch`, registration status and, while registered, serving-cell identity and signal level |
 | MAME to host | `outgoing_ussd` | identity, DCS and packed USSD request data |
 | Host to MAME | `outgoing_ussd_response` | identity, outcome and either DCS plus packed response data or an error/problem code |

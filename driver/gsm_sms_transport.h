@@ -22,6 +22,8 @@ struct uplink_message
 {
 	uplink_kind kind = uplink_kind::none;
 	std::uint8_t rp_reference = 0;
+	// RP-Cause value of an RP-ERROR; zero when absent or not applicable.
+	std::uint8_t rp_cause = 0;
 };
 
 enum class alphabet : std::uint8_t

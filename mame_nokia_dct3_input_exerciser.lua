@@ -19,6 +19,8 @@ local handover_on_target_output =
 		machine.devices[":gsm_session"]:output("nokia_gsm_handover_on_target")
 local location_update_output =
 		machine.devices[":gsm_session"]:output("nokia_gsm_location_update_accept_pending")
+local radio_peer = machine.devices[":radio_peer"]
+local random_access_output = radio_peer and radio_peer:output("nokia_gsm_random_access")
 local output_dir = os.getenv("NOKIA_DCT3_SNAPSHOT_DIR") or ".."
 local boot_summary_path = os.getenv("NOKIA_DCT3_BOOT_SUMMARY")
 local ram_dump_path = os.getenv("NOKIA_DCT3_RAM_DUMP")
@@ -1157,6 +1159,7 @@ if state_roundtrip_at >= 0 then
 			local outputs = {
 				handover = handover_on_target_output,
 				location_update = location_update_output,
+				random_access = random_access_output,
 				alerting = call_alerting_output,
 				active = call_active_output,
 			}
@@ -1174,8 +1177,9 @@ if state_roundtrip_at >= 0 then
 						" wait timeout\n")
 				return
 			end
-			if state_roundtrip_event_delay > 0 and
-					not wait_for(state_roundtrip_event_delay) then return end
+			if state_roundtrip_event_delay > 0 then
+				if not wait_for(state_roundtrip_event_delay) then return end
+			end
 		end
 		if state_roundtrip_wait_release then
 			local deadline = emulation_seconds() + 60

@@ -8,7 +8,12 @@ from pathlib import Path
 from sim_toolkit_trace_check import require_in_order
 
 
-GET_INPUT_FRAME = "86d2c40c4ecf59e2b0516e1b0b4aee695917699a3b560ae7cc1e54b90f87d6f0"
+# The completed "42" entry, with the cursor shown and hidden. Partly drawn frames
+# depend on capture timing and are not accepted.
+GET_INPUT_FRAMES = {
+    "74c9c5a087d01c044e9c862b36c02ecb6be4a3591347100559597d39fc6f074f",
+    "4e69e5cf1e79083db03792b0a3c507dca3d17a74c9f90f336f03afe4fd09546d",
+}
 
 
 def verify(log: str, frames: list[Path]) -> None:
@@ -30,7 +35,7 @@ def verify(log: str, frames: list[Path]) -> None:
         "SIM status ins=14 sw=9000",
     ])
     hashes = {hashlib.sha256(path.read_bytes()).hexdigest() for path in frames}
-    if GET_INPUT_FRAME not in hashes:
+    if not GET_INPUT_FRAMES & hashes:
         raise ValueError("firmware-rendered GET INPUT value was not captured")
 
 

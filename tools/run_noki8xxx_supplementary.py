@@ -20,13 +20,13 @@ PROFILES = {
 }
 KEY_TABLE = bytes.fromhex('3e3e3e3e3e11190102030e170405060f18070809101a0c0a0b')
 TOOLKIT_8850 = {
-    'toolkit': ('1', 43, None),
-    'toolkit-interactive': ('3', 53, '--interactive'),
-    'toolkit-menu': ('4', 65, '--menu'),
-    'toolkit-menu-state': ('4', 66, None),
-    'toolkit-sms': ('5', 85, '--sms'),
-    'toolkit-call': ('6', 90, '--call'),
-    'toolkit-call-decline': ('6', 90, '--call-decline'),
+    'toolkit': ('1', 74, None),
+    'toolkit-interactive': ('3', 84, '--interactive'),
+    'toolkit-menu': ('4', 96, '--menu'),
+    'toolkit-menu-state': ('4', 97, None),
+    'toolkit-sms': ('5', 116, '--sms'),
+    'toolkit-call': ('6', 121, '--call'),
+    'toolkit-call-decline': ('6', 121, '--call-decline'),
 }
 
 
@@ -71,7 +71,7 @@ def main():
             ET.ElementTree(config).write(run / f'cfg/{machine}.cfg')
         fixture = args.service.replace('-', '_')
         duration = (TOOLKIT_8850[args.service][1] if args.service in TOOLKIT_8850
-                    else 45 if args.service == 'toolkit-busy' else profile[6 if args.service == 'ussd' else 7])
+                    else 76 if args.service == 'toolkit-busy' else profile[6 if args.service == 'ussd' else 7])
         command = [str((args.mame or root / 'mame/mame').resolve()), machine,
                    '-rompath', str(root / 'roms'), '-nvram_directory', 'nvram',
                    '-cfg_directory', 'cfg', '-snapshot_directory', 'snap', '-noreadconfig',

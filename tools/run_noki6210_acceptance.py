@@ -36,14 +36,14 @@ SCENARIOS = {'stage': ('npe3stage', 'staged_observe', 12),
              'security-retry-cold': ('npe3hle', 'security_retry_cold_input', 18),
              'security-block-cold': ('npe3hle', 'security_block_input', 33),
              'security-block': ('npe3hle', 'security_block_input', 33),
-             'pin2-change': ('npe3hle', 'pin2_change_input', 84),
-             'pin2-change-cold': ('npe3hle', 'pin2_change_input', 84),
-             'pin2-retry-cold': ('npe3hle', 'pin2_wrong_input', 84),
-             'pin2-reject': ('npe3hle', 'pin2_wrong_input', 84),
-             'fdn-observe': ('npe3hle', 'fdn_input', 58),
-             'fdn-enable': ('npe3hle', 'fdn_enable', 66),
-             'fdn-cycle': ('npe3hle', 'fdn_enable', 66),
-             'fdn-retry-cold': ('npe3hle', 'fdn_enable_wrong', 66),
+             'pin2-change': ('npe3hle', 'pin2_change_input', 88),
+             'pin2-change-cold': ('npe3hle', 'pin2_change_input', 88),
+             'pin2-retry-cold': ('npe3hle', 'pin2_wrong_input', 88),
+             'pin2-reject': ('npe3hle', 'pin2_wrong_input', 88),
+             'fdn-observe': ('npe3hle', 'fdn_input', 62),
+             'fdn-enable': ('npe3hle', 'fdn_enable', 70),
+             'fdn-cycle': ('npe3hle', 'fdn_enable', 70),
+             'fdn-retry-cold': ('npe3hle', 'fdn_enable_wrong', 70),
              'host-incoming-ussd': ('npe3hle', 'host_ussd_notify', 38),
              'host-incoming-ussd-request': ('npe3hle', 'host_ussd_request', 44),
              'host-incoming-ussd-restore': ('npe3hle', 'host_ussd_restore', 44),
@@ -69,6 +69,12 @@ SCENARIOS = {'stage': ('npe3stage', 'staged_observe', 12),
              'host-rejected-sms': ('npe3hle', 'sms_reject_input', 50),
              'host-silent-sms': ('npe3hle', 'sms_silence_input', 135),
              'host-outgoing-call': ('npe3hle', 'outgoing_call_input', 48)}
+COHERENT_SCENARIOS = {'registration', 'power-cycle', 'outgoing-call', 'incoming-call',
+                      'incoming-pcm-missing', 'state-call', 'ussd', 'divert',
+                      'divert-lifecycle', 'state-divert'}
+SIM_LOADING_SCENARIOS = {'outgoing-call', 'host-outgoing-call', 'state-call', 'phonebook',
+                         'outgoing-sms', 'host-outgoing-sms', 'host-sms-status',
+                         'host-rejected-sms', 'host-silent-sms'}
 TOOLKIT_PROFILES = {'toolkit': 1, 'toolkit-interactive': 3, 'toolkit-menu': 4,
                     'toolkit-sms': 5, 'toolkit-call': 6, 'toolkit-call-decline': 6}
 FDN_SCENARIOS=frozenset(('fdn-observe','fdn-enable','fdn-cycle','fdn-retry-cold'))
@@ -81,7 +87,6 @@ CONTACT_SHA256 = '39ca7b13f4afdc8c6e3ca553d7fd0bafcdd7dd3de42c054edf0f445713dd09
 OPERATOR_SHA256 = '9b3fe27be727ece0d99040211b125ac319ee93f6c7ce6a0599b9ebe27ab84d37'
 FOREIGN_OPERATOR_SHA256 = '3a130f147f3fb7c3083c9508bf6a3a4f11115a6fa42b0806bfbb7b1d39c48ac3'
 SMS_READ_SHA256 = 'ab21e640456a297698ff12e89d315fb469eca215975b8ba4cc5a1a9cb2a41be3'
-SMS_SENT_SHA256 = '67f74edfd9817c67b2301a1118c32a5764da7ed54e5b1ec09caf9eb332abc7c8'
 SECURITY_MENU_SHA256 = 'dca943c465ed8b7cc2c766e9ac0f6f69ce86228c04aa68cd52d1b20a75a8bf3f'
 USSD_RESULT_SHA256 = '7282a48b0f972545caac4db1a02189d25775dd13e02b11857cba98cfd58b3112'
 DIVERT_RESULT_SHA256 = '0218f879565b696f4768f55215c45166b725b1897d0d78715da54278c74244b4'
@@ -145,6 +150,17 @@ def check_divert(text, frames):
                        ('Keypad *', 'Keypad #', 'Keypad 2', 'Keypad 1', 'Keypad #', 'Send'),
                        radio_call_divert_trace_check, DIVERT_RESULT_SHA256, OPERATOR_SHA256,
                        product='6210', geometry=(96, 60))
+
+
+def write_coherent_config(directory, machine='npe3hle'):
+    """Configure the laboratory network on the coherent pair 35/36."""
+    directory.mkdir(exist_ok=True)
+    config = ET.Element('mameconfig', version='10')
+    ports = ET.SubElement(ET.SubElement(config, 'system', name=machine), 'input')
+    ET.SubElement(ports, 'port', tag=':NEIGHBORCFG', type='CONFIG',
+                  mask='1024', defvalue='0', value='1024')
+    ET.ElementTree(config).write(directory / f'{machine}.cfg', encoding='utf-8',
+                                 xml_declaration=True)
 
 
 def check_registration(text, storage, *, preserved_location=False,
@@ -265,12 +281,12 @@ def check_frame(frame, digest, description):
         raise ValueError(f'frame differs from reviewed {description}')
 
 
-def check_host_sms_sent(frame):
-    # Host response timing may change the animated envelope at the right.
+def check_sms_sent(frame):
+    # Response timing changes the animated envelope at the right.
     if frame.size != (96, 60) or hashlib.sha256(
             frame.convert('L').crop((0, 0, 72, 60)).tobytes()).hexdigest() != (
             '83ec6b273d52bc1b98af2a0ca31602acf43066fd21337536b7b72b4d65c53ae7'):
-        raise ValueError('missing reviewed host Message sent text')
+        raise ValueError('missing reviewed Message sent text')
 
 
 def check_output(text):
@@ -351,10 +367,10 @@ def main():
         parser.error('--trace-sleep requires outgoing-call without --trace-dsp-control')
     if args.wrong_puk_first and args.scenario!='security-block-cold':
         parser.error('--wrong-puk-first requires security-block-cold')
-    if args.scenario in TOOLKIT_PROFILES:
-        # Toolkit runs use the coherent laboratory cell: on the legacy
-        # fixture the only real carrier is ARFCN 1, so a PLMN search
-        # correctly re-camps away from the configured ARFCN 35.
+    if args.scenario in TOOLKIT_PROFILES or args.scenario in COHERENT_SCENARIOS:
+        # These runs use the coherent laboratory cell: on the legacy
+        # fixture the only real carrier is ARFCN 1, so the start-up PLMN
+        # search correctly re-camps away from the configured ARFCN 35.
         args.coherent_cell = True
     if args.scenario in PIN_SCENARIOS-{'security'} and not args.coherent_cell:
         parser.error('security-retry requires --coherent-cell')
@@ -440,6 +456,10 @@ def main():
                 ET.SubElement(ports, 'port', tag=':AUTHCFG', type='CONFIG',
                               mask='12', defvalue='0', value='8')
             ET.ElementTree(config).write(run / f'cfg/{machine}.cfg', encoding='utf-8', xml_declaration=True)
+        if args.pin_enabled and args.scenario in ('host-incoming-sms', 'state-sms'):
+            seconds += 10  # refused delivery and its repetition
+        elif args.pin_enabled and args.scenario in SIM_LOADING_SCENARIOS:
+            seconds += 5  # keys wait for the card to finish loading after the PIN
         command = build_command(root,args.mame,machine,script,seconds,args.throttle)
         host_command = None
         if host:
@@ -582,7 +602,9 @@ def main():
                     check_frame(frame, digest, 'interactive Toolkit ' + phase)
             if args.scenario != 'toolkit-interactive':
                 for phase, digest in {
-                    'entry': '904ec53842abe3b1dcf50fc5e6bc93d61ad352295e07dcbb7d13cf0e3594c5d1',
+                    # The icon animates for 0.75 s on entry (904ec538... is one of
+                    # its moving frames); this is the frame it stops on.
+                    'entry': '5a0c39e2b21aed57b3b403a77547dda381c772cc3dd186dfc81006a1e4e0a924',
                     'items': 'a9d5d7e7caa5f074af70d12c5b25ec7dfcad057e7bebc49a91f181cf0a1cfcea',
                     'result': ('66063a4df7efdacdfce3e8d90995423c48d856dfc50e1a649e008d42572cc35a'
                                if args.scenario in ('toolkit-call', 'toolkit-call-decline') else
@@ -624,7 +646,7 @@ def main():
                 ), '6210 forwarding restore')
             require_ordered(text, tuple((f'divert lifecycle {index}', pattern)
                                        for index, pattern in enumerate(EVENTS, 1)), '6210 divert lifecycle')
-            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes())
+            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes(), channel_header='1202')
             from PIL import Image
             # Own reviewed presentation: activation, query acknowledgement,
             # inactive service summary, then inactive interrogation result.
@@ -649,7 +671,7 @@ def main():
                 check_ussd(text, run / 'snap')
             else:
                 check_divert(text, run / 'snap')
-            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes())
+            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes(), channel_header='1202')
         elif args.scenario == 'calculator':
             from PIL import Image
             with Image.open(run / 'snap/6210_calculator_result.png') as frame:
@@ -663,7 +685,7 @@ def main():
                 shutil.copytree(run / 'cfg', cold / 'cfg')
             cold_command = command.copy()
             cold_command[cold_command.index('-autoboot_script') + 1] = str(root / 'tools/noki6210_phonebook_read.lua')
-            cold_command[cold_command.index('-seconds_to_run') + 1] = '27'
+            cold_command[cold_command.index('-seconds_to_run') + 1] = '37' if args.pin_enabled else '27'
             with (cold / 'console.log').open('w') as output:
                 subprocess.run(cold_command, cwd=cold, stdout=output, stderr=subprocess.STDOUT,
                                check=True, timeout=180, env=environment)
@@ -683,7 +705,7 @@ def main():
                 check_phonebook(text, read_trace,
                                (cold / 'nvram/npe3hle/sim_card').read_bytes(), frame)
         elif args.scenario == 'registration':
-            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes())
+            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes(), channel_header='1202')
             from PIL import Image
             with Image.open(run / 'snap/6210_before_menu.png') as frame:
                 check_frame(frame, OPERATOR_SHA256, 'DCT3 LAB registered idle')
@@ -704,7 +726,7 @@ def main():
                 check_host((run / 'error.log').read_text(errors='replace'), '1234567')
         elif args.scenario in ('incoming-call', 'incoming-pcm-missing', 'host-incoming-call'):
             from tools.noki6210_incoming_call_check import verify as check_call
-            check_call(text, coherent_pin=args.pin_enabled)
+            check_call(text, coherent_pin=args.pin_enabled or args.coherent_cell)
             if args.scenario == 'incoming-pcm-missing':
                 from tools.radio_pcm_missing_trace_check import check_unclocked
                 check_unclocked(run / 'error.log', expected_control=0x070b)
@@ -730,12 +752,9 @@ def main():
                 from tools.noki6210_sms_failure_check import verify as check_failure
                 check_failure((run / 'error.log').read_text(errors='replace'), run / 'snap',
                               rp_silence=args.scenario == 'host-silent-sms')
-            elif host:
-                with Image.open(run / 'snap/6210_sms_sent.png') as frame:
-                    check_host_sms_sent(frame)
             else:
                 with Image.open(run / 'snap/6210_sms_sent.png') as frame:
-                    check_frame(frame, SMS_SENT_SHA256, 'Message sent')
+                    check_sms_sent(frame)
         elif args.scenario in ('incoming-sms', 'host-incoming-sms'):
             from tools.noki6210_incoming_sms_check import verify as check_delivery
             check_delivery(text, (run / 'nvram/npe3hle/sim_card').read_bytes())
@@ -798,8 +817,8 @@ def main():
                 source=run
                 cold_retry={'phases':[]}
                 ids={launch['invocation_id']}
-                phases=([(0,'accepted','fdn_enable',66)] if rejected else [])
-                phases += [(1,'cold-on','fdn_input',58),(2,'off','fdn_disable',66),(3,'cold-off','fdn_input',58)]
+                phases=([(0,'accepted','fdn_enable',70)] if rejected else [])
+                phases += [(1,'cold-on','fdn_input',62),(2,'off','fdn_disable',70),(3,'cold-off','fdn_input',62)]
                 for phase,name,script,seconds in phases:
                     cold=run/name
                     before=(source/'nvram/npe3hle/sim_card').read_bytes()
@@ -826,7 +845,7 @@ def main():
                 first=(run/'nvram/npe3hle/sim_card').read_bytes()
                 script='noki6210_pin2_change_input.lua' if rejected else 'noki6210_pin2_change_cold_input.lua'
                 cold_text,initial,cold_retry=run_retained_security(run,cold,command,
-                    root/'tools'/script,84,environment)
+                    root/'tools'/script,88,environment)
                 if initial!=first:
                     raise ValueError('cold PIN2 change must use the exact installed-PIN2 card')
                 check_pin2(cold_text,(cold/'nvram/npe3hle/sim_card').read_bytes(),
@@ -975,7 +994,7 @@ def main():
                         pin_enabled=args.pin_enabled)
             if args.scenario == 'state-call':
                 from tools.noki6210_outgoing_call_check import verify as check_call
-                check_call(text, coherent_pin=args.pin_enabled)
+                check_call(text, coherent_pin=args.pin_enabled or args.coherent_cell)
             elif args.scenario == 'state-sms':
                 from tools.radio_incoming_sms_trace_check import SMS_NVRAM_OFFSET, STORED_RECORD_PREFIX
                 storage = (run / 'nvram/npe3hle/sim_card').read_bytes()
@@ -1023,7 +1042,7 @@ def main():
                                    channel_header='1202')
             from PIL import Image
             with Image.open(cold / 'snap/6210_sms_sent.png') as frame:
-                check_host_sms_sent(frame)
+                check_sms_sent(frame)
         (run / 'acceptance.json').write_text(json.dumps({
             'machine': machine, 'scenario': args.scenario, 'passed': True,
             'launch': launch,

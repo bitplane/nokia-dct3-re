@@ -7,7 +7,7 @@ import sys
 
 
 CONNECT_RE = re.compile(
-    r"GSM service uplink sapi=0 pd=03 message=07 length=2 t=(?P<time>[0-9.]+)")
+    r"GSM service uplink sapi=0 pd=03 message=07 length=2 (?:data=[0-9a-f]+ )?t=(?P<time>[0-9.]+)")
 CONNECT_ACK_RE = re.compile(
     r"RX enqueue type=80 payload=34 .*data=b0[0-9a-f]{18}"
     r"03[0-9a-f]{2}09030f.*t=(?P<time>[0-9.]+)")
@@ -21,15 +21,22 @@ WRITE_RE = re.compile(
     r"old=[0-9a-f]{4} data=(?P<data>[0-9a-f]{4}) "
     r"pc=[0-9a-f]{8} t=(?P<time>[0-9.]+)")
 
+# The command 09 values and the order of the tone set-up are those of the
+# current laboratory call. They are the same for an answer 0, 0.5 or 2 seconds
+# after ringing starts. The first reviewed capture (July 2026, before the
+# later assignment and MM changes) had 08af and set the amplitude and route
+# after the oscillator; the tone itself is unchanged.
 CONTROL_SEQUENCE = (
     ("answer-side lower control", "08", "060b", "1", "05"),
-    ("audio shadow update 1", "09", "08af", "1", None),
-    ("audio shadow update 2", "09", "09a0", "1", None),
-    ("tone table arm", "26", "ffff", "0", None),
-    ("900 Hz oscillator start", "21", "0e10", "0", None),
+    ("audio shadow update 1", "09", "01ff", "1", None),
+    ("audio shadow update 2", "09", "01a0", "1", None),
     ("answer-tone amplitude", "25", "0041", "0", None),
     ("tone route start", "29", "fff7", "0", None),
+    ("route commit", "2f", "0000", "1", None),
+    ("tone table arm", "26", "ffff", "0", None),
+    ("900 Hz oscillator start", "21", "0e10", "0", None),
     ("start commit", "2f", "0000", "1", None),
+    ("audio shadow update 3", "09", "09a0", "1", None),
     ("tone table disarm", "1c", "ffff", "0", None),
     ("tone table clear", "26", "0000", "0", None),
     ("oscillator stop", "21", "0000", "0", None),
@@ -39,8 +46,8 @@ CONTROL_SEQUENCE = (
 
 SHARED_WRITE_SEQUENCE = (
     ("answer control word", "0a8", "860b"),
-    ("oscillator word", "0ae", "0e10"),
     ("amplitude word", "0b6", "0041"),
+    ("oscillator word", "0ae", "0e10"),
     ("oscillator clear", "0ae", "0000"),
 )
 
@@ -96,8 +103,10 @@ def verify(text: str) -> dict[str, float | int]:
         raise ValueError(
             "answer-side command 08 did not fall between Connect and Connect Ack")
 
-    tone_start = matched_controls[4]["time"]
-    tone_stop = matched_controls[10]["time"]
+    tone_start, tone_stop = (
+        next(control["time"] for (label, *_), control
+             in zip(CONTROL_SEQUENCE, matched_controls) if label == wanted)
+        for wanted in ("900 Hz oscillator start", "oscillator stop"))
     tone_duration = tone_stop - tone_start
     if not 0.10 <= tone_duration <= 0.15:
         raise ValueError(

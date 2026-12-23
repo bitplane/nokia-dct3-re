@@ -1036,6 +1036,15 @@ void nokia_sim_card_device::queue_proactive_command(unsigned requested)
 	emit_response(response, command_length + 3);
 }
 
+// General result of the TERMINAL RESPONSE in the command buffer, or -1.
+int nokia_sim_card_device::terminal_result() const
+{
+	for (unsigned at = 0; at + 2 < m_tx_len; at += 2 + m_tx[at + 1])
+		if ((m_tx[at] & 0x7f) == 0x03)
+			return m_tx[at + 1] ? m_tx[at + 2] : -1;
+	return -1;
+}
+
 void nokia_sim_card_device::accept_terminal_response()
 {
 	// Command-details TLV must identify the command fetched above. The ME owns
@@ -1051,7 +1060,17 @@ void nokia_sim_card_device::accept_terminal_response()
 		return;
 	}
 	m_proactive_fetched = false;
-	if (m_proactive_command == 0x21 &&
+	if (m_proactive_command == 0x21 && m_proactive_command_number == 1 &&
+			terminal_result() == 0x20)
+	{
+		// GSM 11.14 12.12: results 2x report a temporary problem and invite the
+		// application to try again. An ME still loading the card or showing an
+		// editor answers "currently unable", so offer the opening text later.
+		m_proactive_command = 0;
+		m_proactive_command_number = 0;
+		m_toolkit_timer->adjust(attotime::from_seconds(8));
+	}
+	else if (m_proactive_command == 0x21 &&
 			m_proactive_command_number != 16 &&
 			m_toolkit_profile >= toolkit_profile::display_text_get_inkey)
 	{

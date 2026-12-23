@@ -16,10 +16,10 @@ def fixture(sms=False):
     before[offset:offset+len(record)]=free
     after=bytearray(before)
     after[offset:offset+len(record)]=record
-    time='25.934003000' if sms else '27.585003000'
-    request='25.934000000' if sms else '27.585000000'
-    header='25.92700000' if sms else '27.58500000'
-    commit='25.94000000' if sms else '27.59000000'
+    time='26.004003000' if sms else '27.585003000'
+    request='26.004000000' if sms else '27.585000000'
+    header='26.00100000' if sms else '27.58500000'
+    commit='26.01000000' if sms else '27.59000000'
     snapshot=f't={time} pc=00291a1c sp=0010f7a0 ram=7ee135db cpu='+','.join(['00000000']*37)
     snapshot+=f' card=m_ins:dc,m_tx_len:{partial:x},m_tx_expected:{len(record):x},m_receiving_body:1,m_selected_file:{fid}'
     snapshot+=f' simi=m_rx_count:{0 if sms else 1},m_rx_ready:0,m_iir:0,m_tx_ready_pending:1,m_uart_tx_count:0 record={free.hex()} partial={record[:partial].hex()}'

@@ -204,6 +204,9 @@ public:
 		return m_outgoing_sms_user_data_length;
 	}
 	bool idle() const { return m_state == u8(state::idle); }
+	// The handset answered the last network-originated message with RP-ERROR.
+	bool incoming_sms_refused() const { return m_incoming_sms_refused; }
+	u8 incoming_sms_refusal_cause() const { return m_incoming_sms_refusal_cause; }
 	bool incoming_service_queued() const
 	{
 		return m_state == u8(state::idle) &&
@@ -438,6 +441,8 @@ private:
 	u8 m_sms_rp_reference = 0;
 	bool m_sms_cp_data_acknowledged = false;
 	bool m_sms_rp_acknowledged = false;
+	bool m_incoming_sms_refused = false;
+	u8 m_incoming_sms_refusal_cause = 0;
 	bool m_sms_status_report_requested = false;
 	u8 m_sms_submit_message_reference = 0;
 	std::array<u8, 20> m_sms_submit_recipient{};

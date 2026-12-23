@@ -35,7 +35,7 @@ class SipProductPreparationTest(unittest.TestCase):
         result = subprocess.run(['make', '--no-print-directory', '--eval', rule,
                                  'sip-config-test'], cwd=ROOT,
                                 capture_output=True, text=True, check=True)
-        self.assertIn('KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter', result.stdout)
+        self.assertIn('KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,wait500,enter', result.stdout)
         self.assertIn('SCRIPT=../mame_nokia_dct3_input_exerciser.lua', result.stdout)
         self.assertIn('NHM2_KEYS=end,waitalerting,send', result.stdout)
         self.assertIn('PRESERVE=0', result.stdout)

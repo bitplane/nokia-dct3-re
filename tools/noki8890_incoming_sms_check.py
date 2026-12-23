@@ -9,10 +9,10 @@ from PIL import Image
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tools.radio_call_lifecycle_common import require_ordered
+from tools.radio_call_lifecycle_common import require_ordered, require_single_sms_delivery
 from tools.noki8890_registration_check import verify as verify_registration
 from tools.radio_incoming_sms_trace_check import (
-    COMMON_CHECKPOINTS, SMS_NVRAM_OFFSET, STORED_RECORD_PREFIX,
+    COMMON_CHECKPOINTS, RP_ACK, SMS_NVRAM_OFFSET, STORED_RECORD_PREFIX, require_cp_ack,
 )
 
 
@@ -23,16 +23,15 @@ def verify(text, storage, *, pcs1900=False):
         'own DSP cipher control', re.compile(
             r'TX packet type=14 payload=12 .*data=0076ffffffffffffffff[0-9a-f]{4}'),
     ),) + COMMON_CHECKPOINTS[5:] + (
-        ('CP ACK', re.compile(r'GSM service uplink sapi=3 pd=09 message=04 length=2')),
-        ('RP ACK', re.compile(r'GSM service uplink sapi=3 pd=09 message=01 length=5 data=8901020240')),
+        RP_ACK,
         ('network CP ACK', re.compile(r'GSM service downlink kind=17 sapi=3 pd=09 message=04 length=2')),
         ('release', re.compile(r'LAPDm service Channel Release acknowledged')),
         ('physical read', re.compile(r'8890_sms_physical: action=read_2')),
         ('read key', re.compile(r'8890_keypad_decoded: key=19\b')),
     )
     require_ordered(text, checkpoints, '8890 incoming SMS')
-    if text.count('PCH IMSI page transmitted channel=60') != 1:
-        raise ValueError('expected exactly one incoming SMS page')
+    require_cp_ack(text, '8890')
+    require_single_sms_delivery(text, 'expected exactly one incoming SMS page')
     if text.count('sim_device: update fid=6f3c record=1 length=176') != 2:
         raise ValueError('expected only delivery and read-status writes')
     expected = b'\x01' + STORED_RECORD_PREFIX[1:]

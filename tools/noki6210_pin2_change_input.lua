@@ -2,18 +2,19 @@
 local directory=assert(debug.getinfo(1,'S').source:match('^@(.*/)'))
 dofile(directory..'noki6210_staged_observe.lua')
 local machine=manager.machine
+local schedule=dofile(directory..'sim_loading_schedule.lua')
 local fields={}
 for _,port in pairs(machine.ioport.ports) do
     for _,field in pairs(port.fields) do fields[field.name]=field end
 end
 local function press(name,when)
-    assert(emu.wait(when-machine.time:as_double()))
+    assert(schedule.wait(when))
     local field=assert(fields[name])
-    machine:logerror(string.format('6210_pin2_input: key=%s state=1 t=%.9f\n',name,machine.time:as_double()))
+    machine:logerror(string.format('6210_pin2_input: key=%s state=1 %s\n',name,schedule.stamp()))
     field:set_value(1)
     assert(emu.wait(0.15))
     field:set_value(0)
-    machine:logerror(string.format('6210_pin2_input: key=%s state=0 t=%.9f\n',name,machine.time:as_double()))
+    machine:logerror(string.format('6210_pin2_input: key=%s state=0 %s\n',name,schedule.stamp()))
     assert(emu.wait(0.85))
     machine.screens[':screen']:snapshot('6210_pin2_key_'..when..'.png')
 end

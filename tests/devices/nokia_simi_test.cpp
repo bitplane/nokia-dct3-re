@@ -418,7 +418,7 @@ private:
 	double m_reference_times[64] = {};
 	unsigned m_reference_count = 0, m_reference_cause_count = 0;
 	unsigned m_snapshot_cause_count = 0;
-	double m_saved_time = 0, m_replay_time = 0;
+	double m_saved_time = 0, m_replay_time = 0, m_header_started = 0;
 	std::stringstream m_checkpoint;
 	// PLMN mutation/restoration nests inside the authorization checkpoint
 	// reused by the later reset and reinsertion sequences.
@@ -469,7 +469,7 @@ private:
 		transmit({0xa0, item.ins, item.p1, item.p2, item.length});
 		bool const reading = item.ins == 0xb2 || item.ins == 0xb0 || item.ins == 0xc0 || item.ins == 0xf2 || !item.length;
 		m_phase = reading ? 30 : 29;
-		m_timer->adjust(attotime::from_msec(reading ? 40 : 5));
+		m_timer->adjust(attotime::from_msec(reading ? 60 : 25));
 	}
 	void transmit_write_body()
 	{
@@ -554,7 +554,7 @@ private:
 			save_checkpoint();
 			transmit({0xa0, 0xc0, 0, 0, 22});
 			m_phase = 31;
-			m_timer->adjust(attotime::from_msec(40)); return;
+			m_timer->adjust(attotime::from_msec(60)); return;
 		case 40:
 			expect(m_count != 0 && m_bytes[0] == 0x3b,
 				"reset or reinsertion delivers ATR through SIMI");
@@ -571,22 +571,28 @@ private:
 				restore_checkpoint(); clear_capture();
 				transmit({0xa0, 0xc0, 0, 0, 22});
 				m_phase = 32;
-				m_timer->adjust(attotime::from_msec(40)); return;
+				m_timer->adjust(attotime::from_msec(60)); return;
 			}
 			clear_capture();
+			m_header_started = machine().time().as_double();
 			transmit({0xa0, 0xa4, 0, 0, 2});
 			m_phase = 2;
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 2:
 			expect(m_count == 1 && m_bytes[0] == 0xa4, "SELECT procedure byte");
+			// Five 12-etu header characters (372 clocks at 3.25 MHz), then the reply.
+			expect(m_cause_count == 2 && m_causes[0] == 0x10 &&
+				std::abs(m_times[0] - m_header_started - 5.0 * 12 * 372 / 3.25e6) < 1e-6 &&
+				std::abs(m_times[1] - m_header_started - 6.0 * 12 * 372 / 3.25e6) < 1e-6,
+				"SELECT header serialized before TX-empty and procedure byte");
 			clear_capture(); transmit({0x3f});
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 3:
 			expect(m_count == 0, "partial SELECT body produces no status"); clear_capture();
 			m_simi->tx_fifo_control_w(4); m_simi->txd_w(0);
 			expect(m_simi->tx_count_r() == 1, "unflushed final body byte");
 			save_checkpoint(); m_simi->tx_fifo_control_w(0);
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 4:
 			expect(m_count == 2 && m_bytes[0] == 0x9f && m_bytes[1] == 22, "SELECT MF completion");
 			expect(m_cause_count == 3 && m_causes[0] == 0x10 && m_causes[1] == 0x40 &&
@@ -594,14 +600,14 @@ private:
 			remember_result(); restore_checkpoint();
 			expect(m_count == 0 && m_simi->tx_count_r() == 1, "restore TX and partial card parser");
 			m_simi->tx_fifo_control_w(0);
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 5:
 			compare_result(); clear_capture(); transmit({0xa0, 0xc0, 0, 0, 22});
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 6:
 			expect(m_count > 0 && m_count < 25, "checkpoint during serialized response");
 			save_checkpoint();
-			m_timer->adjust(attotime::from_msec(40)); return;
+			m_timer->adjust(attotime::from_msec(60)); return;
 		case 7:
 			expect(m_count == 25 && m_bytes[0] == 0xc0 && m_bytes[5] == 0x3f &&
 				m_bytes[6] == 0 && m_bytes[7] == 1 && m_bytes[23] == 0x90 && m_bytes[24] == 0,
@@ -611,79 +617,79 @@ private:
 				"GET RESPONSE TX-empty before 25 serialized receive characters");
 			remember_result(); restore_checkpoint();
 			expect(m_count > 0 && m_count < 25, "restore response prefix");
-			m_timer->adjust(attotime::from_msec(40)); return;
+			m_timer->adjust(attotime::from_msec(60)); return;
 		case 8:
 			compare_result(true);
 			clear_capture(); transmit({0xa0, 0x20, 0, 2, 8});
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 9:
 			expect(m_count == 1 && m_bytes[0] == 0x20, "VERIFY CHV procedure byte");
 			clear_capture(); transmit({0x30, 0x30, 0x30, 0x30, 0xff, 0xff, 0xff, 0xff});
 			expect(m_count == 0, "failed VERIFY status is still queued");
 			save_checkpoint();
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 10:
 			expect(m_count == 2 && m_bytes[0] == 0x98 && m_bytes[1] == 4,
 				"failed VERIFY consumes one attempt");
 			remember_result(); clear_capture(); transmit({0xa0, 0x20, 0, 2, 8});
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 11:
 			expect(m_count == 1 && m_bytes[0] == 0x20, "second VERIFY procedure byte");
 			clear_capture(); transmit({0x30, 0x30, 0x30, 0x30, 0xff, 0xff, 0xff, 0xff});
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 12:
 			expect(m_count == 2 && m_bytes[0] == 0x98 && m_bytes[1] == 4,
 				"second failed VERIFY status");
 			clear_capture(); transmit({0xa0, 0xf2, 0, 0, 22});
-			m_timer->adjust(attotime::from_msec(40)); return;
+			m_timer->adjust(attotime::from_msec(60)); return;
 		case 13:
 			expect(m_count == 25 && m_bytes[19] == 0x83 && m_bytes[21] == 0x81,
 				"STATUS proves second failed VERIFY consumed another attempt before restore");
 			restore_checkpoint();
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 14:
 			compare_result(true); clear_capture(); transmit({0xa0, 0xf2, 0, 0, 22});
-			m_timer->adjust(attotime::from_msec(40)); return;
+			m_timer->adjust(attotime::from_msec(60)); return;
 		case 15:
 			expect(m_count == 25 && m_bytes[0] == 0xf2 && m_bytes[19] == 0x83 && m_bytes[21] == 0x82 &&
 				m_bytes[23] == 0x90 && m_bytes[24] == 0,
 				"STATUS reports restored PIN2 attempts and unchanged PIN1 attempts, without repeating VERIFY");
 			osd_printf_info("SIMI restoration: PASS checkpoints=3 partial_apdu=1 pending_rx=1 security_attempts=1 exact_irq_order=1 exact_deadlines=1 handset_claim=0\n");
 			clear_capture(); transmit({0, 0xf2, 0, 0, 22});
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 16:
 			expect(m_count == 2 && m_bytes[0] == 0x6e && m_bytes[1] == 0,
 				"unsupported class cannot read GSM directory status");
 			clear_capture(); transmit({0x80, 0x20, 0, 2, 8});
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 17:
 			expect(m_count == 2 && m_bytes[0] == 0x6e && m_bytes[1] == 0,
 				"unsupported class cannot begin VERIFY or request its body");
 			clear_capture(); transmit({0xa1, 0xa4, 0, 0, 2});
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 18:
 			expect(m_count == 2 && m_bytes[0] == 0x6e && m_bytes[1] == 0,
 				"unsupported class cannot begin SELECT or change selection");
 			clear_capture(); transmit({0xa0, 0xf2, 0, 0, 22});
-			m_timer->adjust(attotime::from_msec(40)); return;
+			m_timer->adjust(attotime::from_msec(60)); return;
 		case 19:
 			expect(m_count == 25 && m_bytes[5] == 0x3f && m_bytes[6] == 0 &&
 				m_bytes[19] == 0x83 && m_bytes[21] == 0x82 && m_bytes[23] == 0x90 && m_bytes[24] == 0,
 				"valid status after class errors preserves selection and PIN retries");
 			clear_capture(); transmit({0xa0, 0x20, 0, 2, 0});
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 20:
 			expect(m_count == 2 && m_bytes[0] == 0x67 && m_bytes[1] == 0,
 				"zero-length incoming VERIFY rejects length without a procedure byte or 256-byte wait");
 			clear_capture(); transmit({0xa0, 0xf2, 0, 0, 22});
-			m_timer->adjust(attotime::from_msec(40)); return;
+			m_timer->adjust(attotime::from_msec(60)); return;
 		case 21:
 			expect(m_count == 25 && m_bytes[19] == 0x83 && m_bytes[21] == 0x82 &&
 				m_bytes[23] == 0x90 && m_bytes[24] == 0,
 				"next APDU remains aligned and empty VERIFY consumes no PIN attempt");
 			osd_printf_info("SIM card header conformance: PASS unsupported_classes=3 empty_verify=1 retry_preservation=1 following_apdu=1 handset_claim=0\n");
 			clear_capture(); transmit_parameter_case();
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 22:
 			expect(m_count == 2 && m_bytes[0] == (m_parameter_case < 6 ? 0x6b : 0x67) && m_bytes[1] == 0,
 				"invalid fixed parameters reject at the header without accepting a body");
@@ -691,33 +697,33 @@ private:
 			if (++m_parameter_case < std::size(PARAMETER_HEADERS))
 			{
 				--m_phase; transmit_parameter_case();
-				m_timer->adjust(attotime::from_msec(5)); return;
+				m_timer->adjust(attotime::from_msec(25)); return;
 			}
 			transmit({0xa0, 0xf2, 0, 0, 22});
-			m_timer->adjust(attotime::from_msec(40)); return;
+			m_timer->adjust(attotime::from_msec(60)); return;
 		case 23:
 			expect(m_count == 25 && m_bytes[5] == 0x3f && m_bytes[6] == 0 &&
 				m_bytes[19] == 0x83 && m_bytes[21] == 0x82 && m_bytes[23] == 0x90 && m_bytes[24] == 0,
 				"parameter errors preserve selection, retries and the following APDU");
 			osd_printf_info("SIM card parameter conformance: PASS reserved_parameters=6 select_lengths=3 state_preservation=1 following_apdu=1 handset_claim=0\n");
 			clear_capture(); transmit({0xa0, 0xa4, 0, 0, 2});
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 24:
 			expect(m_count == 1 && m_bytes[0] == 0xa4, "DF TELECOM select procedure");
 			clear_capture(); transmit({0x7f, 0x10});
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 25:
 			expect(m_count == 2 && m_bytes[0] == 0x9f && m_bytes[1] == 22, "select DF TELECOM");
 			clear_capture(); transmit({0xa0, 0xa4, 0, 0, 2});
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 26:
 			expect(m_count == 1 && m_bytes[0] == 0xa4, "ADN select procedure");
 			clear_capture(); transmit({0x6f, 0x3a});
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 27:
 			expect(m_count == 2 && m_bytes[0] == 0x9f && m_bytes[1] == 15, "select linear ADN");
 			clear_capture(); transmit_record_case();
-			m_timer->adjust(attotime::from_msec(40)); return;
+			m_timer->adjust(attotime::from_msec(60)); return;
 		case 28:
 		{
 			u8 const expected = RECORD_HEADERS[m_record_case][5];
@@ -734,7 +740,7 @@ private:
 			if (++m_record_case < std::size(RECORD_HEADERS))
 			{
 				--m_phase; transmit_record_case();
-				m_timer->adjust(attotime::from_msec(40)); return;
+				m_timer->adjust(attotime::from_msec(60)); return;
 			}
 			osd_printf_info("SIM record addressing: PASS cases=11 linear_no_wrap=1 absolute_preserves_pointer=1 current_record=1 mode_validation=1 handset_claim=0\n");
 			begin_write_case(); return;
@@ -742,7 +748,7 @@ private:
 		case 29:
 			expect(m_count == 1 && m_bytes[0] == WRITE_CASES[m_write_case].ins, "record-write procedure byte");
 			clear_capture(); transmit_write_body();
-			m_timer->adjust(attotime::from_msec(5)); return;
+			m_timer->adjust(attotime::from_msec(25)); return;
 		case 30:
 		{
 			auto const &item = WRITE_CASES[m_write_case];

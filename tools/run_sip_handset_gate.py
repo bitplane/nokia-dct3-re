@@ -45,11 +45,11 @@ async def run(args):
                 '--null-audio', '--no-tcp', '--no-vad', '--clock-rate=8000',
                 '--bound-addr=127.0.0.1', '--ip-addr=127.0.0.1', f'--local-port={args.sip_port}',
                 f'--auto-answer={args.sip_response}',
-                # DCS late-PIN fixtures end physically; don't race that key
+                # These fixtures end physically; don't race that key
                 # against the older remote eight-second safety hangup.
                 '--duration=30' if (getattr(args, 'signaling_only', False) or
                                     getattr(args, 'dcs1800', False) or
-                                    args.product in ('8290', '8890')) else '--duration=8',
+                                    args.product in ('8210', '8290', '8890')) else '--duration=8',
                 f'--play-file={root / "sip-source.wav"}',
                 '--auto-play']
             if args.record_media:
@@ -273,7 +273,7 @@ def verify_success(root, remote_text, args):
                 verify_call(log, caller='5551234', configured_gsm900=True)
             else:
                 from tools.noki6210_incoming_call_check import verify as verify_call
-                verify_call(log)
+                verify_call(log, coherent_pin=True)
         else:
             if args.product == '8290':
                 from tools.nsb7_sip_check import check as verify_call
@@ -286,7 +286,7 @@ def verify_success(root, remote_text, args):
                 verify_call(log, number=number, configured_gsm900=True)
             else:
                 from tools.noki6210_outgoing_call_check import verify as verify_call
-                verify_call(log, number=number)
+                verify_call(log, number=number, coherent_pin=True)
         if 'uplink' not in counts or counts['uplink'] != 0 or 'dsp_hle: speech tick' in log:
             raise RuntimeError('unclocked signaling fixture unexpectedly produced handset media')
         (root / 'sip-result.json').write_text(json.dumps({

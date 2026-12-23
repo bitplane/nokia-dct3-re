@@ -3,8 +3,9 @@ local source = debug.getinfo(1, 'S').source:sub(2)
 _G.noki8850_security_only = true
 dofile(assert(source:match('^(.*[/])')) .. 'noki8850_security_input.lua')
 local machine = manager.machine
+dofile(assert(debug.getinfo(1, 'S').source:sub(2):match('^(.*[/])')) .. 'toolkit_anchor.lua')
 local input = coroutine.create(function()
-    assert(emu.wait(33))
+    assert(toolkit_wait(33))
     machine.screens[':screen']:snapshot('8850_toolkit_display.png')
     assert(emu.wait(1))
     local key = assert(machine.ioport.ports[':COL.1'].fields['Menu'])

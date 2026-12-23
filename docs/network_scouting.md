@@ -671,6 +671,13 @@ activated the synthetic EEPROM's unmodeled network-lock policy and displayed
 | MCU `0x02` | CHANNEL_CONFIGURE | establishes or releases the recovered logical channel; accepted TCH/F configuration exposes channel code `0xc1` |
 
 RSSI results report two -109 dBm baselines followed by ARFCN 1 at -60 dBm.
+This multistage form is used by the 3210 alone. Its firmware needs the repeated
+scans: reporting -60 dBm from the first one still ends in DEACTIVATE and a
+back-off, and no candidate is chosen. The 3210 posts its second SEARCH_LIST and
+the DEACTIVATE from different tasks about 10 ms apart, in either order depending
+on SIM traffic. The peer therefore answers that SEARCH_LIST as a scan whichever
+arrives first; treating it as a second terminal report lost one scan and delayed
+registration from about 15 to 26 seconds.
 Firmware reconciles the request table, applies its -108 dBm threshold and
 constructs the usable candidate itself. SI blocks are paced at a 51-frame
 multiframe cadence rather than queued behind one interrupt edge.

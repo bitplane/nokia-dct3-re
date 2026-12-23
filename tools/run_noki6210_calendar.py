@@ -10,7 +10,8 @@ import sys
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tools.run_noki6210_acceptance import check_frame, check_output, check_registration
+from tools.run_noki6210_acceptance import (
+    check_frame, check_output, check_registration, write_coherent_config)
 from tools.noki6210_upload_contract import assess
 from tools.noki6210_radio_contract import verify as verify_radio
 from tools.noki6210_staged_check import verify as verify_stage
@@ -136,6 +137,7 @@ def main():
         ):
             directory = run / phase
             directory.mkdir()
+            write_coherent_config(directory / 'cfg')
             if phase == 'cold':
                 shutil.copytree(run / 'entry/nvram', directory / 'nvram')
             command = [str((args.mame or root / 'mame/mame').resolve()), 'npe3hle',
@@ -152,7 +154,7 @@ def main():
             verify_stage(text, runtime=True, selftest=True)
             storage = directory / 'nvram/npe3hle'
             check_registration(text, (storage / 'sim_card').read_bytes(),
-                               preserved_location=phase == 'cold')
+                               preserved_location=phase == 'cold', channel_header='1202')
             rtc = (storage / 'ccont').read_bytes()
             if phase == 'entry':
                 check_entry(text, rtc, midnight=args.midnight, entered=entered, saved=saved)

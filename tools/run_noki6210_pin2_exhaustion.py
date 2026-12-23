@@ -32,7 +32,7 @@ def run_chain(root,output,mame,recover=False,wrong_puk_first=False):
     check_registration(text,card,channel_header='1202')
     check_frames(source/'snap',rejected=True)
     launches=[first['launch']['invocation_id']]
-    command=build_command(root,mame,'npe3hle','pin2_wrong_input',84)
+    command=build_command(root,mame,'npe3hle','pin2_wrong_input',88)
     for attempt in (2,3):
         before=(source/'nvram/npe3hle/sim_card').read_bytes()
         expected=bytearray(profile(3,True))
@@ -41,7 +41,7 @@ def run_chain(root,output,mame,recover=False,wrong_puk_first=False):
             raise ValueError('PIN2 predecessor differs from exact expected card')
         target=output/f'wrong-{attempt}'
         text,initial,launch=run_retained_security(source,target,command,
-            root/'tools/noki6210_pin2_wrong_input.lua',84,dict(os.environ))
+            root/'tools/noki6210_pin2_wrong_input.lua',88,dict(os.environ))
         if initial!=before or launch['invocation_id'] in launches:
             raise ValueError('cold PIN2 launch identity or initial card differs')
         launches.append(launch['invocation_id'])
@@ -51,8 +51,8 @@ def run_chain(root,output,mame,recover=False,wrong_puk_first=False):
         check_frames(target/'snap',rejected=True,blocked=attempt==3)
         source=target
     if recover:
-        stages=([('wrong-puk2','puk2_wrong_input',88)] if wrong_puk_first else [])
-        stages += [('puk2-recovery','puk2_input',88),('new-pin2-cold','puk2_reauth_input',84)]
+        stages=([('wrong-puk2','puk2_wrong_input',92)] if wrong_puk_first else [])
+        stages += [('puk2-recovery','puk2_input',92),('new-pin2-cold','puk2_reauth_input',88)]
         for name,script,seconds in stages:
             target=output/name
             before=(source/'nvram/npe3hle/sim_card').read_bytes()

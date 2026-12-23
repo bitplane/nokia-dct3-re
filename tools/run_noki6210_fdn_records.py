@@ -29,13 +29,13 @@ def run_chain(root,output,mame,edit=False,erase=False,wrong_write_first=False):
     check_activation(text,(source/'nvram/npe3hle/sim_card').read_bytes(),0)
     activation_frames(source/'snap',0)
     ids=[first['launch']['invocation_id']]
-    command=build_command(root,mame,'npe3hle','fdn_write',86)
+    command=build_command(root,mame,'npe3hle','fdn_write',90)
     stages=([('wrong','fdn_write_wrong',72)] if wrong_write_first else [])
-    stages += [('write','fdn_write',86),('read','fdn_read',68)]
+    stages += [('write','fdn_write',90),('read','fdn_read',72)]
     if edit:
-        stages += [('edit','fdn_edit',88),('edited-read','fdn_read',68)]
+        stages += [('edit','fdn_edit',92),('edited-read','fdn_read',72)]
     if erase:
-        stages += [('cancel','fdn_cancel',80),('erase','fdn_erase',80),('empty','fdn_empty',62)]
+        stages += [('cancel','fdn_cancel',84),('erase','fdn_erase',84),('empty','fdn_empty',66)]
     for mode,script,seconds in stages:
         target=output/mode
         before=(source/'nvram/npe3hle/sim_card').read_bytes()

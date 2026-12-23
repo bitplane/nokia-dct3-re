@@ -56,12 +56,13 @@ retained[#retained+1]=space:install_write_tap(0x20034,0x20037,'sim_state_tx',fun
     observe('tx',byte)
     local header=puk and string.char(0xa0,0x2c,0,0,16) or pin and string.char(0xa0,0x20,0,1,8) or string.char(0xa0,0xdc,1,4,length)
     if not requested and tail==header then pending=true end
-    -- Save scheduling reaches the next TX instruction; verify the resulting
-    -- FIFO count in pre-save rather than claiming the request-time count.
-    if buffered and pending and sent==partial-1 and not requested then
+    -- MAME saves at the next timer expiry. Arm one before firmware can queue
+    -- another byte; pre-save still verifies the resulting FIFO count.
+    if buffered and pending and sent==partial and not requested then
         requested=true
         machine:logerror(string.format('nse2_sim_state: requested=1 sent=%d t=%.9f\n',sent,machine.time:as_double()))
         machine:save('nse2_sim_pending')
+        assert(coroutine.resume(coroutine.create(function() emu.wait(1e-6) end)))
     end
 end)
 retained[#retained+1]=space:install_write_tap(0x2003c,0x2003f,'sim_state_flush',function(_,value,mask)

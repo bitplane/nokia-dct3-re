@@ -1,9 +1,10 @@
 -- Card-owned proactive command and physical NHM-3 dismissal.
 local source = debug.getinfo(1, 'S').source:sub(2)
 dofile(assert(source:match('^(.*[/])')) .. 'noki6250_runtime_observe.lua')
+dofile(assert(source:match('^(.*[/])')) .. 'toolkit_anchor.lua')
 local machine = manager.machine
 local input = coroutine.create(function()
-    assert(emu.wait(33))
+    assert(toolkit_wait(33))
     machine.screens[':screen']:snapshot('6250_toolkit_display.png')
     assert(emu.wait(1))
     local key = assert(machine.ioport.ports[':COL.1'].fields['Left Softkey / Menu'])

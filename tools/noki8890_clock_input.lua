@@ -39,6 +39,7 @@ local input = coroutine.create(function()
         if not press(item[1], item[2]) then return end
     end
     machine.screens[':screen']:snapshot('8890_date_entered.png')
+    if _G.noki8890_date_hold and not _G.noki8890_date_hold() then return end
     if not press(1, 'Menu') then return end
     if not emu.wait(3) then return end
     machine.screens[':screen']:snapshot('8890_date_after.png')

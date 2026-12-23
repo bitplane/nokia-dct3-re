@@ -131,6 +131,7 @@ private:
 	void accept_terminal_profile();
 	void queue_proactive_command(unsigned requested);
 	void accept_terminal_response();
+	int terminal_result() const;
 	void accept_envelope();
 	u8 proactive_command_length() const;
 	void process_chv();

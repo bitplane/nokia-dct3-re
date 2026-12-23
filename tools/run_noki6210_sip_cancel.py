@@ -26,7 +26,8 @@ def check_product_result(run, restore_idle=False):
             raise ValueError('incoming call did not start after idle restoration')
         if json.loads((run / 'sip-result.json').read_text()).get('epoch') != 2:
             raise ValueError('idle restoration did not invalidate the original host epoch')
-    check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes())
+    check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes(),
+                       channel_header='1202')
     if '6210_sip_cancel: physical Exit' not in text:
         raise ValueError('missed-call notification was not physically dismissed')
     with Image.open(run / 'snap/6210_sip_missed_call.png') as frame:
@@ -116,13 +117,15 @@ def main():
             from PIL import Image
             text = (run / 'error.log').read_text(errors='replace')
             verify(text, runtime=True, selftest=True)
-            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes())
+            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes(),
+                               channel_header='1202')
             if args.restore_outgoing_pending or args.restore_outgoing_connected_signaling:
                 if ('LUA ERROR' in text.upper() or '6210_state: FAIL' in text or
                         'state_roundtrip: result=pass scenario=call' not in text):
                     raise ValueError('outgoing call architecture did not restore exactly')
                 before_save = text.split('6210_state: scenario=call event=saved', 1)[0]
-                check_registration(before_save, (run / 'nvram/npe3hle/sim_card').read_bytes())
+                check_registration(before_save, (run / 'nvram/npe3hle/sim_card').read_bytes(),
+                                   channel_header='1202')
             if ('6210_call_physical: action=send' not in text or
                     '6210_keypad_decoded: key=0e' not in text):
                 raise ValueError('outgoing SIP fixture did not physically decode Send')
@@ -134,13 +137,15 @@ def main():
             from PIL import Image
             text = (run / 'error.log').read_text(errors='replace')
             verify(text, runtime=True, selftest=True)
-            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes())
+            check_registration(text, (run / 'nvram/npe3hle/sim_card').read_bytes(),
+                               channel_header='1202')
             if args.restore_incoming_connected_signaling:
                 if ('LUA ERROR' in text.upper() or '6210_state: FAIL' in text or
                         'state_roundtrip: result=pass scenario=incoming_connected' not in text):
                     raise ValueError('incoming connected architecture did not restore exactly')
                 check_registration(text.split('6210_state: scenario=incoming_connected event=saved', 1)[0],
-                                   (run / 'nvram/npe3hle/sim_card').read_bytes())
+                                   (run / 'nvram/npe3hle/sim_card').read_bytes(),
+                                   channel_header='1202')
             for name in ('6210_host_registered_idle.png',
                          '6210_sip_connected_after_restore.png' if args.restore_incoming_connected_signaling else
                          '6210_after_incoming_call.png'):

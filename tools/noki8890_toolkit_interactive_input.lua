@@ -2,6 +2,7 @@
 local directory = assert(debug.getinfo(1, 'S').source:sub(2):match('^(.*[/])'))
 dofile(directory .. 'noki8890_clock_read.lua')
 local machine = manager.machine
+dofile(assert(debug.getinfo(1, 'S').source:sub(2):match('^(.*[/])')) .. 'toolkit_anchor.lua')
 local function key(name)
     for _, port in pairs(machine.ioport.ports) do
         if port.fields[name] then return port.fields[name] end
@@ -20,7 +21,7 @@ local input = coroutine.create(function()
     local function snapshot(phase)
         machine.screens[':screen']:snapshot('8890_toolkit_interactive_' .. phase .. '.png')
     end
-    assert(emu.wait(70))
+    assert(toolkit_wait(39))
     snapshot('display')
     press('Menu', 'dismiss')
     assert(emu.wait(3))

@@ -88,6 +88,8 @@ void nokia_gsm_session_device::device_start()
 	save_item(NAME(m_sms_rp_reference));
 	save_item(NAME(m_sms_cp_data_acknowledged));
 	save_item(NAME(m_sms_rp_acknowledged));
+	save_item(NAME(m_incoming_sms_refused));
+	save_item(NAME(m_incoming_sms_refusal_cause));
 	save_item(NAME(m_sms_status_report_requested));
 	save_item(NAME(m_sms_submit_message_reference));
 	save_item(NAME(m_sms_submit_recipient));
@@ -189,6 +191,8 @@ void nokia_gsm_session_device::device_reset()
 	m_sms_rp_reference = 0;
 	m_sms_cp_data_acknowledged = false;
 	m_sms_rp_acknowledged = false;
+	m_incoming_sms_refused = false;
+	m_incoming_sms_refusal_cause = 0;
 	m_sms_status_report_requested = false;
 	m_sms_submit_message_reference = 0;
 	m_sms_submit_recipient.fill(0);
@@ -789,6 +793,8 @@ nokia_gsm_session_device::downlink_acknowledged()
 		}
 		m_sms_cp_data_acknowledged = false;
 		m_sms_rp_acknowledged = false;
+		m_incoming_sms_refused = false;
+		m_incoming_sms_refusal_cause = 0;
 		return queue_downlink(downlink_kind::incoming_sms_cp_data,
 				data.data.data(), data.length, 3);
 	}
@@ -1797,6 +1803,9 @@ nokia_gsm_session_device::receive_layer3(
 		{
 			m_sms_rp_acknowledged =
 					sms.kind == gsm::sms::uplink_kind::rp_ack;
+			m_incoming_sms_refused = !m_sms_rp_acknowledged &&
+					m_incoming_service == u8(incoming_service::sms);
+			m_incoming_sms_refusal_cause = sms.rp_cause;
 			const auto acknowledge = m_network->sms_cp_ack(information[0]);
 			m_state = u8(state::awaiting_sms_cp_ack_acknowledgement);
 			return queue_downlink(downlink_kind::sms_cp_ack,

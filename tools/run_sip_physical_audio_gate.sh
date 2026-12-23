@@ -81,7 +81,7 @@ case "$direction" in
         if [[ "$product" == 3210 ]]; then
             keys='1,2,3,4,5,enter,wait500,waitbuzzer,enter'
         elif [[ "$product" == 3330 ]]; then
-            keys='1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter'
+            keys='1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,wait500,enter'
             key_duration=220 key_gap=280
         elif [[ "$product" == 3410 ]]; then
             keys='end,waitalerting,send'

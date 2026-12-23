@@ -7,14 +7,16 @@ import pathlib
 import re
 
 
+# Bit 6 of the CC message type is N(SD), the handset's own send number, which
+# depends on the MM and CC messages before it; either value is accepted.
 EVENTS = (
-    ("START DTMF", re.compile(r"GSM service uplink .*data=83352c35 ")),
+    ("START DTMF", re.compile(r"GSM service uplink .*data=83(?:35|75)2c35 ")),
     ("DTMF accepted", re.compile(r"gsm_session: DTMF start digit=35 count=1 ")),
-    ("STOP DTMF", re.compile(r"GSM service uplink .*data=8371 ")),
+    ("STOP DTMF", re.compile(r"GSM service uplink .*data=83(?:31|71) ")),
     ("DTMF stopped", re.compile(r"gsm_session: DTMF stop digit=35 count=1 ")),
-    ("HOLD", re.compile(r"GSM service uplink .*data=8318 ")),
+    ("HOLD", re.compile(r"GSM service uplink .*data=83(?:18|58) ")),
     ("call held", re.compile(r"gsm_session: call held count=1 ")),
-    ("RETRIEVE", re.compile(r"GSM service uplink .*data=835c ")),
+    ("RETRIEVE", re.compile(r"GSM service uplink .*data=83(?:1c|5c) ")),
     ("call retrieved", re.compile(r"gsm_session: call retrieved count=1 ")),
 )
 

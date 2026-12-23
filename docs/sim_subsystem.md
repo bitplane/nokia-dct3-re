@@ -141,13 +141,20 @@ search; it now ends.
 Since 2026-12-22 the 6210/6250 Toolkit gates run on the coherent cell. On the
 legacy fixture the scanned carrier is ARFCN 1, not the configured 35/19. On the
 coherent cell under serialized SIMI timing, the six 6210 Toolkit gates pass.
-The six 6250 gates did not, and the cause is a narrow race in the firmware
-(2026-12-22). MM's `03ec` arrives at 10.469 s, between the search's camp
-request (10.366 s) and its CHANNEL_CHANGED_CNF (10.651 s). RR then reports
+The six 6250 gates did not. MM's `03ec` arrived at 10.469 s, between the search's
+camp request (10.366 s) and its CHANNEL_CHANGED_CNF (10.651 s). RR then reports
 limited service (`07ee` -> `1587`) instead of normal service (`07ed` ->
 `1584`), and the handset waits for its own retry timers: it reselects at 341 s
-and registers at 384 s. The 6210's selection lands 68 ms after its CNF, so it
-asks for a fresh camp (`15ae` -> `03ed`) and registers at once.
+and registers at 384 s. The 6210's selection landed 68 ms after its CNF, so it
+asked for a fresh camp (`15ae` -> `03ed`) and registered at once.
+
+That window was the radio peer's fault. It held the CNF for a common-control
+change on the serving carrier until its next BCCH block slot, 285 ms, while every
+other channel change was confirmed in 5 ms. In a native NPE-3 DSP run the
+firmware issues its next channel request 15 ms after the camp request and random
+access 8 ms after that, so the DSP confirms within a frame or two. The peer now
+does the same (2026-12-22). Before that, the 8210 failed to register whenever PIN
+entry ended inside a 0.3 s window; it now registers across the whole tested range.
 
 That prototype was also only half of the timing. A T=0 character is 12 etu of
 372 clocks, 1.374 ms at the 3.25 MHz SIM clock given in Nokia's service
@@ -157,8 +164,41 @@ the 6210 and 6250 Toolkit profiles both register normally at 11.5 s.
 The 8210's missing STATUS is not a fault either. Its idle poll runs on a 31 s
 grid (31, 62, 93, 124 s). Start-up SIM traffic that runs later makes it skip
 the first slot, so the pending Toolkit command is announced at 62 s, after the
-gate's 43 s run has ended. The gates' fixed input schedules have to follow the
-slower SIM before this timing can be enabled.
+gate's old 43 s run ended.
+
+SIMI now uses both halves of that timing. Input schedules follow the card
+instead of the clock: `tools/toolkit_anchor.lua` counts from the first FETCH,
+and `tools/sim_loading_schedule.lua` starts menu navigation once the card has
+been quiet for 3.5 s after the PIN. The second helper logs a key's planned slot
+as `t=` and its emulated time as `at=`. Loading after a PIN lasts until about
+18-21 s, and handsets can ignore Menu for some 3 s more.
+
+A text delivered during that loading is refused: the 6210 and 6250 answer
+RP-ERROR cause 111 and store nothing. The laboratory service centre keeps the
+message and tries again five seconds later, up to three times. It does not
+repeat a refusal for a full store (cause 22). The call adapter
+reports `rejected` after the last refusal; it used to report `delivered`.
+
+The slower SIM also exposed these faults in the laboratory models (2026-12-23):
+
+- The radio peer stopped broadcasting the serving cell for good when a neighbour
+  BCCH reading took the last slot of a report cycle. The handset stayed camped on
+  a silent cell and never saw its pages. The cycle now restarts.
+- The Toolkit card forgot an opening DISPLAY TEXT that the handset answered with
+  `20` (terminal currently unable to process). GSM 11.14 12.12 lets the card try
+  again later; it now offers the text again after eight seconds.
+- The type-`83` measurement reported the level of the cell the peer had last
+  committed, not of the carrier the receiver was tuned to. After a reselection
+  the handset saw no gain and went back after the five seconds of 3GPP TS 45.008
+  6.6.2. The 3310, 3330, 3410 and 5210 now stay on the new cell at the first try.
+- A handset that stays has nothing further to configure, and the peer waited for
+  a second channel configuration before it called the new cell serving. The 3310,
+  3410 and 5210 publish the old cell as a neighbour of the new one; that list now
+  commits the cell, as it already did for the 3210.
+- An idle fill block that followed an accepted I frame replaced the frame's
+  acknowledgement when it arrived before that had gone out. The handset then
+  repeated the frame unanswered, and CONNECT waited behind it: an encrypted
+  incoming 3330 call was answered but never connected.
 
 The card accepts a checksum-valid T=0 PTS request only before its first APDU.
 `ff 00 ff` retains default F/D; explicit default `ff 10 11 fe` is echoed.

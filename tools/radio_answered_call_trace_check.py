@@ -12,7 +12,9 @@ CHECKPOINTS = (
         r"03[0-9a-f]{2}21062e094001006301")),
     ("TCH/F channel configuration", re.compile(
         r"TX packet type=02 payload=20 .*"
-        r"data=041202860271012fc12b0001002b00042b000000")),
+        # Byte 3 shifts with the call's timing (86, then 64 once
+        # registration carried MM Information); the rest is the TCH/F contract.
+        r"data=041202[0-9a-f]{2}0271012fc12b0001002b00042b000000")),
     ("Assignment Complete", re.compile(
         r"GSM service uplink sapi=0 pd=06 message=29 length=3")),
     ("organic CC Connect", re.compile(

@@ -1,6 +1,7 @@
 -- Own NPE-3 physical replies to card-owned DISPLAY TEXT/INKEY/INPUT.
 local directory = assert(debug.getinfo(1, 'S').source:sub(2):match('^(.*[/])'))
 dofile(directory .. 'noki6210_staged_observe.lua')
+dofile(directory .. 'toolkit_anchor.lua')
 local machine = manager.machine
 local function key(name)
     for _, port in pairs(machine.ioport.ports) do
@@ -17,7 +18,7 @@ local input = coroutine.create(function()
         field:set_value(0)
         assert(emu.wait(1.85))
     end
-    assert(emu.wait(33))
+    assert(toolkit_wait(33))
     machine.screens[':screen']:snapshot('6210_toolkit_interactive_display.png')
     press('Left Softkey / Menu', 'dismiss')
     assert(emu.wait(3))
@@ -34,6 +35,7 @@ local input = coroutine.create(function()
     if _G.noki6210_toolkit_menu then
         press('Left Softkey / Menu', 'menu')
         press('Scroll Up', 'menu_last')
+        assert(emu.wait(1)) -- the entry's icon animates for its first 0.75 s
         machine.screens[':screen']:snapshot('6210_toolkit_menu_entry.png')
         press('Left Softkey / Menu', 'menu_open')
         machine.screens[':screen']:snapshot('6210_toolkit_menu_items.png')

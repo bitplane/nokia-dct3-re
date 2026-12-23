@@ -105,16 +105,16 @@ def check_puk_phase(text,initial,final,name,*,puk_attempts=10):
         expected=[(0x9840 if puk_attempts==1 else 0x9804,0,puk_attempts-1)] if wrong else [(0x9000,3,10)]
         if statuses(text,0x20) or statuses(text,0x2c)!=expected:
             raise ValueError('PUK phase requires its exact UNBLOCK result/allowance and no VERIFY')
-        items=[(8+i,'Keypad '+str(9 if wrong else i+1)) for i in range(8)]+[(16,'Left Softkey / Menu')]
+        items=[(10+i,'Keypad '+str(9 if wrong else i+1)) for i in range(8)]+[(18,'Left Softkey / Menu')]
         for group in (0,1):
-            items += [(20+group*8+i,'Keypad '+str(digit)) for i,digit in enumerate((2,4,6,8))]
-            items.append((24+group*8,'Left Softkey / Menu'))
+            items += [(22+group*8+i,'Keypad '+str(digit)) for i,digit in enumerate((2,4,6,8))]
+            items.append((26+group*8,'Left Softkey / Menu'))
         if not wrong:items.append((52,'Left Softkey / Menu'))
         contacts(text,'6250_puk_input',items)
         selectors=[]
         if re.findall(r'header cla=a0 ins=2c p1=00 p2=(\w\w) p3=10',text)!=['00']:
             raise ValueError('PUK recovery must address UNBLOCK CHV1 exactly once')
-        ordered=[('confirm',r'6250_puk_input: key=Left Softkey / Menu state=1 t=32\.'),
+        ordered=[('confirm',r'6250_puk_input: key=Left Softkey / Menu state=1 t=34\.'),
                  ('result',rf'SIM status ins=2c sw={("9840" if puk_attempts==1 else "9804") if wrong else "9000"}')]
         if wrong:
             if 'LAPDm Location Updating Accept acknowledged' in text:
@@ -167,11 +167,14 @@ def check_puk_phase(text,initial,final,name,*,puk_attempts=10):
     require_ordered(text,ordered,'6250 PUK lifecycle')
 
 
+# The two phases of the flashing 'SIM blocked' note.
+BLOCKED_NOTE=('87e8208502b6de9a3f3ff16396408599abb8c863f6fa0d92678ec117fc567f3c',
+              '2f5d94d74625776d287cd5d7d452943865fee0755ba56b93920a94b85408d029')
 PUK_FRAMES={
-    'prompt':'87e8208502b6de9a3f3ff16396408599abb8c863f6fa0d92678ec117fc567f3c',
+    'prompt':'b840bd73b7e6702b43340fd743808d67d428823822a5c50acc9b42a15ca5717c',
     'new_pin':'2175c020da9e667de3adf54a2fad22991e9cb713f10459a71e40d7dcfbdfce7d',
     'confirm':'56857396bfdf762074a04bc14a8d1d23654b87460003c51a6c0548a18367293e',
-    # Captured 0.8 s after the confirmation, before the phone registers and the
+    # Captured 1.5 s after the confirmation, with the tick complete and before the
     # network's time replaces the note; the same with or without a prior wrong PUK.
     'result':'b358d01988adefc3dfc51a5352b485d1802d16f9e5f600e047c723a43cf514a6',
     'idle':FRAMES['idle'],'menu':FRAMES['menu'],
@@ -182,19 +185,19 @@ def check_puk_frames(phase,name,*,after_wrong=False,remaining=9):
     if name=='blocked':
         for index in (1,2,3):
             check_rgb_frame(phase/f'snap/6250_pin_exhaust_{index}.png',
-                            FRAMES['error'] if index<3 else PUK_FRAMES['prompt'])
+                            FRAMES['error'] if index<3 else BLOCKED_NOTE)
     elif name=='puk':
         for frame,digest in PUK_FRAMES.items():
             check_rgb_frame(phase/f'snap/6250_puk_{frame}.png',digest)
     elif name=='wrong-puk':
         for frame in ('prompt','new_pin','confirm','result'):
             digest=(('caf22794fcff62acbed78a4c3ca92c745b64565b225ba3c6ea1c3390919b0be1' if remaining==0 else
-                     '2f5d94d74625776d287cd5d7d452943865fee0755ba56b93920a94b85408d029')
+                     BLOCKED_NOTE)
                     if frame=='result' else PUK_FRAMES[frame])
             check_rgb_frame(phase/f'snap/6250_puk_{frame}.png',digest)
     elif name=='permanent':
         # These fixture-stage filenames are not PUK-editor ownership claims.
-        frames={'prompt':PUK_FRAMES['prompt'],
+        frames={'prompt':BLOCKED_NOTE,
                 'new_pin':'75f87a3ff51cf07847b36fd97efb2f2ed8bf128147d96dd384b0ed38a97cc432',
                 'confirm':'a64e3f1a7c4f7206f56c8c668706edd6eccec4a46593ec2433b8fc8f58fb202e',
                 'result':'02d7b33102fdfc682bb0b863290d377ca584d294409d5e3d003abf7d8025a9a5',

@@ -30,7 +30,7 @@ def main():
         source=None
         for i in range(1,4):
             target=run/f'wrong-pin{i}'
-            command=common+[str(target)]+options+['--pin-action','wrong','--seconds','14']
+            command=common+[str(target)]+options+['--pin-action','wrong','--seconds','16']
             if source:
                 command+=['--pin-card',str(source)]
             with (run/f'wrong-pin{i}.log').open('w') as stream:
@@ -67,7 +67,7 @@ def main():
         (target/'acceptance.json').write_text(json.dumps(checked,indent=2)+'\n')
         print('NSE-2 wrong PUK1 PASS; remaining=9',flush=True)
         target=run/'cold'
-        command=common+[str(target)]+options+['--pin-card',str(source),'--pin-action','blocked','--puk-attempts','9','--seconds','14']
+        command=common+[str(target)]+options+['--pin-card',str(source),'--pin-action','blocked','--puk-attempts','9','--seconds','16']
         with (run/'cold.log').open('w') as stream:
             run_stage(command,root,stream)
         with Image.open(target/'snap/nse2_7.png') as blocked, Image.open(target/'snap/nse2_pin_blocked.png') as prompt:
@@ -78,7 +78,7 @@ def main():
         with (run/'recover.log').open('w') as stream:
             run_stage(command,root,stream)
         source=run/'recover/nvram/nse2r4v/sim_card'
-        command=common+[str(run/'reauth')]+options+['--pin-card',str(source),'--pin-action','reauth','--seconds','14']
+        command=common+[str(run/'reauth')]+options+['--pin-card',str(source),'--pin-action','reauth','--seconds','16']
         with (run/'reauth.log').open('w') as stream:
             run_stage(command,root,stream)
         if (run/'reauth/nvram/nse2r4v/sim_card').read_bytes()!=source.read_bytes():

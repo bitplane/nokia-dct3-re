@@ -69,8 +69,8 @@ def run_chain(root,output,mame,resume=False):
                 raise ValueError('first PIN2 predecessor input provenance differs')
         else:
             _,_,launch=retained(blocked/f'wrong-{attempt-1}',source,
-                build_command(root,mame,'npe3hle','pin2_wrong_input',84),
-                root/'tools/noki6210_pin2_wrong_input.lua',84,True)
+                build_command(root,mame,'npe3hle','pin2_wrong_input',88),
+                root/'tools/noki6210_pin2_wrong_input.lua',88,True)
         if launch['invocation_id'] not in launches or launch['invocation_id'] in observed:
             raise ValueError('PIN2 predecessor launch chain differs')
         observed.add(launch['invocation_id'])
@@ -82,11 +82,11 @@ def run_chain(root,output,mame,resume=False):
         check_frames(source/'snap',rejected=True,blocked=attempt==3)
         check_registration(text,card,preserved_location=attempt>1,channel_header='1202')
     source=blocked/'wrong-3'
-    command=build_command(root,mame,'npe3hle','puk2_wrong_input',88)
+    command=build_command(root,mame,'npe3hle','puk2_wrong_input',92)
     for attempt in range(1,11):
         target=output/f'wrong-puk2-{attempt:02}'
         text,initial,launch=retained(source,target,command,
-            root/'tools/noki6210_puk2_wrong_input.lua',88,resume)
+            root/'tools/noki6210_puk2_wrong_input.lua',92,resume)
         if launch['invocation_id'] in launches:
             raise ValueError('reused PUK2 launch identity')
         launches.add(launch['invocation_id'])
@@ -99,7 +99,7 @@ def run_chain(root,output,mame,resume=False):
     # A correct-PUK pattern after permanent exhaustion must not restore PIN2.
     target=output/'permanent-cold'
     text,initial,launch=retained(source,target,command,
-        root/'tools/noki6210_puk2_input.lua',88,resume)
+        root/'tools/noki6210_puk2_input.lua',92,resume)
     if launch['invocation_id'] in launches:
         raise ValueError('reused permanent-control launch identity')
     launches.add(launch['invocation_id'])

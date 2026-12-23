@@ -163,7 +163,7 @@ class RunnerTests(unittest.TestCase):
 
     def test_scenario_commands_and_storage(self):
         expected = {
-            'toolkit-interactive': (65, None, None),
+            'toolkit-interactive': (100, None, None),
             'pin-registration': (45, None, None),
             'late-pin-boundary': (45, '--late-boundary', None),
             'late-pin-registration': (45, '--coherent-late', ()),

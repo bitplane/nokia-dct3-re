@@ -1919,9 +1919,12 @@ Request `05087000f000fffe20080910101032547698`. Exact contention UA,
 Location Updating Accept and release bytes reach both MCU consumers;
 the same link states `4 -> 3 -> 0` and acknowledgement payloads are
 required. PIN-gated startup adds three earlier packets: this run's SABM
-is TX45 and acknowledgement/release requests are TX46..48 rather than
-the older TX42/TX43..45. The shared checker takes those explicit ordinals
-without changing its default or weakening payload/consumer checks.
+is TX45, against TX42 without a PIN. The lab network has sent MM Information
+with the registration since 2026-12-10, so the handset acknowledges three
+frames (Accept, MM Information, Channel Release) in TX46..48 and TX49 returns
+the receiver. Every call or SMS connection carries one frame fewer, because the
+time no longer accompanies it. The checkers require the MM Information block
+itself, not only the extra acknowledgement.
 
 Firmware writes exactly registered EF_LOCI
 `ffffffff00f1100001ff00` through SIMI, returns to common control and
@@ -1951,12 +1954,36 @@ change `3 -> 2`; LOCI and all files remain unmodified.
 ```
 
 Acceptance combines physical PIN and phone-code evidence, exact request
-variants and their ordering after VERIFY, the contiguous 57-entry TX inventory,
+variants and their ordering after VERIFY, the contiguous 58-entry TX inventory,
 MCU consumer/release checks, SIMI writes versus cold non-writes,
 complete initial/final card comparisons and full clean-idle pixels.
 This is authenticated lab-HLE registration, not native DSP/RF or network
 authentication/ciphering. PIN-enabled outgoing-call/SMS acceptance is
 qualified below; PIN-enabled save-state boundaries remain separate work.
+
+### Rebuilding the storage the SIP gates start from
+
+The six `verify-8290-sip-*` gates take `SIP_WAVEFORM_NVRAM_DIR`. One command
+rebuilds that storage from the firmware image in about a minute:
+
+```sh
+.venv/bin/python tools/provision_noki8290_pin_storage.py tmp/nsb7-pin-storage
+make verify-8290-sip-incoming-media SIP_WAVEFORM_NVRAM_DIR=$PWD/tmp/nsb7-pin-storage/ready/nvram
+```
+
+It boots erased storage, applies the two checksum fixtures and the retry-count
+fixture above, then sets the clock, turns Net monitor off and registers the PIN
+card fresh and cold through physical keys. The checker above accepts those runs;
+it picks the reviewed 13:47, 13:48 or 13:49 idle frame from the run's own CCONT
+log. A last run sets 13:47 again and stops 45 seconds later, because the gates
+check every clock tick from 13:47:45. The original capture reached that time only
+because a CCONT bug, since fixed, reset the seconds at each boot.
+
+The `--release`, `--paging`, `--addressed-page` and `--page-response` modes of
+`nsb7_radio_check.py` describe runs that stopped before background measurement
+was answered. The lab network now answers it, so those modes no longer match a
+current run. `--physical-call`, the PIN incoming call and SMS delivery were
+requalified on 2026-12-23.
 
 ## PIN-authenticated call and SMS composition
 
@@ -1998,7 +2025,7 @@ credentials, retries and location data are preserved.
 ```
 
 Authentication and radio-startup scopes are kept as raw trace slices:
-the last physical phone-code release bounds authentication, and TX58
+the last physical phone-code release bounds authentication, and TX59
 bounds the first post-registration service. No log bytes or guest state
 are rewritten to make the inherited protocol checks pass. This qualifies
 PIN-authenticated outgoing call control and incoming/read/reply SMS.

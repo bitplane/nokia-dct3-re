@@ -5,6 +5,11 @@ import hashlib
 import pathlib
 import re
 
+try:
+    from .radio_call_lifecycle_common import require_single_sms_delivery
+except ImportError:
+    from radio_call_lifecycle_common import require_single_sms_delivery
+
 
 SMS_NVRAM_OFFSET = 50 * 32 + 11 + 9 + 16
 SMS_RECORD_SIZE = 176
@@ -59,5 +64,5 @@ def require_ordered(
 
 def require_single_transport(log: str) -> None:
     require_ordered(log, TRANSPORT_CLOSURE)
-    if len(re.findall(r"PCH IMSI page transmitted channel=60", log)) != 1:
-        raise ValueError("ordinary SMS did not use exactly one IMSI page")
+    require_single_sms_delivery(
+        log, "ordinary SMS did not use exactly one IMSI page")

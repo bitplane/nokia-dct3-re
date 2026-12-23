@@ -34,7 +34,7 @@ def check_cold_input(initial,predecessor,*,retries=3,pin2='8765',puk2=10):
         raise ValueError('cold PIN2 input must retain the complete physically installed predecessor card')
 
 
-def mame_command(binary,root,phase,script,seconds=84):
+def mame_command(binary,root,phase,script,seconds=88):
     return [str(binary),'nhm3hle','-rompath',f'{phase / "roms"};{root / "roms"}',
             '-nvram_directory','nvram','-cfg_directory','cfg','-noreadconfig',
             '-autoboot_script',str(script),'-autoboot_delay','0','-seconds_to_run',str(seconds),
@@ -182,7 +182,7 @@ def main():
                              pin2='2468' if kind=='recheck' else '8765',puk2=puk_attempts)
             if not retained:(cold/'initial_sim_card.bin').write_bytes(initial)
             script=root/'tools'/scripts[kind]
-            command=mame_command(binary,root,cold,script,90 if kind in ('puk2','puk2-reject') else 84)
+            command=mame_command(binary,root,cold,script,94 if kind in ('puk2','puk2-reject') else 88)
             if (hashlib.sha256(binary.read_bytes()).hexdigest()!=first_launch['mame_sha256'] or
                     hashlib.sha256((root/'tools/noki6250_pin2_change.lua').read_bytes()).hexdigest()!=first_launch['fixture_base_sha256']):
                 raise ValueError('PIN2 executable or shared fixture changed between phases')

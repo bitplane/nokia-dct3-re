@@ -38,7 +38,7 @@ HEADER = re.compile(r'sim_device: header cla=([0-9a-f]{2}) ins=([0-9a-f]{2}) '
 COMPLETION = re.compile(r'SIM completion ins=([0-9a-f]{2}) sw=([0-9a-f]{4})')
 
 
-def verify_sim_reads(text, pixels, *, pin_authenticated=False, bootstrap_horizon=10,later_chv2=False):
+def verify_sim_reads(text, pixels, *, pin_authenticated=False, bootstrap_horizon=12,later_chv2=False):
     if pin_authenticated:
         from tools.sim_security_trace_check import statuses
         if statuses(text,0x20)!=[(0x9000,3,10)]:

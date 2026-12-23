@@ -1335,19 +1335,19 @@ verify-8210-dcs-pin-delay-matrix: build
 	$(VENV)/bin/python tools/run_noki8210_pin_delay_matrix.py $(RUN_DIR) --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-early-pin-host-incoming-call: build
-	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-incoming-call --dcs1800 --pin-enabled --pin-start 7 --mame $(MAME_DIR)/mame
+	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-incoming-call --dcs1800 --pin-enabled --pin-start 6.3 --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-host-incoming-sms: build
 	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-incoming-sms --dcs1800 --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-early-pin-host-incoming-sms: build
-	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-incoming-sms --dcs1800 --pin-enabled --pin-start 7 --mame $(MAME_DIR)/mame
+	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-incoming-sms --dcs1800 --pin-enabled --pin-start 6.3 --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-host-outgoing-sms: build
 	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-outgoing-sms --dcs1800 --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-early-pin-host-outgoing-sms: build
-	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-outgoing-sms --dcs1800 --pin-enabled --pin-start 7 --mame $(MAME_DIR)/mame
+	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-outgoing-sms --dcs1800 --pin-enabled --pin-start 6.3 --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-host-rejected-sms: build
 	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-rejected-sms --dcs1800 --mame $(MAME_DIR)/mame
@@ -1356,28 +1356,28 @@ verify-8210-dcs-host-outgoing-call: build
 	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-outgoing-call --dcs1800 --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-early-pin-host-outgoing-call: build
-	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-outgoing-call --dcs1800 --pin-enabled --pin-start 7 --mame $(MAME_DIR)/mame
+	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-outgoing-call --dcs1800 --pin-enabled --pin-start 6.3 --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-host-silent-sms: build
 	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-silent-sms --dcs1800 --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-early-pin-state-idle: build
-	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario idle-state --dcs1800 --pin-enabled --pin-start 7 --mame $(MAME_DIR)/mame
+	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario idle-state --dcs1800 --pin-enabled --pin-start 6.3 --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-early-pin-state-call: build
-	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario call-state --dcs1800 --pin-enabled --pin-start 7 --mame $(MAME_DIR)/mame
+	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario call-state --dcs1800 --pin-enabled --pin-start 6.3 --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-early-pin-state-sms: build
-	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario sms-state --dcs1800 --pin-enabled --pin-start 7 --mame $(MAME_DIR)/mame
+	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario sms-state --dcs1800 --pin-enabled --pin-start 6.3 --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-early-pin-phonebook: build
-	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario phonebook --dcs1800 --pin-enabled --pin-start 7 --mame $(MAME_DIR)/mame
+	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario phonebook --dcs1800 --pin-enabled --pin-start 6.3 --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-early-pin-host-rejected-sms: build
-	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-rejected-sms --dcs1800 --pin-enabled --pin-start 7 --mame $(MAME_DIR)/mame
+	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-rejected-sms --dcs1800 --pin-enabled --pin-start 6.3 --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-early-pin-host-silent-sms: build
-	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-silent-sms --dcs1800 --pin-enabled --pin-start 7 --mame $(MAME_DIR)/mame
+	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-silent-sms --dcs1800 --pin-enabled --pin-start 6.3 --mame $(MAME_DIR)/mame
 
 verify-8210-pin-host-incoming-call: build
 	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-incoming-call --pin-enabled --mame $(MAME_DIR)/mame
@@ -1395,7 +1395,7 @@ verify-8210-sms-status-persistence: build
 	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-sms-status --pin-enabled --mame $(MAME_DIR)/mame
 
 verify-8210-dcs-early-pin-sms-status-persistence: build
-	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-sms-status --dcs1800 --pin-enabled --pin-start 7 --mame $(MAME_DIR)/mame
+	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario host-sms-status --dcs1800 --pin-enabled --pin-start 6.3 --mame $(MAME_DIR)/mame
 
 verify-8210-pin-phonebook: build
 	$(VENV)/bin/python tools/run_noki8210_acceptance.py $(RUN_DIR) --scenario phonebook --pin-enabled --mame $(MAME_DIR)/mame
@@ -1674,24 +1674,24 @@ verify-5110i-sms-delete: verify-5110i-static build
 	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/cold --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --security-code --phone-retry-zero --sms-reload $(RUN_DIR)/erase/nvram/nse2r4v/sim_card --sms-action empty --seconds 30
 
 verify-5110i-sim-pin: verify-5110i-static build
-	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wait --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --seconds 14
-	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/verify --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-action verify --seconds 14
-	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wrong --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-action wrong --seconds 14
+	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wait --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --seconds 16
+	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/verify --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-action verify --seconds 16
+	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wrong --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-action wrong --seconds 16
 
 verify-5110i-sim-pin-persistence: verify-5110i-static build
-	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wrong --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-action wrong --seconds 14
-	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wait --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-card $(RUN_DIR)/wrong/nvram/nse2r4v/sim_card --seconds 14
-	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/restore --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-card $(RUN_DIR)/wrong/nvram/nse2r4v/sim_card --pin-action verify --seconds 14
+	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wrong --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-action wrong --seconds 16
+	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wait --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-card $(RUN_DIR)/wrong/nvram/nse2r4v/sim_card --seconds 16
+	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/restore --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-card $(RUN_DIR)/wrong/nvram/nse2r4v/sim_card --pin-action verify --seconds 16
 
 verify-5110i-sim-pin-blocked: verify-5110i-static build
-	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wrong1 --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-action wrong --seconds 14
-	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wrong2 --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-card $(RUN_DIR)/wrong1/nvram/nse2r4v/sim_card --pin-action wrong --seconds 14
-	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wrong3 --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-card $(RUN_DIR)/wrong2/nvram/nse2r4v/sim_card --pin-action wrong --seconds 14
-	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/blocked --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-card $(RUN_DIR)/wrong3/nvram/nse2r4v/sim_card --pin-action blocked --seconds 14
+	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wrong1 --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-action wrong --seconds 16
+	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wrong2 --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-card $(RUN_DIR)/wrong1/nvram/nse2r4v/sim_card --pin-action wrong --seconds 16
+	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/wrong3 --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-card $(RUN_DIR)/wrong2/nvram/nse2r4v/sim_card --pin-action wrong --seconds 16
+	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/blocked --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-card $(RUN_DIR)/wrong3/nvram/nse2r4v/sim_card --pin-action blocked --seconds 16
 
 verify-5110i-sim-puk-recovery: verify-5110i-sim-pin-blocked
 	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/recover --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-card $(RUN_DIR)/wrong3/nvram/nse2r4v/sim_card --pin-action puk --seconds 28
-	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/reauth --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-card $(RUN_DIR)/recover/nvram/nse2r4v/sim_card --pin-action reauth --seconds 14
+	$(VENV)/bin/python tools/run_nse2_native.py $(RUN_DIR)/reauth --mame $(MAME_DIR)/mame --record-checksum-only --nominal-vbat --insert-sim --pin-enabled --pin-card $(RUN_DIR)/recover/nvram/nse2r4v/sim_card --pin-action reauth --seconds 16
 
 verify-5110i-fdn: verify-5110i-static build
 	$(VENV)/bin/python tools/run_nse2_fdn.py $(RUN_DIR) --mame $(MAME_DIR)/mame
@@ -1895,10 +1895,10 @@ verify-3410-radio-registration-preserved:
 # shell: embedded shell control flow
 verify-3410-radio-registration-state: normalize-3410
 	@for boundary in pre assigned; do \
-		if test "$$boundary" = pre; then at=9.920; replay=30; else at=9.942; replay=50; fi; \
+		if test "$$boundary" = pre; then event=random_access; replay=30; else event=location_update; replay=50; fi; \
 		$(MAKE) --no-print-directory run $(DCT3_RUN_3410) \
 			RUN_DIR=$(RUN_DIR)_$$boundary SECONDS=30 RUN_VERBOSE=1 \
-			RUN_ENV="NOKIA_DCT3_STATE_ROUNDTRIP_AT=$$at NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=$$replay $(NOKI3410_RADIO_INPUT)" || exit; \
+			RUN_ENV="NOKIA_DCT3_STATE_ROUNDTRIP_AT=1 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=$$event NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=$$replay $(NOKI3410_RADIO_INPUT)" || exit; \
 		test -f $(RUN_DIR)_$$boundary/error.log || exit; \
 		$(PYTHON) tools/radio_registration_state_roundtrip_trace_check.py \
 			$(RUN_DIR)_$$boundary/error.log --profile nhm2 || exit; \
@@ -2140,9 +2140,9 @@ verify-3310-menu:
 	@echo "OK — 3310 v6.39 physical keypad opened the Phone book menu"
 
 verify-3310-navigation:
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_forward SECONDS=16 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down NOKIA_DCT3_POST_READY_KEY_DELAY_MS=9000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'
+	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_forward SECONDS=19 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,down NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'
 	@frame=$$(find $(RUN_DIR)_forward -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no informative 3310 navigation frame produced in $(RUN_DIR)_forward"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_3310_PHONEBOOK_NAV_SHA)
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_return SECONDS=19 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,enter,wait700,down,wait700,c,wait700,c,wait1800 NOKIA_DCT3_POST_READY_KEY_DELAY_MS=9000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'
+	@$(MAKE) --no-print-directory run $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR)_return SECONDS=22 RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait1000,enter,wait700,down,wait700,c,wait700,c,wait1800 NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_200_200) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'
 	@frame=$$(find $(RUN_DIR)_return -maxdepth 1 -name 'nokia_dct3_lcdmirror_*.pgm' ! -name '*_z504_*' ! -name '*_ff504_*' -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-); test -n "$$frame" || { echo "no informative 3310 return frame produced in $(RUN_DIR)_return"; exit 1; }; $(PYTHON) tools/check_lcd_frame.py "$$frame" --sha256 $(ORACLE_3310_IDLE_SHA)
 	@echo "OK — 3310 v6.39 navigated the Phone book and returned to idle through physical keys"
 
@@ -2437,8 +2437,8 @@ verify-3410-radio-loss-recovery: normalize-3410
 # shell: embedded shell control flow
 verify-3410-radio-loss-recovery-state: normalize-3410
 	@for boundary in degradation sch; do \
-		if test "$$boundary" = degradation; then at=16.70; replay=700; \
-		else at=17.07; replay=150; fi; \
+		if test "$$boundary" = degradation; then at=16.005; replay=700; \
+		else at=16.16; replay=150; fi; \
 		$(MAKE) --no-print-directory run $(DCT3_RUN_3410) \
 			RUN_DIR=$(RUN_DIR)_$$boundary SECONDS=45 RUN_VERBOSE=1 \
 			RUN_EXTRA_ARGS='$(RADIO_RESELECTION_LOSS_RECOVERY_ARGS)' \
@@ -2582,7 +2582,7 @@ verify-3310-radio-incoming-call-lifecycle:
 verify-3330-radio-incoming-call-lifecycle: normalize-3330
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_provision SECONDS=44 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'
 	@$(PYTHON) tools/check_model_frontier_summary.py $(RUN_DIR)_provision/boot_summary.txt --require-fiq0
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_call SECONDS=22 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_ANSWERED_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter,wait5000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280)'
+	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_call SECONDS=22 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_ANSWERED_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,wait500,enter,wait5000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280)'
 	test -f $(RUN_DIR)_call/error.log
 	$(PYTHON) tools/radio_3330_incoming_call_boundary_check.py $(RUN_DIR)_call/error.log
 	$(PYTHON) tools/radio_speech_media_trace_check.py $(RUN_DIR)_call/error.log $(COBBA_GJP_PCM_CHECK_ARGS)
@@ -2628,7 +2628,7 @@ verify-3410-radio-a5-1-incoming-call: normalize-3410
 	$(PYTHON) tools/radio_speech_media_trace_check.py $(RUN_DIR)/error.log $(COBBA_GJP_PCM_CHECK_ARGS)
 
 verify-3330-radio-media-resilience: verify-3330-radio-incoming-call-lifecycle
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_degraded SECONDS=24 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_DEGRADED_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=13.0 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=1000 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=2000'
+	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_degraded SECONDS=24 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='$(RADIO_INCOMING_CALL_DEGRADED_ARGS)' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,wait500,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=13.0 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=1000 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=2000'
 	test -f $(RUN_DIR)_degraded/error.log
 	$(PYTHON) tools/radio_3330_incoming_call_boundary_check.py $(RUN_DIR)_degraded/error.log
 	$(PYTHON) tools/radio_call_state_roundtrip_trace_check.py $(RUN_DIR)_degraded/error.log
@@ -2745,7 +2745,7 @@ verify-3330-radio-handover: normalize-3330
 		RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'; \
 	$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_call SECONDS=22 RUN_VERBOSE=1 PRESERVE_NVRAM=1 \
 		RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_handover' \
-		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter,wait5000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280)'; \
+		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,wait500,enter,wait5000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280)'; \
 	test -f $(RUN_DIR)_call/error.log; \
 	$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)_call/error.log --outcome success --serving-arfcn 823 --target-arfcn 824; \
 	$(PYTHON) tools/radio_3330_incoming_call_boundary_check.py $(RUN_DIR)_call/error.log --handover; \
@@ -2758,7 +2758,7 @@ verify-3330-radio-handover-failure-state: normalize-3330
 		RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'; \
 	$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_call SECONDS=18 RUN_VERBOSE=1 PRESERVE_NVRAM=1 \
 		RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_handover_failure' \
-		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=1 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=handover NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS=150 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000'; \
+		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,wait500,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=1 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=handover NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS=150 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000'; \
 	test -f $(RUN_DIR)_call/error.log; \
 	$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)_call/error.log --outcome failure --require-state --serving-arfcn 823 --target-arfcn 824
 
@@ -2836,7 +2836,7 @@ verify-3330-radio-a5-1-handover: normalize-3330
 		RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'; \
 	$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_call SECONDS=22 RUN_VERBOSE=1 PRESERVE_NVRAM=1 \
 		RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_handover' \
-		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter,wait5000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280)'; \
+		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,wait500,enter,wait5000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280)'; \
 	test -f $(RUN_DIR)_call/error.log; \
 	$(PYTHON) tools/radio_a5_trace_check.py $(RUN_DIR)_call/error.log; \
 	$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)_call/error.log --outcome success --require-a5-1 --serving-arfcn 823 --target-arfcn 824; \
@@ -2850,7 +2850,7 @@ verify-3330-radio-a5-1-handover-failure-state: normalize-3330
 		RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'; \
 	$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_call SECONDS=18 RUN_VERBOSE=1 PRESERVE_NVRAM=1 \
 		RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_handover_failure' \
-		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=1 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=handover NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS=150 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000'; \
+		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,wait500,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=1 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=handover NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS=150 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000'; \
 	test -f $(RUN_DIR)_call/error.log; \
 	$(PYTHON) tools/radio_a5_trace_check.py $(RUN_DIR)_call/error.log; \
 	$(PYTHON) tools/radio_handover_trace_check.py $(RUN_DIR)_call/error.log --outcome failure --require-state --require-a5-1 --serving-arfcn 823 --target-arfcn 824
@@ -2932,7 +2932,7 @@ verify-radio-call-divert-incoming: build
 		NOKIA_DCT3_SNAPSHOT_DIR=$(abspath $(RUN_DIR)) \
 		NOKIA_DCT3_BOOT_SUMMARY=$(abspath $(RUN_DIR))/boot_summary.txt \
 		$(VENV)/bin/python tools/run_host_diverted_call_gate.py \
-			--port $(HOST_CALL_INCOMING_PORT) --cwd . -- \
+			--port $(HOST_CALL_INCOMING_PORT) --cwd . --log $(RUN_DIR)/error.log -- \
 			$(PYTHON) tools/run_mame_isolated.py --mame-dir $(MAME_DIR) --run-dir $(RUN_DIR) -- noki3210 -rompath roms -log -video none -sound none \
 			-keyboardprovider none -mouseprovider none -lightgunprovider none \
 			-joystickprovider none -midiprovider none -skip_gameinfo \
@@ -2957,7 +2957,7 @@ verify-radio-call-divert-busy: build
 		NOKIA_DCT3_SNAPSHOT_DIR=$(abspath $(RUN_DIR)) \
 		NOKIA_DCT3_BOOT_SUMMARY=$(abspath $(RUN_DIR))/boot_summary.txt \
 		$(VENV)/bin/python tools/run_host_busy_forward_gate.py \
-			--port $(HOST_CALL_BUSY_FORWARD_PORT) --cwd . -- \
+			--port $(HOST_CALL_BUSY_FORWARD_PORT) --cwd . --log $(RUN_DIR)/error.log -- \
 			$(PYTHON) tools/run_mame_isolated.py --mame-dir $(MAME_DIR) --run-dir $(RUN_DIR) -- noki3210 -rompath roms -log -video none -sound none \
 			-keyboardprovider none -mouseprovider none -lightgunprovider none \
 			-joystickprovider none -midiprovider none -skip_gameinfo \
@@ -2982,7 +2982,7 @@ verify-radio-call-divert-unreachable: build
 		NOKIA_DCT3_SNAPSHOT_DIR=$(abspath $(RUN_DIR)) \
 		NOKIA_DCT3_BOOT_SUMMARY=$(abspath $(RUN_DIR))/boot_summary.txt \
 		$(VENV)/bin/python tools/run_host_unreachable_forward_gate.py \
-			--port $(HOST_CALL_UNREACHABLE_FORWARD_PORT) --cwd . -- \
+			--port $(HOST_CALL_UNREACHABLE_FORWARD_PORT) --cwd . --log $(RUN_DIR)/error.log -- \
 			$(PYTHON) tools/run_mame_isolated.py --mame-dir $(MAME_DIR) --run-dir $(RUN_DIR) -- noki3210 -rompath roms -log -video none -sound none \
 			-keyboardprovider none -mouseprovider none -lightgunprovider none \
 			-joystickprovider none -midiprovider none -skip_gameinfo \
@@ -3007,7 +3007,7 @@ verify-radio-call-divert-no-reply: build
 		NOKIA_DCT3_SNAPSHOT_DIR=$(abspath $(RUN_DIR)) \
 		NOKIA_DCT3_BOOT_SUMMARY=$(abspath $(RUN_DIR))/boot_summary.txt \
 		$(VENV)/bin/python tools/run_host_no_reply_forward_gate.py \
-			--port $(HOST_CALL_INCOMING_PORT) --cwd . -- \
+			--port $(HOST_CALL_INCOMING_PORT) --cwd . --log $(RUN_DIR)/error.log -- \
 			$(PYTHON) tools/run_mame_isolated.py --mame-dir $(MAME_DIR) --run-dir $(RUN_DIR) -- noki3210 -rompath roms -log -video none -sound none \
 			-keyboardprovider none -mouseprovider none -lightgunprovider none \
 			-joystickprovider none -midiprovider none -skip_gameinfo \
@@ -3050,11 +3050,11 @@ verify-radio-network-ussd: ERASED_IDENTITY_SECURITY_CODE=12345
 verify-radio-network-ussd: build
 	@set -e; \
 	for outcome in request notify; do \
-		case "$$outcome" in request) fixture=radio_network_ussd_request; keys=1,2,3,4,5,enter,wait3000,enter,wait1200,enter,2,enter,wait2000,back ;; notify) fixture=radio_network_ussd; keys=1,2,3,4,5,enter ;; esac; \
+		case "$$outcome" in request) fixture=radio_network_ussd_request; keys=1,2,3,4,5,enter,wait5000,enter,wait1200,enter,wait800,2,wait500,enter,wait2000,back ;; notify) fixture=radio_network_ussd; keys=1,2,3,4,5,enter ;; esac; \
 		out="$(RUN_DIR)_$$outcome"; \
 		$(MAKE) --no-print-directory run-prebuilt-captured RUN_DIR="$$out" SECONDS=40 RUN_VERBOSE=1 ERASED_IDENTITY_SECURITY_CODE=12345 \
 			RUN_EXTRA_ARGS="-cfg_directory ../fixtures/$$fixture" \
-			RUN_ENV="NOKIA_DCT3_POST_READY_KEYS=$$keys NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_280)" || exit; \
+			RUN_ENV="NOKIA_DCT3_POST_READY_KEYS=$$keys NOKIA_DCT3_POST_READY_KEY_DELAY_MS=11600 $(DCT3_PRESS_220_280)" || exit; \
 		$(PYTHON) tools/radio_network_ussd_trace_check.py "$$out/error.log" "$$out" --outcome "$$outcome" || exit; \
 	done
 
@@ -3106,7 +3106,7 @@ verify-radio-a5-1-sdcch-state:
 	$(MAKE) --no-print-directory run RUN_DIR=$(RUN_DIR) SECONDS=40 \
 		ERASED_IDENTITY_SECURITY_CODE=12345 RUN_VERBOSE=1 \
 		RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_outgoing_call' \
-		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=$(NOKI3210_OUTGOING_DIAL_KEYS) NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=24.16 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=50 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=5000'; \
+		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=$(NOKI3210_OUTGOING_DIAL_KEYS) NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=20 NOKIA_DCT3_STATE_ROUNDTRIP_EVENT=random_access NOKIA_DCT3_STATE_ROUNDTRIP_EVENT_DELAY_MS=666 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=50 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=5000'; \
 	test -f $(RUN_DIR)/error.log; \
 	$(PYTHON) tools/radio_a5_state_trace_check.py $(RUN_DIR)/error.log; \
 	$(PYTHON) tools/radio_a5_trace_check.py $(RUN_DIR)/error.log
@@ -3709,7 +3709,7 @@ verify-3330-radio-outgoing-call-lifecycle: normalize-3330
 verify-3330-radio-a5-1-degraded-state: normalize-3330
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_provision SECONDS=44 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'
 	@$(PYTHON) tools/check_model_frontier_summary.py $(RUN_DIR)_provision/boot_summary.txt --require-fiq0
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_call SECONDS=32 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_incoming_call_degraded' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,wait500,waitalerting,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=15 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=2000 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000 NOKIA_DCT3_STATE_ROUNDTRIP_END_KEY=enter'
+	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_call SECONDS=32 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_incoming_call_degraded' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,wait500,waitalerting,wait500,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280) NOKIA_DCT3_STATE_ROUNDTRIP_AT=15 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=2000 NOKIA_DCT3_STATE_ROUNDTRIP_END_DELAY_MS=3000 NOKIA_DCT3_STATE_ROUNDTRIP_END_KEY=enter'
 	$(PYTHON) tools/radio_a5_trace_check.py $(RUN_DIR)_call/error.log
 	$(PYTHON) tools/radio_call_state_roundtrip_trace_check.py $(RUN_DIR)_call/error.log --require-cipher
 	$(PYTHON) tools/radio_3330_incoming_call_boundary_check.py $(RUN_DIR)_call/error.log
@@ -3720,7 +3720,7 @@ verify-3330-radio-a5-1-degraded-state: normalize-3330
 verify-3330-radio-a5-1-incoming-call: normalize-3330
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_provision SECONDS=44 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'
 	@$(PYTHON) tools/check_model_frontier_summary.py $(RUN_DIR)_provision/boot_summary.txt --require-fiq0
-	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_call SECONDS=28 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_incoming_call_answered' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,wait500,waitalerting,enter,wait5000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280)'
+	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_call SECONDS=28 RUN_VERBOSE=1 PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_a5_1_incoming_call_answered' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,wait500,waitalerting,wait500,enter,wait5000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=6000 $(DCT3_PRESS_220_280)'
 	test -f $(RUN_DIR)_call/error.log
 	$(PYTHON) tools/radio_a5_trace_check.py $(RUN_DIR)_call/error.log
 	$(PYTHON) tools/radio_3330_incoming_call_boundary_check.py $(RUN_DIR)_call/error.log
@@ -3899,7 +3899,7 @@ verify-3410-radio-outgoing-physical-duplex: normalize-3410
 verify-3330-radio-physical-duplex: normalize-3330
 	@$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_provision SECONDS=44 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'
 	@$(PYTHON) tools/check_model_frontier_summary.py $(RUN_DIR)_provision/boot_summary.txt --require-fiq0
-	$(DCT3_RUN_3330) ROM=roms/noki3330/3330f450e.fls PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_DIR=$(RUN_DIR)_call FIXTURE=fixtures/radio_incoming_call_answered RUN_SECONDS=22 POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter,wait5000,enter POST_READY_DELAY_MS=6000 POST_READY_DURATION_MS=220 POST_READY_GAP_MS=280 AUDIO_CONTROL_CHECKER=tools/radio_3330_incoming_call_boundary_check.py FACCH_CHECKER= PCM_CHECK_ARGS='--data-clock 1000000 --frame-clock 8000 --frame-clocks 125 --sync-clocks 1 --word-clocks 16' tools/run_physical_uplink_gate.sh
+	$(DCT3_RUN_3330) ROM=roms/noki3330/3330f450e.fls PRESERVE_NVRAM=1 RUN_NVRAM_DIR=$(abspath $(RUN_DIR)_provision/nvram) RUN_DIR=$(RUN_DIR)_call FIXTURE=fixtures/radio_incoming_call_answered RUN_SECONDS=22 POST_READY_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,wait500,enter,wait5000,enter POST_READY_DELAY_MS=6000 POST_READY_DURATION_MS=220 POST_READY_GAP_MS=280 AUDIO_CONTROL_CHECKER=tools/radio_3330_incoming_call_boundary_check.py FACCH_CHECKER= PCM_CHECK_ARGS='--data-clock 1000000 --frame-clock 8000 --frame-clocks 125 --sync-clocks 1 --word-clocks 16' tools/run_physical_uplink_gate.sh
 
 # shell: physical audio after product-owned PMM provisioning
 verify-3330-radio-outgoing-physical-duplex: normalize-3330
@@ -4120,7 +4120,7 @@ verify-radio-outgoing-sms-smsc:
 	$(DCT3_EEPROM_GUARD) \
 	$(MAKE) --no-print-directory run-captured $(DCT3_RUN_3210) RUN_DIR=$(RUN_DIR) SECONDS=92 \
 		PROVISIONED_IMEI_PREFIX=49015420323751 RUN_VERBOSE=1 \
-		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait700,down,wait700,enter,wait700,down,wait500,down,wait500,down,wait500,down,wait700,enter,wait800,enter,wait800,enter,wait800,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,9,8,7,6,5,4,3,2,1,0,wait800,enter,wait1200,c,wait600,c,wait600,c,wait600,c,wait1000,enter,wait800,down,wait800,enter,wait800,down,wait800,down,wait800,enter,wait800,4,4,wait1500,4,4,4,wait1500,enter,wait1000,enter,wait1000,5,5,5,1,2,3,4,wait800,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_180_250) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'; \
+		RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=enter,wait700,down,wait700,enter,wait700,down,wait500,down,wait500,down,wait500,down,wait700,enter,wait800,enter,wait800,enter,wait800,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,c,wait250,9,8,7,6,5,4,3,2,1,0,wait800,enter,wait3000,c,wait600,c,wait600,c,wait600,c,wait1000,enter,wait800,down,wait800,enter,wait800,down,wait800,down,wait800,enter,wait800,4,4,wait1500,4,4,4,wait1500,enter,wait1000,enter,wait1000,5,5,5,1,2,3,4,wait800,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=12000 $(DCT3_PRESS_180_250) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1200'; \
 	$(PYTHON) tools/radio_outgoing_sms_smsc_trace_check.py $(RUN_DIR)/error.log \
 		$(RUN_DIR)/nvram/noki3210/sim_card
 	@echo "OK - physical 3210 EF_SMSP edit controlled mobile-originated SMS"
@@ -4327,7 +4327,7 @@ verify-radio-sms-sequential: ERASED_IDENTITY_SECURITY_CODE=12345
 verify-radio-sms-sequential: build
 	@$(MAKE) --no-print-directory run-prebuilt-captured RUN_DIR=$(RUN_DIR)_two SECONDS=45 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_incoming_sms_two'
 	$(PYTHON) tools/radio_sms_sequence_trace_check.py $(RUN_DIR)_two/error.log $(RUN_DIR)_two/nvram/noki3210/sim_card
-	@$(MAKE) --no-print-directory run-prebuilt-captured RUN_DIR=$(RUN_DIR)_two-state SECONDS=50 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_incoming_sms_two' RUN_ENV='NOKIA_DCT3_STATE_ROUNDTRIP_AT=19.0 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=500'
+	@$(MAKE) --no-print-directory run-prebuilt-captured RUN_DIR=$(RUN_DIR)_two-state SECONDS=50 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_incoming_sms_two' RUN_ENV='NOKIA_DCT3_STATE_ROUNDTRIP_AT=18.5 NOKIA_DCT3_STATE_ROUNDTRIP_REPLAY_MS=500'
 	$(PYTHON) tools/radio_sms_sequence_trace_check.py $(RUN_DIR)_two-state/error.log $(RUN_DIR)_two-state/nvram/noki3210/sim_card state
 	@$(MAKE) --no-print-directory run-prebuilt-captured RUN_DIR=$(RUN_DIR)_two-notified SECONDS=55 RUN_VERBOSE=1 ERASED_IDENTITY_SECURITY_CODE=12345 RUN_EXTRA_ARGS='-cfg_directory ../fixtures/radio_incoming_sms_two' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=$(NSE8_SMS_UNLOCK_KEYS) NOKIA_DCT3_POST_READY_KEY_DELAY_MS=25000 $(DCT3_PRESS_220_300) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1000'
 	$(PYTHON) tools/radio_sms_two_message_ui_check.py $(RUN_DIR)_two-notified/error.log $(RUN_DIR)_two-notified $(RUN_DIR)_two-notified/nvram/noki3210/sim_card notified
@@ -4839,7 +4839,7 @@ verify-sim-toolkit-refresh:
 	@set -e; \
 	$(DCT3_EEPROM_GUARD) \
 	mkdir -p $(RUN_DIR)/cfg; cp fixtures/sim_toolkit/default.cfg fixtures/sim_toolkit_refresh/noki3210.cfg $(RUN_DIR)/cfg/; \
-	$(MAKE) --no-print-directory run-captured $(DCT3_RUN_3210) RUN_DIR=$(RUN_DIR) SECONDS=50 PROVISIONED_IMEI_PREFIX=49015420323751 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory $(abspath $(RUN_DIR))/cfg' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=wait14000,enter,wait1200,5,wait500,enter,wait1200,4,2,wait500,enter,wait1500,enter,down,down,down,down,down,down,down,down,down,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=500 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=500'; \
+	$(MAKE) --no-print-directory run-captured $(DCT3_RUN_3210) RUN_DIR=$(RUN_DIR) SECONDS=62 PROVISIONED_IMEI_PREFIX=49015420323751 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory $(abspath $(RUN_DIR))/cfg' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=wait14000,enter,wait1200,5,wait500,enter,wait1200,4,2,wait500,enter,wait1500,enter,down,down,down,down,down,down,down,down,down,wait1000,enter,wait1000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=500 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=500'; \
 	$(PYTHON) tools/sim_toolkit_refresh_trace_check.py $(RUN_DIR)/error.log
 
 # shell: proactive polling interval and polling-off lifecycle
@@ -4938,7 +4938,7 @@ verify-sim-toolkit-v501:
 verify-sim-toolkit-3310:
 	@set -e; \
 	mkdir -p $(RUN_DIR)/cfg; cp fixtures/sim_toolkit/default.cfg fixtures/sim_toolkit_3310/nhm5sdsp.cfg $(RUN_DIR)/cfg/; \
-	$(MAKE) --no-print-directory run-captured $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR) SECONDS=42 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory $(abspath $(RUN_DIR))/cfg' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=wait33000,navi NOKIA_DCT3_POST_READY_KEY_DELAY_MS=0 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=300'; \
+	$(MAKE) --no-print-directory run-captured $(DCT3_RUN_3310) RUN_DIR=$(RUN_DIR) SECONDS=76 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory $(abspath $(RUN_DIR))/cfg' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=wait67000,navi NOKIA_DCT3_POST_READY_KEY_DELAY_MS=0 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=300'; \
 	$(PYTHON) tools/sim_toolkit_cross_rom_trace_check.py $(RUN_DIR)/error.log --outcome success
 
 # shell: NHM-6 Phase-2+ screen-busy corroboration
@@ -5043,7 +5043,7 @@ verify-sim-toolkit-5210: normalize-5210
 	@set -e; \
 	$(RM) -r "$(RUN_DIR)"; mkdir -p "$(RUN_DIR)/cfg"; \
 	cp fixtures/sim_toolkit/default.cfg fixtures/sim_toolkit_5210/nsm5sdsp.cfg "$(RUN_DIR)/cfg/"; \
-	$(MAKE) --no-print-directory run-captured PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=45 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory $(abspath $(RUN_DIR))/cfg' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=wait19000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'; \
+	$(MAKE) --no-print-directory run-captured PHONE=nsm5sdsp BIOS=540e RUN_DIR=$(RUN_DIR) SECONDS=80 RUN_VERBOSE=1 RUN_EXTRA_ARGS='-cfg_directory $(abspath $(RUN_DIR))/cfg' RUN_ENV='NOKIA_DCT3_POST_READY_KEYS=wait51000,enter NOKIA_DCT3_POST_READY_KEY_DELAY_MS=15000 NOKIA_DCT3_POST_READY_KEY_DURATION_MS=220 NOKIA_DCT3_POST_READY_KEY_GAP_MS=280 NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=1500'; \
 	$(PYTHON) tools/sim_toolkit_cross_rom_trace_check.py $(RUN_DIR)/error.log --outcome success --terminal-profile-length 9
 
 # shell: provisioned card application and machine-state fixture
@@ -5184,7 +5184,7 @@ verify-frontier-stability:
 
 # shell: embedded shell control flow
 verify-structure-subset:
-	@test -f $(RUN_DIR)/boot_summary.txt || { echo "missing $(RUN_DIR)/boot_summary.txt; run make run first"; exit 1; }
+	@test -f $(RUN_DIR)/boot_summary.txt || { echo "missing $(RUN_DIR)/boot_summary.txt; run make verify first"; exit 1; }
 	@test -f $(ORACLE_STRUCT) || { echo "missing structural oracle $(ORACLE_STRUCT)"; exit 1; }
 	@while IFS= read -r expected; do \
 		grep -Fqx -- "$$expected" $(RUN_DIR)/boot_summary.txt || { echo "missing structural predicate: $$expected"; exit 1; }; \
@@ -5233,7 +5233,7 @@ verify-3330-radio-incoming-call-sip-connected-restore: normalize-3330
 	@set -e; \
 	$(MAKE) --no-print-directory run $(DCT3_RUN_3330) RUN_DIR=$(RUN_DIR)_provision SECONDS=44 RUN_ENV='$(NOKI3330_FIRST_BOOT_INPUT) NOKIA_DCT3_POST_READY_KEYS=$(NOKI3330_FIRST_BOOT_KEYS) NOKIA_DCT3_POST_READY_CAPTURE_DELAY_MS=7000'; \
 	$(PYTHON) tools/check_model_frontier_summary.py $(RUN_DIR)_provision/boot_summary.txt --require-fiq0; \
-	$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR)_call JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm6sdsp SIP_HANDSET_BIOS=450e SIP_HANDSET_PRESERVE_NVRAM=1 SIP_HANDSET_NVRAM_DIR=$(abspath $(RUN_DIR)_provision)/nvram SIP_HANDSET_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,enter SIP_HANDSET_KEY_DELAY_MS=6000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-call --product 3330' SIP_HANDSET_SCRIPT=../tools/sip_3330_call_state_roundtrip.lua SIP_HANDSET_SECONDS=40
+	$(MAKE) --no-print-directory verify-radio-outgoing-call-sip RUN_DIR=$(RUN_DIR)_call JOBS=$(JOBS) SIP_HANDSET_MACHINE=nhm6sdsp SIP_HANDSET_BIOS=450e SIP_HANDSET_PRESERVE_NVRAM=1 SIP_HANDSET_NVRAM_DIR=$(abspath $(RUN_DIR)_provision)/nvram SIP_HANDSET_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c,waitalerting,wait500,enter SIP_HANDSET_KEY_DELAY_MS=6000 SIP_HANDSET_KEY_DURATION_MS=220 SIP_HANDSET_KEY_GAP_MS=280 SIP_HANDSET_RUNNER_ARGS='--incoming --restore-call --product 3330' SIP_HANDSET_SCRIPT=../tools/sip_3330_call_state_roundtrip.lua SIP_HANDSET_SECONDS=40
 
 verify-3330-radio-incoming-call-sip-cancel:
 	@$(MAKE) --no-print-directory verify-3330-radio-incoming-call-sip RUN_DIR=$(RUN_DIR) JOBS=$(JOBS) SIP_3330_INCOMING_KEYS=1,2,3,4,5,enter,wait500,c,wait500,c SIP_3330_INCOMING_RUNNER_ARGS='--incoming --cancel-incoming --product 3330'

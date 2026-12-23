@@ -278,11 +278,11 @@ class SimCheckTest(unittest.TestCase):
                 'SIM status ins=20 sw=9000 chv=3/3 puk=10/10 enabled=1\n')
         text=status+reads().replace('t=4.2','t=8.2')
         with patch('tools.nse2_sim_check.SECURITY_FRAME',hashlib.sha256(b'phone').hexdigest()):
-            self.assertTrue(verify_sim_reads(text,b'phone',pin_authenticated=True,bootstrap_horizon=14)['sim_pin_verified'])
+            self.assertTrue(verify_sim_reads(text,b'phone',pin_authenticated=True,bootstrap_horizon=16)['sim_pin_verified'])
             for bad in (text.replace('sw=9000 chv','sw=9804 chv'),
                         text.replace('t=8.2','t=7.0'),reads()+status):
                 with self.assertRaises(ValueError):
-                    verify_sim_reads(bad,b'phone',pin_authenticated=True,bootstrap_horizon=14)
+                    verify_sim_reads(bad,b'phone',pin_authenticated=True,bootstrap_horizon=16)
 
     def test_sms_erase_cancel_and_cold_empty_preserve_exact_mutation_boundary(self):
         from tools.sim_sms_draft import SMS_OFFSET,DRAFT,deleted_card
@@ -446,11 +446,11 @@ class SimCheckTest(unittest.TestCase):
         result = self.check_reads(reads() + extra)
         self.assertEqual(result['later_application_reads'],1)
         with self.assertRaises(ValueError):
-            self.check_reads(reads().replace('t=8.8','t=11.0') + extra)
+            self.check_reads(reads().replace('t=8.8','t=13.0') + extra)
 
     def test_bad_status_header_record_length_and_horizon_fail(self):
         for old, new in (('sw=9000', 'sw=9404'), ('cla=a0', 'cla=00'),
-                         ('p1=32', 'p1=31'), ('p3=b0', 'p3=af'), ('t=8.8', 't=11.0')):
+                         ('p1=32', 'p1=31'), ('p3=b0', 'p3=af'), ('t=8.8', 't=13.0')):
             with self.subTest(old=old), self.assertRaises(ValueError):
                 self.check_reads(reads().replace(old, new))
 

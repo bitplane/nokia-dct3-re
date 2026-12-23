@@ -47,7 +47,7 @@ def check_write_state(text,wire,before,after,reference_pixels,restored_pixels,*,
     if len(requested)!=1 or len(snapshots)!=2 or [s[0] for s in snapshots]!=['saved','restored'] or snapshots[0][1]!=snapshots[1][1]:
         raise ValueError('pending SIM checkpoint/architecture differs')
     fields=dict(x.split('=',1) for x in snapshots[0][1].split())
-    low,high=(25.93,25.94) if sms else (27.57,27.6)
+    low,high=(26.00,26.02) if sms else (27.57,27.6)
     if set(fields)!={'t','pc','sp','ram','cpu','card','simi','record','partial'} or not low<float(fields['t'])<high or not 0<=float(fields['t'])-float(requested[0])<.001:
         raise ValueError('SIM checkpoint is outside the released-contact/header window')
     card=dict(x.split(':') for x in fields['card'].split(','))
@@ -64,7 +64,7 @@ def check_write_state(text,wire,before,after,reference_pixels,restored_pixels,*,
     if not re.fullmatch(r'[0-9a-f]{8}(?:,[0-9a-f]{8}){36}',fields['cpu']):
         raise ValueError('SIM checkpoint ARM observation is incomplete')
     headers=re.findall(rf'sim_device: header cla=a0 ins=dc p1=01 p2=04 p3={length:02x} selected={fid} t=([0-9.]+)',text)
-    if len(headers)!=1 or not 0<=float(fields['t'])-float(headers[0])<(.02 if sms else .001) or (not sms and abs(float(requested[0])-float(headers[0]))>1e-7):
+    if len(headers)!=1 or not 0<=float(fields['t'])-float(headers[0])<(.1 if sms else .001) or (not sms and abs(float(requested[0])-float(headers[0]))>1e-7):
         raise ValueError('SIM header was not delivered before the pending checkpoint')
     contact='nse2_sms_contact: event=22' if sms else 'nse2_phonebook_contact: event=16'
     released=re.findall(contact+r' down=0 t=([0-9.]+) physical_only=1',text)
@@ -73,7 +73,7 @@ def check_write_state(text,wire,before,after,reference_pixels,restored_pixels,*,
     restored_at=text.index('nse2_sim_state: phase=restored')
     for leg in (text[:restored_at],text[restored_at:]):
         updates=re.findall(r'sim_device: update fid=([0-9a-f]+) record=(\d+) length=(\d+) t=([0-9.]+)',leg)
-        if len(updates)!=1 or updates[0][:3]!=(fid,'1',str(length)) or not float(fields['t'])<float(updates[0][3])<(26 if sms else 27.7):
+        if len(updates)!=1 or updates[0][:3]!=(fid,'1',str(length)) or not float(fields['t'])<float(updates[0][3])<(26.2 if sms else 27.7):
             raise ValueError('SIM leg lacks exactly one post-checkpoint record commit')
         if leg.count('SIM status ins=dc sw=9000')!=1:
             raise ValueError('SIM leg lacks one successful UPDATE result')

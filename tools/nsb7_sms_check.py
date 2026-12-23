@@ -21,21 +21,21 @@ def tx_bytes(text):
 def check_delivery(text, card):
     if '[LUA ERROR]' in text:
         raise ValueError('delivery fixture error')
-    check_location_update(text.split('nsb7_radio_tx: index=46 ', 1)[0])
+    check_location_update(text.split('nsb7_radio_tx: index=47 ', 1)[0])
     rows = PACKET.findall(text)
-    if [int(row[0]) for row in rows] != list(range(1, 84)):
+    if [int(row[0]) for row in rows] != list(range(1, 87)):
         raise ValueError('own SMS TX inventory differs')
     def block(prefix):
         return prefix + '2b'*(25-len(bytes.fromhex(prefix))) + '000000'
     expected = {
-        65: ('1b', block('00800f7301')),
-        66: ('1b', block('00800f2101')),
-        67: ('1b', block('00800f4101')),
-        70: ('1b', block('00800d40098904')),
-        71: ('1b', block('00800d42158901020240')),
-        73: ('1b', block('0080036101')),
-        74: ('02', '041202000000001a600002580000000f00000000'),
-        78: ('57', '03050000'),
+        68: ('1b', block('00800f7301')),
+        69: ('1b', block('00800f2101')),
+        70: ('1b', block('00800f4101')),
+        73: ('1b', block('00800d40098904')),
+        74: ('1b', block('00800d42158901020240')),
+        76: ('1b', block('0080034101')),
+        77: ('02', '041202000000001a600002580000000f00000000'),
+        81: ('57', '03050000'),
     }
     if any((rows[index-1][1], rows[index-1][3]) != value for index, value in expected.items()):
         raise ValueError('handset SAPI3/CP/RP acknowledgement or release differs')

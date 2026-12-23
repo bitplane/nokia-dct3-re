@@ -12,7 +12,7 @@ import sys
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tools.run_noki6250_acceptance import prepare_run
+from tools.run_noki6250_acceptance import prepare_run, select_coherent_cell
 
 FRAME_SHA256 = "fcf0327cc0cc4edb952d0dc37621e467c0810b867738de6c91f39354a9c3a3b3"
 ROLLOVER_SHA256 = "a04551d523cb8e0adf4efe4da7e6bdcc6ec683dc264a8e791aed57ae798d4d01"
@@ -121,6 +121,8 @@ def main():
         run.mkdir(parents=True, exist_ok=False)
         seed, cold = run / "seed", run / "cold"
         prepare_run(seed, root)
+        (seed / 'cfg').mkdir(exist_ok=True)
+        select_coherent_cell(seed / 'cfg/nhm3hle.cfg')
         if not re.fullmatch(r"([01]\d|2[0-3])[0-5]\d", args.time) or (args.midnight and args.time != '1347'):
             parser.error('--time must be HHMM and cannot combine with --midnight')
         entered = (int(args.time[:2]), int(args.time[2:]))

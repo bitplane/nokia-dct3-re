@@ -7,23 +7,25 @@ import pathlib
 import re
 
 
+# Bit 6 of the CC message type is N(SD), the handset's own send number, which
+# depends on the MM and CC messages before it; either value is accepted.
 EVENTS = (
     ("first CONNECT", re.compile(r"GSM service uplink .*data=83(?:07|47) ")),
     ("second SETUP", re.compile(
         r"waiting call SETUP transaction=13 malformed=0 duplicate=0 ")),
-    ("second CALL CONFIRMED", re.compile(r"GSM service uplink .*data=9308")),
-    ("second ALERTING", re.compile(r"GSM service uplink .*data=9341 ")),
+    ("second CALL CONFIRMED", re.compile(r"GSM service uplink .*data=93(?:08|48)")),
+    ("second ALERTING", re.compile(r"GSM service uplink .*data=93(?:01|41) ")),
     ("hold first", re.compile(r"call held count=1 transaction=83 leg=0 ")),
-    ("second CONNECT", re.compile(r"GSM service uplink .*data=9347 ")),
+    ("second CONNECT", re.compile(r"GSM service uplink .*data=93(?:07|47) ")),
     ("hold second", re.compile(r"call held count=2 transaction=93 leg=1 ")),
     ("retrieve first", re.compile(
         r"call retrieved count=1 transaction=83 leg=0 ")),
-    ("release first", re.compile(r"GSM service uplink .*data=832502e090 ")),
-    ("release-complete first", re.compile(r"GSM service uplink .*data=836a ")),
+    ("release first", re.compile(r"GSM service uplink .*data=83(?:25|65)02e090 ")),
+    ("release-complete first", re.compile(r"GSM service uplink .*data=83(?:2a|6a) ")),
     ("retrieve second", re.compile(
         r"call retrieved count=2 transaction=93 leg=1 ")),
-    ("release second", re.compile(r"GSM service uplink .*data=936502e090 ")),
-    ("release-complete second", re.compile(r"GSM service uplink .*data=932a ")),
+    ("release second", re.compile(r"GSM service uplink .*data=93(?:25|65)02e090 ")),
+    ("release-complete second", re.compile(r"GSM service uplink .*data=93(?:2a|6a) ")),
 )
 
 ROUNDTRIP = re.compile(r"state_roundtrip: result=pass")

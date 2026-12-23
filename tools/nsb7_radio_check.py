@@ -246,17 +246,20 @@ def check_location_update(text, first_ack=43, request=None):
     expected = [
         (bytes.fromhex('017349') + request + b'\x2b'*3).hex(),
         '030045050200f1100001170809101010325476982b2b2b2b',
-        '03020d060d002b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b',
+        # MM Information: the lab network's time follows the registration.
+        '03022905324762704221000000' + '2b'*11,
+        '03040d060d002b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b',
     ]
     if blocks != [(pc, task, block) for block in expected
                   for pc, task in [('002e49e6', '4'), ('002645ec', '14')]]:
         raise ValueError('location-update/release blocks did not reach both MCU consumers')
-    indices = '|'.join(str(first_ack+i) for i in range(3))
+    indices = '|'.join(str(first_ack+i) for i in range(4))
     transmissions = re.findall(r'nsb7_radio_tx: index=('+indices+r') type=([0-9a-f]{2}) length=(\d+) data=([0-9a-f]+) ', text)
     if transmissions != [
             (str(first_ack), '1b', '28', '0080032101' + '2b'*20 + '000000'),
             (str(first_ack+1), '1b', '28', '0080034101' + '2b'*20 + '000000'),
-            (str(first_ack+2), '02', '20', '041202000000001a600002580000000f00000000')]:
+            (str(first_ack+2), '1b', '28', '0080036101' + '2b'*20 + '000000'),
+            (str(first_ack+3), '02', '20', '041202000000001a600002580000000f00000000')]:
         raise ValueError('firmware acknowledgement or receiver-return request differs')
     states = re.findall(r'nsb7_lapdm_state: context=([0-9a-f]{8}) state=(\d+) pc=([0-9a-f]{8}) task=(\d+) ', text)
     if (len(states) != 3 or len({row[0] for row in states}) != 1 or
@@ -267,14 +270,14 @@ def check_location_update(text, first_ack=43, request=None):
 
 
 def check_receiver_return(text, card, paging=False):
-    check_location_update(text.split('nsb7_radio_tx: index=46 ', 1)[0])
+    check_location_update(text.split('nsb7_radio_tx: index=47 ', 1)[0])
     packets = [(int(row[0]), int(row[1], 16), bytes.fromhex(row[3]))
                for row in PACKET.findall(text)]
-    expected = [(46, 0x46, bytes.fromhex('3210321000010000')),
-                (47, 2, bytes.fromhex('0412020200000016600002580000000001297000')),
+    expected = [(47, 0x46, bytes.fromhex('3210321000010000')),
                 (48, 2, bytes.fromhex('0412020200000016600002580000000001297000')),
-                (49, 0x57, bytes.fromhex('03050000'))]
-    if packets[45:] != expected:
+                (49, 2, bytes.fromhex('0412020200000016600002580000000001297000')),
+                (50, 0x57, bytes.fromhex('03050000'))]
+    if packets[46:] != expected:
         raise ValueError('post-release receiver sequence differs')
     replies = re.findall(r'nsb7_radio_rx: index=(2[6-9]|[3-9][0-9]) type=([0-9a-f]{2}) length=(\d+) ', text)
     if replies[:3] != [('26', '89', '8'), ('27', '89', '8'), ('28', '89', '8')]:
@@ -363,25 +366,25 @@ def check_addressed_page(text):
             len(submitted) != 2 or len(callers) != 2):
         raise ValueError('bounded first-completion/post-release-timeout contract differs')
     packets = PACKET.findall(text)
-    if len(packets) != 49:
+    if len(packets) != 50:
         raise ValueError('bounded page-parser fixture unexpectedly advanced to access')
 
 
 def check_page_response(text, card):
-    check_location_update(text.split('nsb7_radio_tx: index=46 ', 1)[0])
+    check_location_update(text.split('nsb7_radio_tx: index=47 ', 1)[0])
     packets = PACKET.findall(text)
-    if len(packets) != 69:
+    if len(packets) != 70:
         raise ValueError('bounded paging-response TX inventory differs')
     expected = '0080013f41062707032058810809101010325476982b2b2b2b000000'
-    if packets[60][1:4] != ('1b', '28', expected):
+    if packets[61][1:4] != ('1b', '28', expected):
         raise ValueError('own SABM does not contain the qualified Paging Response')
     checks = [
-        r'nsb7_radio_tx: index=49 type=57 length=4 data=03050000 ',
+        r'nsb7_radio_tx: index=50 type=57 length=4 data=03050000 ',
         r'nsb7_radio_rx: index=29 type=8b length=166 ',
         r'nsb7_service_completion: pending=[0-9a-f]{8} tag=03ec caller=00220deb ',
         r'nsb7_9c8_completion: event=1584 record=[0-9a-f]{8} ',
-        r'nsb7_radio_tx: index=57 type=0c length=8 data=',
-        r'nsb7_radio_tx: index=61 type=1b length=28 data=',
+        r'nsb7_radio_tx: index=58 type=0c length=8 data=',
+        r'nsb7_radio_tx: index=62 type=1b length=28 data=',
     ]
     # Skip the first, pre-registration completion; require the later one
     # after the actual background request/reply, not just global counters.
@@ -403,22 +406,22 @@ def check_page_response(text, card):
 
 
 def check_incoming_call_setup(text, card, traffic=False, startup_offset=0, request=None):
-    check_location_update(text.split(f'nsb7_radio_tx: index={46+startup_offset} ', 1)[0],
+    check_location_update(text.split(f'nsb7_radio_tx: index={47+startup_offset} ', 1)[0],
                           first_ack=43+startup_offset, request=request)
     rows = PACKET.findall(text)
     if [int(row[0]) for row in rows] != list(range(1, len(rows)+1)):
         raise ValueError('call packet inventory is reordered, missing or duplicated')
     packets = {int(row[0]): (row[1], row[3]) for row in rows}
     expected = {
-        61: ('1b', '0080013f41062707032058810809101010325476982b2b2b2b000000'),
-        64: ('1b', '00800140090632' + '2b'*18 + '000000'),
-        67: ('1b', '008001622d8308040460020180150101' + '2b'*9 + '000000'),
-        68: ('1b', '00800184098341' + '2b'*18 + '000000'),
-        70: ('02', '041202000271012fc10002580000000400000000'),
+        62: ('1b', '0080013f41062707032058810809101010325476982b2b2b2b000000'),
+        67: ('1b', '00800120090632' + '2b'*18 + '000000'),
+        70: ('1b', '008001422d8308040460020180150101' + '2b'*9 + '000000'),
+        71: ('1b', '00800164098341' + '2b'*18 + '000000'),
+        73: ('02', '041202000271012fc10002580000000400000000'),
     }
     if any(packets.get(index+startup_offset) != value for index, value in expected.items()):
         raise ValueError('own paging/cipher-complete/call-confirmed/alerting/TCH request differs')
-    setup = '032445030504046002008134015c0581551532f4' + '2b'*4
+    setup = '032245030504046002008134015c0581551532f4' + '2b'*4
     for pc, task in [('002e49e6', 4), ('002645ec', 14)]:
         if f'nsb7_lapdm_downlink: pc={pc} task={task} selector=80 block={setup} ' not in text:
             raise ValueError('incoming SETUP did not reach both MCU consumers')
@@ -430,22 +433,22 @@ def check_incoming_call_setup(text, card, traffic=False, startup_offset=0, reque
         raise ValueError('laboratory location was not retained during call setup')
 
 
-def check_physical_call(text, card, startup_offset=0, request=None, armed_second=19):
+def check_physical_call(text, card, startup_offset=0, request=None, armed_second=18):
     check_incoming_call_setup(text, card, traffic=True, startup_offset=startup_offset, request=request)
     rows = PACKET.findall(text)
-    if len(rows) != 92+startup_offset:
+    if len(rows) != 95+startup_offset:
         raise ValueError('bounded physical-call packet inventory differs')
     def block(prefix):
         return prefix + '2b'*(25-len(bytes.fromhex(prefix))) + '000000'
     expected = {
-        71: ('1b', block('00b0013f01')),
-        72: ('1b', block('00b001000d062900')),
-        75: ('1b', block('00b00104098307')),
-        78: ('1b', block('00b0012615836502e090')),
-        80: ('1b', block('00b0014809832a')),
-        83: ('02', '041202001117001a600002580000001400000001'),
-        86: ('02', '0412020200000016600002580000000001297000'),
-        87: ('57', '03050000'),
+        74: ('1b', block('00b0013f01')),
+        75: ('1b', block('00b001000d062900')),
+        78: ('1b', block('00b00104098307')),
+        81: ('1b', block('00b0012615836502e090')),
+        83: ('1b', block('00b0014809832a')),
+        86: ('02', '041202001117001a600002580000001400000001'),
+        89: ('02', '0412020200000016600002580000000001297000'),
+        90: ('57', '03050000'),
     }
     if any((rows[index+startup_offset-1][1], rows[index+startup_offset-1][3]) != value for index, value in expected.items()):
         raise ValueError('own traffic establishment/connect/disconnect/release sequence differs')
@@ -453,10 +456,10 @@ def check_physical_call(text, card, startup_offset=0, request=None, armed_second
     if keys != [('Send', '1', '22.000000000'), ('Send', '0', '22.200000000'),
                 ('End', '1', '27.000000000'), ('End', '0', '27.200000000')]:
         raise ValueError('physical Answer/End fixture differs')
-    for key, index in [('Send', 75), ('End', 78)]:
+    for key, index in [('Send', 78), ('End', 81)]:
         if text.index(f'nsb7_call_input: key={key} state=1 ') > text.index(f'nsb7_radio_tx: index={index+startup_offset} '):
             raise ValueError('call signalling predates physical input')
-    if not 22 <= float(rows[74+startup_offset][7]) < 27 or float(rows[77+startup_offset][7]) < 27:
+    if not 22 <= float(rows[77+startup_offset][7]) < 27 or float(rows[80+startup_offset][7]) < 27:
         raise ValueError('CONNECT/clearing does not follow the physical call interval')
     for prefix in ['017301', '036009030f']:
         downlink = prefix + '2b'*(24-len(bytes.fromhex(prefix)))

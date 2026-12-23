@@ -21,10 +21,10 @@ def fixture(name):
         prefix='6250_pin_retry'
     elif name=='puk':
         initial,final=bytes(blocked),bytes(rotated)
-        actions=[(8+i,'Keypad '+str(i+1)) for i in range(8)]+[(16,'Left Softkey / Menu')]
+        actions=[(10+i,'Keypad '+str(i+1)) for i in range(8)]+[(18,'Left Softkey / Menu')]
         for group in (0,1):
-            actions += [(20+group*8+i,'Keypad '+str(digit)) for i,digit in enumerate((2,4,6,8))]
-            actions.append((24+group*8,'Left Softkey / Menu'))
+            actions += [(22+group*8+i,'Keypad '+str(digit)) for i,digit in enumerate((2,4,6,8))]
+            actions.append((26+group*8,'Left Softkey / Menu'))
         actions.append((52,'Left Softkey / Menu'))
         prefix='6250_puk_input'
     else:
@@ -40,7 +40,7 @@ def fixture(name):
             index=(second-12)//8
             lines += ['header cla=a0 ins=20 p1=00 p2=01 p3=08',
                       f'SIM status ins=20 sw={"9840" if index==2 else "9804"} chv={2-index}/3 puk=10/10 enabled=1']
-        if name=='puk' and second==32:
+        if name=='puk' and second==34:
             lines += ['header cla=a0 ins=2c p1=00 p2=00 p3=10',
                       'SIM status ins=2c sw=9000 chv=3/3 puk=10/10 enabled=1',
                       'LAPDm Location Updating Accept acknowledged']
@@ -73,9 +73,9 @@ class PukRecoveryTest(unittest.TestCase):
 
     def test_wrong_puk_preserves_pin_and_decrements_only_puk_allowance(self):
         text,initial,_=fixture('puk')
-        before,after=text.split('6250_puk_input: key=Left Softkey / Menu state=1 t=16.',1)
+        before,after=text.split('6250_puk_input: key=Left Softkey / Menu state=1 t=18.',1)
         before=re.sub(r'key=Keypad \d','key=Keypad 9',before)
-        text=before+'6250_puk_input: key=Left Softkey / Menu state=1 t=16.'+after
+        text=before+'6250_puk_input: key=Left Softkey / Menu state=1 t=18.'+after
         text=text.replace('sw=9000 chv=3/3 puk=10/10','sw=9804 chv=0/3 puk=9/10')
         text=text.replace('LAPDm Location Updating Accept acknowledged','')
         text=re.sub(r'6250_puk_input: key=Left Softkey / Menu state=[01] t=52\.[^\n]*\n','',text)
@@ -164,7 +164,8 @@ class PukRecoveryTest(unittest.TestCase):
             text,initial,final=fixture(name)
             changes=[('p2=00 p3=10','p2=02 p3=10')] if name=='puk' else [('p2=01 p3=08','p2=02 p3=08')]
             changes += [('chv=3/3','chv=2/3')] if name!='blocked' else [('chv=0/3','chv=1/3')]
-            changes += [('state=0 t=8.','state=1 t=8.'),('complete=1','complete=0')]
+            first=10 if name=='puk' else 8
+            changes += [(f'state=0 t={first}.',f'state=1 t={first}.'),('complete=1','complete=0')]
             for old,new in changes:
                 with self.subTest(name=name,old=old),self.assertRaises(ValueError):
                     check_puk_phase(text.replace(old,new),initial,final,name)

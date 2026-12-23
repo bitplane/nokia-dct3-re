@@ -80,7 +80,7 @@ def main():
                 source=target/'nvram/nse2r4v/sim_card'
                 base=after
                 if name=='on':
-                    command=common+[str(run/'cold-on')]+options+['--pin-enabled','--pin-card',str(source),'--pin-action','verify','--seconds','14']
+                    command=common+[str(run/'cold-on')]+options+['--pin-enabled','--pin-card',str(source),'--pin-action','verify','--seconds','16']
                     with (run/'cold-on.log').open('w') as stream:
                         run_stage(command,root,stream)
                     source=run/'cold-on/nvram/nse2r4v/sim_card'
@@ -91,7 +91,7 @@ def main():
                 native_registration_verified=False),indent=2)+'\n')
             return
         changed=run/'change/nvram/nse2r4v/sim_card'
-        command=common+[str(run/'cold')]+options+['--pin-enabled','--pin-card',str(changed),'--pin-action','reauth','--seconds','14']
+        command=common+[str(run/'cold')]+options+['--pin-enabled','--pin-card',str(changed),'--pin-action','reauth','--seconds','16']
         with (run/'cold.log').open('w') as stream:
             run_stage(command,root,stream)
         if (run/'cold/nvram/nse2r4v/sim_card').read_bytes()!=changed.read_bytes():

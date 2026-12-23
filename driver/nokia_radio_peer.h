@@ -164,6 +164,7 @@ public:
 		return m_host_incoming_sms_pending || m_host_incoming_sms_active;
 	}
 	bool host_incoming_sms_queued() const { return m_host_incoming_sms_pending; }
+	bool host_incoming_sms_refused() const { return m_host_incoming_sms_refused; }
 	void cancel_host_incoming_sms();
 	bool queue_host_incoming_ussd(u8 data_coding_scheme,
 			const u8 *data, unsigned length, bool request = false);
@@ -279,7 +280,13 @@ private:
 	// The phase is held as u8 because MAME's save system takes only fundamental
 	// types; these keep every use site typed regardless.
 	phase current_phase() const { return phase(m_phase); }
-	void set_phase(phase next) { m_phase = u8(next); }
+	void set_phase(phase next)
+	{
+		m_phase = u8(next);
+		// High from the handset's channel request to its assignment, so a
+		// harness can act inside random access.
+		m_random_access_output = next == phase::random_access;
+	}
 	enum class search_request : u8
 	{
 		none,
@@ -362,6 +369,7 @@ private:
 	required_device<nokia_gsm_session_device> m_gsm_session;
 	required_device<nokia_gsm_voice_peer_device> m_voice_peer;
 	required_device<nokia_lapdm_link_device> m_lapdm_link;
+	output_finder<> m_random_access_output;
 	emu_timer *m_burst_timer = nullptr;
 	bool m_enabled = false;
 	protocol_contract m_protocol;
@@ -426,6 +434,9 @@ private:
 	bool m_host_incoming_call_pending = false;
 	bool m_host_incoming_sms_pending = false;
 	bool m_host_incoming_sms_active = false;
+	bool m_host_incoming_sms_refused = false;
+	u8 m_incoming_sms_attempts = 0;
+	attotime m_incoming_sms_retry_at;
 	bool m_host_incoming_ussd_pending = false;
 	bool m_host_incoming_ussd_active = false;
 	u8 m_last_host_forwarding_condition = u8(
@@ -447,6 +458,7 @@ private:
 	bool m_traffic_channel_active = false;
 	unsigned m_downlink_offset = 0;
 	bool m_followup_downlink_opportunity = false;
+	bool m_link_acknowledgement_due = false;
 	bool m_lapdm_retransmission_queued = false;
 	std::array<speech_frame, speech_queue_depth> m_downlink_speech{};
 	std::array<u8, speech_queue_depth> m_downlink_speech_good{};
