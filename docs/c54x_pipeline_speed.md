@@ -405,6 +405,65 @@ Boot gains 6 %. The connected call's 1 % is within the layout noise.
 The next largest block loops in the connected call, by share of clocks, are
 2592 (3.9 %, in RAM), 8e35 (2.6 %), 796f (2.6 %) and 77b0 (2.3 %).
 
+### Recorded-span replay (2026-12-24)
+
+From the same control state and the same program words, the model always moves
+the same instructions through the same stages. So the core records what a run
+of clocks decided, once, and afterwards does only the data work: addresses,
+reads and Execute, in the model's own order. The model still runs everything
+that has not been recorded or that a recording cannot decide.
+
+- **What is recorded.** A place is recorded after 2,000 passes. A recording
+  is up to 120 clocks, and follows branches, calls, repeats and loops. It is
+  used again only from the same pipeline state, the same words in flight, the
+  same mode bits in ST1 and PMST, and an unchanged program (compared before each use, or
+  once per map change if nothing can write it).
+- **How a clock is replayed.** Most clocks run one small handler per stage
+  that has work. A clock the handlers do not cover runs the model's own Access, Read
+  and Execute code (`pipeline_data_stages`, shared with `pipeline_step`)
+  against the recorded Decode. A clock that waits on the bus runs the whole
+  model and is compared with the recording.
+- **Where it stops.** A branch, return or repeat that goes another way, a
+  store into the recorded program, a register or board access that cuts the
+  slice, and an accepted interrupt each end the replay on the right clock,
+  with the pipeline restored to what the model would hold.
+- **When it is off.** With the debugger, an instruction observer, the state
+  trace or the ACS check, all of which watch single clocks. The state-trace
+  oracle and the conformance sections therefore test the model, not replay.
+- **Memory.** Recordings are capped at 128 MB; after that, new places run
+  the model. They hold no emulated state: a reset or a state load drops them.
+- **Saved states.** Replay leaves other values than the model does in fields
+  that finished work has left behind. `clear_leftovers` zeroes those before a
+  save, so a save does not depend on what was replayed. Check mode clears them
+  after every clock the model runs, which shows that nothing reads them.
+
+The core's `REPLAY` state entry is 1 by default, 0 for the model alone, and 2
+to check: each chain is replayed, undone, and run again by the model, and the
+core stops at the first byte of its state or written word that differs. A
+chain is checked only up to a clock that reaches the board, which must see
+every access once, or that runs the whole model. So `make check-c54x-replay`
+also requires the 6210 call's log to be the same with replay checked, on and
+off. A fault planted in one handler (an address post-increment of two) is
+caught. It checks the 5110's laboratory call too: that
+found replay losing the count of copies left when it handed a repeat over to
+the model part way, which the 6210 call never does.
+`-verbose` reports how much of a run was replayed.
+
+PGO builds, five interleaved runs of the 30 s lean 6210 call, host under
+other load:
+
+| Build | CPU, min | CPU, median | Peak memory |
+| --- | ---: | ---: | ---: |
+| Before replay | 16.85 s | 17.24 s | 95 MB |
+| Replay, `make build-pgo` | 13.49 s | 14.34 s | 227 MB |
+| Replay, `make build-6210` | 13.60 s | 14.05 s | 225 MB |
+
+That is 1.20x to 1.23x as fast by the medians. The laboratory calls of the
+21 products replay 76-81 % of their clocks.
+Covering more words helps less each time. What is left is starting and ending
+replays, the clocks still run by the model's own stages, and about 3 s of the
+30 s call outside the DSP. The estimated limit of this approach is about 1.5x.
+
 ### Why the per-clock cost is hard to cut
 
 Measured on the lean call (30 emulated seconds, about 500 M DSP clocks):

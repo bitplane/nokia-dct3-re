@@ -280,6 +280,7 @@ public:
 		STATE_REA,
 		STATE_READPC,
 		STATE_TRACE,
+		STATE_REPLAY,
 		STATE_NATIVE_LOOPS,
 		STATE_EXECPC
 	};
@@ -288,6 +289,7 @@ protected:
 	virtual void device_start() override ATTR_COLD;
 	virtual void device_reset() override ATTR_COLD;
 	virtual void device_stop() override ATTR_COLD;
+	virtual void device_pre_save() override;
 	virtual void device_post_load() override;
 	virtual void device_clock_changed() override;
 
@@ -381,6 +383,8 @@ private:
 	pipeline_arbitration_result pipeline_arbitrate_peripheral();
 	void pipeline_step();
 	bool pipeline_execute();
+	bool pipeline_operate(u32 address);
+	void coverage_count(u32 address, u16 word);
 	void pipeline_publish_read_results(u64 gates, bool smem_t_product_read);
 	void pipeline_prefetch(bool prefetch_bubble, bool software_intr_prefetch, u32 software_intr_physical);
 	void pipeline_accept_interrupt();
@@ -558,6 +562,42 @@ private:
 	std::unique_ptr<acs_check> m_acs_check;
 	std::vector<std::pair<u16, u16>> *m_acs_undo = nullptr;
 	void acs_loop(bool bits);
+	// Recorded-span replay (tms320c54x_replay.h). REPLAY: 0 off, 1 on, 2 check
+	// every chain against the model.
+	static constexpr size_t REPLAY_CONTROL = offsetof(tms320c54x_state, m_pipeline_retd_target) - offsetof(tms320c54x_state, m_pipeline_decode_block_body);
+	struct replay_op; struct replay_frame; struct replay_clock; struct replay_data; struct replay_exit; struct replay_span; struct replay_state; struct replay_ops;
+	std::shared_ptr<replay_state> m_replay; // shared: its type is complete only in the .cpp
+	u8 m_replay_mode = 1;
+	replay_op const *m_replay_now = nullptr;                    // the fast handler running
+	replay_frame *m_replay_capture = nullptr;                   // recording: where a clock puts its frames
+	std::vector<std::pair<u16, u16>> *m_replay_undo = nullptr;  // checking: words overwritten
+	void replay_start();
+	void replay_report() const;
+	static void replay_control(tms320c54x_state const &from, std::array<u8, REPLAY_CONTROL> &to);
+	bool replay_plain() const;
+	bool replay_entry() const;
+	bool replay_live() const;
+	bool replay_try();
+	replay_span *replay_follow(replay_exit const &from);
+	bool replay_ready(replay_span &span);
+	bool replay_run(replay_span *span);
+	void replay_restore(replay_span const &span, replay_exit const &e);
+	void replay_operate();
+	void replay_data_clock(unsigned clock, unsigned index);
+	bool replay_data_stages(u64 gates);
+	void replay_step_clock(unsigned clock);
+	u16 replay_outside(u16 address, bool write, u16 value);
+	u16 replay_touched();
+	template <typename Run> void replay_map(Run &run);
+	void replay_capture(bool published, u64 gates, bool bubble);
+	void replay_record();
+	void replay_build(replay_span &span, std::vector<replay_clock> const &states);
+	static size_t replay_bytes(replay_span const &span);
+	void replay_undo(u64 cycles);
+	void replay_verify();
+	static void clear_leftovers(tms320c54x_state &s); // also before a save
+	struct late_state { u8 entry_stage = 0; bool software_intr_prefetch = false; u32 software_intr_target = 0; bool defer_clock_read = false; };
+	bool pipeline_data_stages(u64 gates, late_state const &late);
 	bool acs_quiet(unsigned words, unsigned fetched) const;
 	bool acs_plain(u16 first, unsigned words, bool write);
 	bool acs_ready(unsigned iterations);
@@ -571,14 +611,20 @@ private:
 		m_effects += address < m_pure_data_start;
 		direct_page const &page = m_data_read_pages[address >> DIRECT_SHIFT];
 		u16 *const base = page.generation == m_data_read_generation ? page.base : data_read_page(address);
-		return base ? base[address & ((1 << DIRECT_SHIFT) - 1)] : m_data.read_word(address);
+		if (base) return base[address & ((1 << DIRECT_SHIFT) - 1)];
+		if (m_replay_now) [[unlikely]] return replay_outside(address, false, 0);
+		if (m_replay_undo && address >= 0x20) [[unlikely]] return replay_touched();
+		return m_data.read_word(address);
 	}
 	void data_word_w(u16 address, u16 value)
 	{
 		++m_effects;
 		direct_page const &page = m_data_write_pages[address >> DIRECT_SHIFT];
 		u16 *const base = page.generation == m_data_write_generation ? page.base : data_write_page(address);
+		if (m_replay_undo && base) [[unlikely]] m_replay_undo->emplace_back(address, base[address & ((1 << DIRECT_SHIFT) - 1)]);
 		if (base) base[address & ((1 << DIRECT_SHIFT) - 1)] = value;
+		else if (m_replay_now) [[unlikely]] replay_outside(address, true, value);
+		else if (m_replay_undo && address >= 0x20) [[unlikely]] replay_touched();
 		else m_data.write_word(address, value);
 	}
 	void program_word_w(u32 address, u16 value) { ++m_effects; m_program.write_word(address, value); }

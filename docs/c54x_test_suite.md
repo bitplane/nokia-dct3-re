@@ -178,3 +178,6 @@ and 38,797,312 (9.93-10.16 s). A deliberate model, laboratory or fixture
 change also changes the trace, which is then re-banked with `--rebank`.
 Without the switch the core installs no taps and only tests one flag per
 clock.
+Recorded-span replay is off while the trace runs, so this oracle checks the
+model; `make check-c54x-replay` checks replay against the model
+([C54x pipeline speed](c54x_pipeline_speed.md#recorded-span-replay-2026-12-24)).

@@ -78,6 +78,8 @@ inlined, and layout alone moves speed by about 5 %
    they sit inside the `spin_state` span.
 3. **Spin and ACS kernels**: cohesive and covered by `make check-c54x-acs`;
    `spin_backward` is called on every backward Execute, so medium-low risk.
+   Recorded-span replay already has its own included files and
+   `make check-c54x-replay`.
 4. **ALU helpers and `execute_register_effects`**: an architectural
    boundary, but hot; only as an included inline file, not a separate unit.
 5. **DAGEN**: only as an included inline file.

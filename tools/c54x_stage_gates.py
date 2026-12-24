@@ -332,14 +332,14 @@ def decode_section(table):
 
 
 def execute_cases(source, pure):
-    """Ordered m_op conditions of pipeline_execute's dispatch switch.
+    """Ordered m_op conditions of pipeline_operate's dispatch switch.
 
     Case N runs when condition N is the first that holds: the table is the
     if/else-if chain it replaced, evaluated once per opcode.
     """
     lines = source.split('\n')
     if lines.count(DISPATCH) != 1:
-        raise ValueError('pipeline_execute has no unique execute dispatch switch')
+        raise ValueError('pipeline_operate has no unique execute dispatch switch')
     start = source.index(DISPATCH)
     body = source[start:matching(source, source.index('{', start), '{', '}')]
     conditions = []

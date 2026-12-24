@@ -429,7 +429,7 @@ def audit(source_path, header, directory, compiler='g++', library=None, callee='
     if not any(reader.words[i:i+8] == ['::', callee, '(', 'u16', 'const', 'op', ')', '{']
                for i in range(len(reader.words)-7)):
         raise ValueError('the residual opcode parameter must be const for this proof')
-    execute, step, residual = [reader.function(name) for name in ('pipeline_execute', 'pipeline_step', callee)]
+    execute, step, residual = [reader.function(name) for name in ('pipeline_operate', 'pipeline_step', callee)]
     gate = ('m_slot [ 2 ] . valid && ! BIT ( staged_opcode_descriptor [ word ] , '
             'm_extended_program ? 5 : 4 ) && ! staged_bus_control ( word )')
     admission = [node for node in reader.walk(step) if node.kind == 'if' and node.expression == gate]
