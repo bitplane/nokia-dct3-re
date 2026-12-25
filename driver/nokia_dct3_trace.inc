@@ -85,9 +85,12 @@ void nokia_dct3_state::flash_firmware_traces(u32 pc, u32 addr)
 				fw_byte(0x001265d2), fw_byte(0x001265d3),
 				fw_byte(FW_SCHED_RUNNING_TASK_ID), machine().time().as_double());
 	}
-	// NSE-1 reset-reason boundary. This is a temporary ROM4 bring-up probe;
-	// the reset itself remains entirely firmware-owned.
-	if (pc == addr && addr == 0x002927a6)
+	// NSE-1 v5.30 reset-reason boundary; the reset itself remains firmware-owned.
+	// Other products run unrelated code here (the 8250 does during a call), so
+	// require NSE-1's own instruction pair: r4 = r0; cmp r4, #3.
+	if (addr == 0x002927a6 &&
+			memregion("flash")->as_u16((addr - NOKIA_FLASH1_BASE) >> 1) == 0x1c04 &&
+			memregion("flash")->as_u16(((addr - NOKIA_FLASH1_BASE) >> 1) + 1) == 0x2c03)
 		machine().logerror(
 				"rom4_reset_request: reason=%08x lr=%08x t=%.6f\n",
 				m_maincpu->state_int(arm7_cpu_device::ARM7_R0),
