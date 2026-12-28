@@ -243,19 +243,45 @@ fails.
 - After each answer the firmware starts an idle timer of about 10 ms. Commands
   during start-up normally follow within about 4 ms. If a radio message arrives
   in the gap, the next command can be 12 ms away, so the timer fires.
-- The timer path (`2cafe2`, event 6) clears bit 5 of `0x2000d`, the SIMI
-  clock gate, through `34c40c`.
-- The next use of the SIM (`2cafe2`, event 2) sets that bit again through
-  `34c3b6` only if the flag at `11a2f0` says the SIM is set up, a test that
-  also depends on `118bd8`. During start-up it takes the branch that does not.
-- The command start at `34c634` then reads bit 6 of control `0x39`. The
-  controller model reports that bit only while the clock gate is open, so the
-  firmware gives up, and no SIM register is touched again.
+- The timer path (`2cafe2`, event 6, through `2cafa4`) clears bit 5 of
+  `0x2000d`, the SIM clock, in `34c40c`. It decides from the card's GSM 11.11
+  file characteristics, and our card allows clock stop.
+- The next command (`2cafe2`, event 2) sets that bit again in `34c3b6` only if
+  the flag at `11a2f0` says the SIM has failed (written at `2cc366`, after four
+  attempts). For a working SIM it only clears bits 4-5 of `0x2003a`
+  (`34ca52`). Waking from sleep (event 1) always sets the bit, which is why
+  ordinary idle works.
 
-So either the MAD2 keeps bit 6 readable and accepts the transmit with the gate
-closed, or real phones can lose the SIM this way too. The firmware does not
-say which. Reading `0x39` on a phone with bit 5 of `0x2000d` clear would. The
-model is unchanged until then.
+So the stop and the wake decide from different things. The 3310, 3330, 3350
+and 5510 share this code. The other 26 images searched wake the clock from a
+single place instead. In the 8210, where both sides were read, the stop and the
+wake test the same failed flag, so a working card's clock is not stopped there.
+
+Four possible behaviours of the closed gate were tried on the two failing 3330
+runs (faster SIM, and approximate DSP timing):
+
+| With bit 5 of `0x2000d` clear | 3330 |
+| --- | --- |
+| Controller frozen, ready bit 6 of `0x39` low (the model) | SIM lost for good |
+| Ready, transmits, but the card has no clock | SIM lost; retries every 3.4 s |
+| Ready, holds the transmit until the bit is set | SIM lost; retries every 3.4 s |
+| SIM works as normal | registers, call passes |
+
+The firmware never sets the bit again by itself, so keeping only the ready bit
+readable would not help. Two explanations are left:
+
+- **The hardware carries on**, or restarts the clock on a transmit or on the
+  `0x2003a` write. The model is then wrong.
+- **It is a firmware bug**, and real phones can lose the SIM this way too. The
+  mismatch above looks like one, and the retained Blacksphere register map,
+  made from real phones, calls the bit "SIM clock".
+
+No other laboratory run can choose between them: 14 ROM6 phones pass with the
+last behaviour, but none of them sends to the SIM with the bit clear. The 3310,
+3350 and 5510 did not lose the SIM in 21 runs at other SIM speeds and with
+approximate timing. The test on a phone is to clear bit 5 of `0x2000d`, clear
+bits 4-5 of `0x2003a`, send a STATUS command and see whether the card answers.
+The model is unchanged until then.
 
 ## Stateful card device
 
