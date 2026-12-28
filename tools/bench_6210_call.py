@@ -80,11 +80,11 @@ def prepare(base):
     (base / 'roms' / MODEL).symlink_to(ROOT / 'roms/nsm3r6', target_is_directory=True)
 
 
-def run(mame, base, seconds, debug_state=''):
+def run(mame, base, seconds, debug_state='', approximate=False):
     directory = base / f'run{seconds}'
     directory.mkdir()
     configure_cell_power(directory, MODEL, 'handset33', incoming_call=True, traffic_assignment=True,
-                         call_ack=True, clear_call=True, sacch=True, speech=True)
+                         call_ack=True, clear_call=True, sacch=True, speech=True, approximate_dsp=approximate)
     command = [str(mame), MODEL, '-rompath', f'{base / "roms"};{ROOT / "roms"}',
                '-nvram_directory', str(base / 'nvram'), '-cfg_directory', 'cfg', '-snapshot_directory', 'snap',
                '-noreadconfig', '-joystickprovider', 'none', '-midiprovider', 'none',
@@ -108,18 +108,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mame', type=Path, default=ROOT / 'mame/mame')
     parser.add_argument('--keep', action='store_true', help='keep the run directory')
+    parser.add_argument('--approximate', action='store_true', help='use the DSP\'s approximate timing')
     args = parser.parse_args()
     args.mame = args.mame.resolve()  # MAME runs from inside the run directory
     (ROOT / 'tmp').mkdir(exist_ok=True)
     base = Path(tempfile.mkdtemp(prefix='bench6210-call.', dir=ROOT / 'tmp'))
     try:
         prepare(base)
-        cpu20, wall20, _ = run(args.mame, base, 20)
-        cpu30, wall30, log = run(args.mame, base, 30)
+        cpu20, wall20, _ = run(args.mame, base, 20, approximate=args.approximate)
+        cpu30, wall30, log = run(args.mame, base, 30, approximate=args.approximate)
         if CONNECTED not in log:
             raise SystemExit(f'the call did not connect; evidence in {base}')
         cpu, wall = cpu30 - cpu20, wall30 - wall20
         print(host_summary())
+        print(f'DSP timing: {"approximate" if args.approximate else "exact"}')
         print(f'boot to answer (20 emulated s): {cpu20:.2f} CPU s')
         print(f'connected call (10 emulated s): {cpu:.2f} CPU s, {wall:.2f} wall s')
         print(f'6210 call speed: {10 / cpu:.2f}x real time (CPU), {10 / wall:.2f}x (wall)')

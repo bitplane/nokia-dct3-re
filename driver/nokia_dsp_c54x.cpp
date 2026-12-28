@@ -11,11 +11,21 @@
 DEFINE_DEVICE_TYPE(NOKIA_DSP_C54X, nokia_dsp_c54x_device, "nokia_dsp_c54x",
 		"Nokia DCT3 C54x DSP backend")
 
+// Exact runs the C54x pipeline clock by clock. Approximate charges each
+// instruction its table clocks instead, for hosts too slow for real time.
+static INPUT_PORTS_START( nokia_dsp_c54x )
+	PORT_START("TIMING")
+	PORT_CONFNAME(0x01, 0x00, "DSP timing") PORT_CHANGED_MEMBER(DEVICE_SELF, FUNC(nokia_dsp_c54x_device::timing_changed), 0)
+	PORT_CONFSETTING(0x00, "Exact")
+	PORT_CONFSETTING(0x01, "Approximate (faster)")
+INPUT_PORTS_END
+
 nokia_dsp_c54x_device::nokia_dsp_c54x_device(const machine_config &mconfig,
 		const char *tag, device_t *owner, u32 clock) :
 	device_t(mconfig, NOKIA_DSP_C54X, tag, owner, clock),
 	nokia_dsp_backend_interface(mconfig, *this),
 	m_cpu(*this, "cpu"),
+	m_timing(*this, "TIMING"),
 	m_transport(*this, finder_base::DUMMY_TAG),
 	m_cobba(*this, finder_base::DUMMY_TAG),
 	m_program_rom(*this, finder_base::DUMMY_TAG),
@@ -45,6 +55,16 @@ void nokia_dsp_c54x_device::device_add_mconfig(machine_config &config)
 	m_cpu->ovly_cb().set(FUNC(nokia_dsp_c54x_device::ovly_w));
 	m_cpu->set_addrmap(AS_DATA, &nokia_dsp_c54x_device::data_map);
 	m_cpu->set_addrmap(AS_IO, &nokia_dsp_c54x_device::io_map);
+}
+
+ioport_constructor nokia_dsp_c54x_device::device_input_ports() const
+{
+	return INPUT_PORTS_NAME(nokia_dsp_c54x);
+}
+
+INPUT_CHANGED_MEMBER(nokia_dsp_c54x_device::timing_changed)
+{
+	m_cpu->set_state_int(tms320c54x_device::STATE_APPROXIMATE, newval);
 }
 
 void nokia_dsp_c54x_device::device_start()
@@ -219,6 +239,8 @@ void nokia_dsp_c54x_device::device_reset()
 	m_slot_timer->adjust(attotime::never);
 	m_transfer_timer->adjust(attotime::never);
 	m_frame_timer->adjust(attotime::never);
+	// Exact is the core's default; leave its other modes to whoever set them.
+	if (m_timing->read()) m_cpu->set_state_int(tms320c54x_device::STATE_APPROXIMATE, 1);
 	m_cpu->set_input_line(INPUT_LINE_RESET, ASSERT_LINE);
 }
 

@@ -4,7 +4,8 @@
 The C54x pipeline model is about 80 % of a native ROM4 call's host time and
 its cost is spread over thousands of opcode tests, which suits branch
 profiles. This compiles only that object instrumented, trains it on the
-chosen native lab traffic call (speech both ways), then recompiles it with the
+chosen native lab traffic call (speech both ways) with the DSP's exact and
+approximate timing, then recompiles it with the
 profile and relinks. Profiles only reorder code: the emulation is unchanged.
 
 Run after `make build`; a later ordinary build of the core drops the profile.
@@ -67,7 +68,8 @@ def main():
     try:
         build(mame, project, command, f'-fprofile-generate -fprofile-update=single -fprofile-dir={shlex.quote(str(profile))}',
               '-fprofile-generate')
-        subprocess.run([args.python] + TRAINING[args.train] + ['--mame', str(mame / 'mame')], cwd=root, check=True)
+        for timing in ([], ['--approximate']):
+            subprocess.run([args.python] + TRAINING[args.train] + timing + ['--mame', str(mame / 'mame')], cwd=root, check=True)
         if not any(profile.rglob('*.gcda')):
             raise SystemExit('training wrote no profile')
         build(mame, project, command, f'-fprofile-use -fprofile-dir={shlex.quote(str(profile))} -Wno-missing-profile')

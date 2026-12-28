@@ -469,6 +469,9 @@ def main():
                         help='impair the traffic-channel call mid-call and require native RXQUAL and recovery (nse1ap5)')
     parser.add_argument('--check-replay', action='store_true',
                         help='check the DSP core\'s recorded-span replay against the model (tools/check_c54x_replay.py)')
+    parser.add_argument('--approximate', action='store_true', help='use the DSP core\'s approximate timing')
+    parser.add_argument('--check-approximate', action='store_true',
+                        help='check the DSP core\'s approximate timing against the model (tools/check_c54x_approximate.py)')
     parser.add_argument('--keep', action='store_true', help='retain the run directory after a pass')
     parser.add_argument('--dsp-trace', type=Path, metavar='FILE',
                         help="write the DSP core's state trace here (tools/c54x_state_trace.py)")
@@ -486,7 +489,9 @@ def main():
         parser.error('only the lab incoming call is defined for nse2ap5')
     if args.dsp_trace and not args.traffic_channel:
         parser.error('--dsp-trace needs the traffic-channel call')
-    os.environ['C54X_DEBUG_STATE'] = 'TRACE=1' if args.dsp_trace else 'REPLAY=2' if args.check_replay else ''
+    os.environ['C54X_DEBUG_STATE'] = (
+        'TRACE=1' if args.dsp_trace else 'REPLAY=2' if args.check_replay else
+        'APPROXIMATE=2' if args.check_approximate else 'APPROXIMATE=1' if args.approximate else '')
     root = Path(__file__).resolve().parents[1]
     scratch = root / 'tmp/native-gates'
     scratch.mkdir(parents=True, exist_ok=True)

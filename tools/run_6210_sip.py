@@ -18,7 +18,8 @@ the host's default microphone feeds its MIC2 (verify-6210-lab-physical-duplex).
 With --headless there is no sound, and the microphone carries the lab tone.
 
 Needs the PJSUA2 binding (make sip-build; SIP_PYTHON_PATH). Check the host
-can keep up first with `make bench-6210-call` (1.0x or more).
+can keep up first with `make bench-6210-call` (1.0x or more). A host that
+cannot may keep up with --approximate (make ... APPROXIMATE=1).
 """
 import argparse
 import asyncio
@@ -35,11 +36,12 @@ from tools.run_npe3_native import configure_cell_power  # noqa: E402
 from tools.run_rom4_lab_sip_call import wait_for_http  # noqa: E402
 
 
-def lab_cell(directory, host_microphone):
+def lab_cell(directory, host_microphone, approximate=False):
     """The lab BTS configuration the SIP soak verifies, plus the MIC2 source."""
     configure_cell_power(directory, MODEL, 'handset33', incoming_call=True, traffic_assignment=True,
                          call_ack=True, clear_call=True, sacch=True, accept_outgoing_service=True,
-                         proceed_outgoing_call=True, speech=True, host_microphone=host_microphone)
+                         proceed_outgoing_call=True, speech=True, host_microphone=host_microphone,
+                         approximate_dsp=approximate)
 
 
 def handset_command(mame, base, directory, http_port, headless, script=None):
@@ -60,7 +62,7 @@ async def run(args):
     prepare(base)
     directory = base / 'handset'
     directory.mkdir()
-    lab_cell(directory, host_microphone=not args.headless)
+    lab_cell(directory, host_microphone=not args.headless, approximate=args.approximate)
     environment = {k: v for k, v in os.environ.items() if not k.startswith('NOKIA_DCT3_')}
     bridge_environment = dict(os.environ, PYTHONPATH=os.pathsep.join(
         filter(None, (args.pjsua2, os.environ.get('PYTHONPATH')))))
@@ -107,6 +109,8 @@ def main():
                         help='PYTHONPATH entries for the pjsua2 binding (default: $SIP_PYTHON_PATH)')
     parser.add_argument('--mame', type=Path, default=ROOT / 'mame/mame')
     parser.add_argument('--headless', action='store_true', help='no MAME window or sound')
+    parser.add_argument('--approximate', action='store_true',
+                        help='use the DSP\'s approximate timing, for a host too slow for the exact one')
     parser.add_argument('--script', type=Path, help='a Lua autoboot script, e.g. key input for unattended tests')
     parser.add_argument('--calls', type=int, default=0, help='stop after this many calls; zero runs until interrupted')
     args = parser.parse_args()

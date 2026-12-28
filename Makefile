@@ -97,7 +97,7 @@ MAME_PATCHES := patches/mame-nokia-dct3-driver-name.patch \
 LIB_COMPONENTS := lib/util/gsmfr.cpp lib/util/gsmfr.h
 CPU_COMPONENTS := cpu/tms320c54x/tms320c54x.cpp \
 	cpu/tms320c54x/tms320c54x.h cpu/tms320c54x/tms320c54x_decode.h cpu/tms320c54x/tms320c54x_gates.h \
-	cpu/tms320c54x/tms320c54x_replay.h cpu/tms320c54x/tms320c54x_replay_impl.h \
+	cpu/tms320c54x/tms320c54x_replay.h cpu/tms320c54x/tms320c54x_replay_impl.h cpu/tms320c54x/tms320c54x_serial.h \
 	cpu/tms320c54x/tms320c54x_dasm.cpp cpu/tms320c54x/tms320c54x_dasm.h
 DRIVER_COMPONENTS := $(filter-out driver/nokia_dct3_trace_config.h,$(wildcard driver/nokia_dct3*.h driver/nokia_dct3_research.cpp)) \
 	driver/nokia_ccont.cpp driver/nokia_ccont.h \
@@ -556,8 +556,9 @@ help:
 	@echo "make build-6210      build-mame plus the C54x core profiled on the 6210 call (needs only the 6210 inputs)"
 	@echo "make sip-build       build PJSIP and its Python binding under tmp/sip-build"
 	@echo "make build-pgo       build, then recompile the C54x core with profile-guided optimisation (real-time native calls)"
-	@echo "make bench-6210-call this host's speed for the native 6210 call, as a fraction of real time (1.0 keeps up)"
+	@echo "make bench-6210-call this host's speed for the native 6210 call, as a fraction of real time (1.0 keeps up; APPROXIMATE=1 for the DSP's faster timing)"
 	@echo "make run-6210-sip   the native 6210 as a live SIP phone in a MAME window (SIP_DESTINATION=uri for dialled calls)"
+	@echo "make check-c54x-approximate check the DSP's approximate timing against the pipeline model on two lab calls"
 	@echo "make verify-5110-lab-sip-call a real PJSUA SIP call through dct3_sip_bridge.py to the native handset (needs make sip-build)"
 	@echo "make verify-5110-lab-host-outgoing-call the handset dials 123; a host-protocol remote answers; the handset hangs up"
 	@echo "make verify-5110-lab-sip-outgoing-call the same dialled call to a real PJSUA SIP remote through dct3_sip_bridge.py"
@@ -938,12 +939,12 @@ sip-build:
 SIP_DESTINATION ?=
 .PHONY: run-6210-sip
 run-6210-sip:
-	$(VENV)/bin/python tools/run_6210_sip.py --mame $(MAME_DIR)/mame \
+	$(VENV)/bin/python tools/run_6210_sip.py --mame $(MAME_DIR)/mame $(if $(APPROXIMATE),--approximate) \
 		$(if $(SIP_DESTINATION),--destination "$(SIP_DESTINATION)") --pjsua2 "$(SIP_PYTHON_PATH)"
 
 .PHONY: bench-6210-call
 bench-6210-call:
-	$(VENV)/bin/python tools/bench_6210_call.py --mame $(MAME_DIR)/mame
+	$(VENV)/bin/python tools/bench_6210_call.py --mame $(MAME_DIR)/mame $(if $(APPROXIMATE),--approximate)
 
 .PHONY: build-handsets build-conformance build-c54x-isa
 build-c54x-isa:
@@ -1526,6 +1527,10 @@ check-c54x-acs: build
 .PHONY: check-c54x-replay
 check-c54x-replay: build
 	$(VENV)/bin/python tools/check_c54x_replay.py --mame $(MAME_DIR)/mame
+
+.PHONY: check-c54x-approximate
+check-c54x-approximate: build
+	$(VENV)/bin/python tools/check_c54x_approximate.py --mame $(MAME_DIR)/mame
 
 .PHONY: check-c54x-rom4-context
 check-c54x-rom4-context: build

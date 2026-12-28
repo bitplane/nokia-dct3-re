@@ -184,6 +184,7 @@ void tms320c54x_device::device_start()
 	// Development switches, not registers: see start_state_trace and acs_loop.
 	state_add(STATE_TRACE, "TRACE", m_debug_trace).mask(1).callimport().noshow();
 	state_add(STATE_REPLAY, "REPLAY", m_replay_mode).mask(3).callimport().noshow();
+	state_add(STATE_APPROXIMATE, "APPROXIMATE", m_serial_mode).mask(3).callimport().noshow();
 	state_add(STATE_NATIVE_LOOPS, "NATIVELOOPS", m_acs_mode).mask(3).callimport().noshow();
 
 	save_item(NAME(m_pc));
@@ -337,6 +338,7 @@ void tms320c54x_device::device_start()
 void tms320c54x_device::device_stop()
 {
 	if (m_replay && (m_coverage || m_replay->check)) replay_report();
+	if (m_serial_check) serial_report();
 	if (m_acs_check)
 		osd_printf_info("C54x ACS kernel: %llu butterfly and %llu bit spans checked against the model\n",
 				(unsigned long long)m_acs_check->passed[0], (unsigned long long)m_acs_check->passed[1]);
@@ -404,6 +406,7 @@ void tms320c54x_device::device_stop()
 void tms320c54x_device::device_reset()
 {
 	replay_start();
+	serial_start();
 	m_pc = 0xff80;
 	m_xpc = 0;
 	m_op = 0;
@@ -734,6 +737,8 @@ void tms320c54x_device::state_import(const device_state_entry &entry)
 		start_state_trace();
 	else if (entry.index() == STATE_REPLAY)
 		replay_start();
+	else if (entry.index() == STATE_APPROXIMATE)
+		serial_start();
 	else if (entry.index() == STATE_NATIVE_LOOPS)
 	{
 		if (m_acs_mode > ACS_CHECK) m_acs_mode = ACS_ON;
@@ -747,6 +752,7 @@ void tms320c54x_device::update_xf(bool force)
 	const bool level = BIT(m_st1, 13);
 	if (force || level != m_xf_level)
 	{
+		if (serial_touch()) return;
 		m_xf_level = level;
 		++m_effects;
 		m_xf_out_cb(level);
@@ -758,6 +764,7 @@ void tms320c54x_device::update_ovly(bool force)
 	bool const level = BIT(m_pmst, 5);
 	if (force || level != m_ovly_level)
 	{
+		if (serial_touch()) return;
 		m_ovly_level = level;
 		m_ovly_cb(level);
 	}
@@ -771,6 +778,7 @@ void tms320c54x_device::device_pre_save()
 void tms320c54x_device::device_post_load()
 {
 	replay_start();
+	serial_start();
 	m_st1 &= ~ST1_RESERVED;
 	// The output cache is derived; re-drive the restored architectural level.
 	update_xf(true);
@@ -1334,7 +1342,7 @@ void tms320c54x_device::interrupt_entry_step()
 			m_st1 |= 0x0800;
 			m_ifr &= ~(u16(1) << m_interrupt_ack_source);
 		}
-		standard_irq_callback(m_interrupt_ack_source, logical_program_address(m_rtn));
+		if (!serial_touch()) standard_irq_callback(m_interrupt_ack_source, logical_program_address(m_rtn));
 		m_pc = m_interrupt_vector_pc;
 		m_vector_prefetch_word = fetch();
 		m_vector_prefetch_valid = true;
@@ -4702,8 +4710,9 @@ void tms320c54x_device::pipeline_publish_read_results(u64 gates, bool smem_t_pro
 
 void tms320c54x_device::pipeline_prefetch(bool prefetch_bubble, bool software_intr_prefetch, u32 software_intr_physical)
 {
-	if (!m_pipeline_flush_front && !prefetch_bubble && !m_pipeline_idle_barrier && !m_pipeline_idle_resume_pending && !m_pipeline_repeat_body_latched && !m_idle)
+	if (!m_serial_hold && !m_pipeline_flush_front && !prefetch_bubble && !m_pipeline_idle_barrier && !m_pipeline_idle_resume_pending && !m_pipeline_repeat_body_latched && !m_idle)
 	{
+		++m_serial_prefetched;
 		m_slot[0].address = m_pipeline_fetch_address;
 		// SPRU131G 7.5.9: program mapping belongs to Prefetch, not Fetch.
 		m_slot[0].physical_address = software_intr_prefetch ? software_intr_physical : physical_program_address(m_pipeline_fetch_address);
@@ -4887,6 +4896,7 @@ void tms320c54x_device::pipeline_resume_after_repeat()
 
 void tms320c54x_device::enter_idle(u8 mode)
 {
+	if (serial_touch()) return;
 	// IDLE2/3 stop peripheral clocks independently of TSS; retain PSC phase.
 	if (mode >= 2 && !(m_tcr & TIMER_TSS))
 	{
@@ -5380,12 +5390,14 @@ static constexpr std::array<u16, 14> BITS_BODY = {
 };
 
 #include "tms320c54x_replay_impl.h"
+#include "tms320c54x_serial.h"
 
 void tms320c54x_device::execute_run()
 {
 	++m_run_serial;
 	// Anything that watches single clocks or instructions gets the model itself.
-	bool const replay = m_replay && !m_state_trace && !m_acs_check && m_instruction_observer_cb.isunset() && !(machine().debug_flags & DEBUG_FLAG_ENABLED);
+	bool const unwatched = !m_state_trace && !m_acs_check && m_instruction_observer_cb.isunset() && !(machine().debug_flags & DEBUG_FLAG_ENABLED);
+	bool const serial = m_serial_mode && unwatched, replay = m_replay && unwatched && !serial;
 	while (m_icount > 0)
 	{
 		if (m_illegal || m_idle) { m_icount = 0; break; }
@@ -5395,6 +5407,11 @@ void tms320c54x_device::execute_run()
 			if (!m_interrupt_entry_stage && !m_pipeline_vector_pending)
 				m_pipeline_fetch_address = m_pipeline_idle_resume_address;
 			pipeline_accept_interrupt();
+		}
+		if (serial)
+		{
+			if (m_serial_check) serial_check_step(); else serial_step();
+			continue;
 		}
 		if (!replay || !replay_try())
 		{
@@ -5420,6 +5437,7 @@ void tms320c54x_device::execute_run()
 		}
 	}
 	if (replay && m_replay->until && m_replay->until == m_pipeline_cycles) replay_verify(); // before anyone else runs
+	if (m_serial_check) m_serial_check->running = false; // others may now change what the model reads
 }
 
 // A polling loop waits on memory that only another agent can change, and

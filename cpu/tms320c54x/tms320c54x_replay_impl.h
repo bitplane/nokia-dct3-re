@@ -276,6 +276,7 @@ void tms320c54x_device::replay_undo(u64 cycles)
 // Checking: this clock reaches the board, which must not see it twice.
 u16 tms320c54x_device::replay_touched()
 {
+	if (serial_touch()) return 0;
 	replay_state &r = *m_replay;
 	if (!r.touched) r.touched = m_pipeline_cycles;
 	r.end = 0;

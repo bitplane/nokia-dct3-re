@@ -231,6 +231,32 @@ body-reception latch makes the first replay fail; the unmodified devices pass.
 This is executable save-state conformance for the selected transactions,
 not physical UART timing, every APDU boundary or handset service acceptance.
 
+### Open: a SIM clock stopped during start-up (3330, 2026-12-28)
+
+The laboratory 3330 (`nhm6ap5`) can lose its SIM a few seconds after power-on,
+then search for a cell without ever registering. Its lab call passes only
+because of where the timing falls. The exact DSP model fails the same way when
+the SIM's characters are 6 % faster (1 of 19 other speeds from 0.95x to 1.08x
+tried). The DSP's approximate timing moves the SIM traffic 5-8 ms and usually
+fails.
+
+- After each answer the firmware starts an idle timer of about 10 ms. Commands
+  during start-up normally follow within about 4 ms. If a radio message arrives
+  in the gap, the next command can be 12 ms away, so the timer fires.
+- The timer path (`2cafe2`, event 6) clears bit 5 of `0x2000d`, the SIMI
+  clock gate, through `34c40c`.
+- The next use of the SIM (`2cafe2`, event 2) sets that bit again through
+  `34c3b6` only if the flag at `11a2f0` says the SIM is set up, a test that
+  also depends on `118bd8`. During start-up it takes the branch that does not.
+- The command start at `34c634` then reads bit 6 of control `0x39`. The
+  controller model reports that bit only while the clock gate is open, so the
+  firmware gives up, and no SIM register is touched again.
+
+So either the MAD2 keeps bit 6 readable and accepts the transmit with the gate
+closed, or real phones can lose the SIM this way too. The firmware does not
+say which. Reading `0x39` on a phone with bit 5 of `0x2000d` clear would. The
+model is unchanged until then.
+
 ## Stateful card device
 
 The 3210 machine profile enables the SIMI/card composition. The external

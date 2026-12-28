@@ -43,6 +43,11 @@ hold a live call; below that, audio will break up. Please report the whole
 output; [`c54x_pipeline_speed.md`](c54x_pipeline_speed.md) has known figures. No host has yet been
 measured above 1.0x: a Ryzen 9 9950X3D gives about 1.00x, with no headroom.
 
+If the host cannot keep up, add `APPROXIMATE=1` to `bench-6210-call` and to
+`run-6210-sip` below. The DSP then computes the same results but only
+approximates when each one happens, and the same Ryzen gives about 2.5x
+([details](c54x_pipeline_speed.md#approximate-timing-2026-12-28)).
+
 ## Make a call
 
 ```sh

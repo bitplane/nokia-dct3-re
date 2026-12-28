@@ -23,6 +23,7 @@ public:
 	nokia_dsp_c54x_device(const machine_config &mconfig, const char *tag,
 			device_t *owner, u32 clock = 0);
 	void set_overlay_end(u16 end) { m_overlay_end = end; }
+	DECLARE_INPUT_CHANGED_MEMBER(timing_changed);
 	void set_port36_handshake(bool enabled) { m_port36_handshake = enabled; }
 	// MAD2 accessory serial (AccIF/FBUS) as the resident ROM6 driver uses it:
 	// I/O 34 transmit word (high byte first), 35 receive word, 36 control and
@@ -89,6 +90,7 @@ public:
 
 protected:
 	virtual void device_add_mconfig(machine_config &config) override;
+	virtual ioport_constructor device_input_ports() const override ATTR_COLD;
 	virtual void device_start() override;
 	virtual void device_reset() override;
 	virtual void device_stop() override;
@@ -130,6 +132,7 @@ private:
 	void update_host_command_line();
 
 	required_device<tms320c54x_device> m_cpu;
+	required_ioport m_timing;
 	required_device<nokia_dspif_device> m_transport;
 	required_device<nokia_cobba_device> m_cobba;
 	required_region_ptr<u16> m_program_rom;

@@ -464,6 +464,57 @@ Covering more words helps less each time. What is left is starting and ending
 replays, the clocks still run by the model's own stages, and about 3 s of the
 30 s call outside the DSP. The estimated limit of this approach is about 1.5x.
 
+### Approximate timing (2026-12-28)
+
+Exact replay stops near 1.5x because it still accounts for every clock. For
+hosts that cannot hold a call, the DSP can instead run whole instructions,
+each charged its clocks from TI's tables (SPRU172C). It is off by default.
+
+Turn it on with the "DSP timing" machine configuration setting, which every
+phone with the C54x DSP has, or with `make bench-6210-call APPROXIMATE=1` and
+`make run-6210-sip APPROXIMATE=1`. It can be changed while a call is up.
+
+PGO builds, five interleaved runs of the 30 s lean 6210 call on a Ryzen 9
+9950X3D under other load:
+
+| Timing | CPU, min | CPU, median | Connected call |
+| --- | ---: | ---: | ---: |
+| Exact | 14.70 s | 14.96 s | 0.99x real time |
+| Approximate | 6.45 s | 6.51 s | 2.48x real time |
+
+- **What is the same.** The operations are the model's own (`replay_operate`),
+  in program order, including the places where the pipeline shows: conditions
+  that XC samples early, the latency of SXM and ASM, mapped status and
+  accumulator reads, words an adjacent move has not written yet, delay slots
+  and block-repeat ends.
+- **What is approximate.** Only when things happen. Bus conflicts are not
+  counted, so the clocks charged are 1-2 % short on ROM4 and up to 0.5 % on
+  ROM6. An interrupt is taken between instructions.
+- **What it hands over.** Anything not covered runs on the exact model from an
+  empty pipeline, which is an ordinary state of that model. Replay and the
+  loop shortcuts are not used in this mode. The debugger, an instruction
+  observer, the state trace and the ACS check turn it off.
+
+`make check-c54x-approximate` checks it (the core's `APPROXIMATE` state entry
+at 2). The exact model runs the phone, and every so often the approximate path
+runs up to 200 clocks ahead and is undone. The program counter, accumulators
+and every word written must then match what the model does. All 21 laboratory
+calls ran that way with no difference, about 4.9 billion instructions. Running
+only the 6210 was not enough: the ROM4 phones and one ROM6 phone found three
+faults that it did not.
+
+With approximate timing on, 18 of the 21 laboratory call gates pass. The other
+three depend on where the timing falls, not on the DSP's results:
+
+- The 6210 and 8855 pin an idle screen that shows a changing signal level or
+  number. Starting the exact DSP a few milliseconds later changes it too, for
+  the 6210 to the same frame.
+- The 3330 can lose its SIM during start-up, which the exact model does as
+  well with a slightly faster SIM
+  ([SIM subsystem](sim_subsystem.md#open-a-sim-clock-stopped-during-start-up-3330-2026-12-28)).
+
+Gates therefore stay on exact timing.
+
 ### Why the per-clock cost is hard to cut
 
 Measured on the lean call (30 emulated seconds, about 500 M DSP clocks):

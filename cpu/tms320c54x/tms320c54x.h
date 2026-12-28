@@ -191,6 +191,8 @@ struct tms320c54x_state
 };
 static_assert(std::is_trivially_copyable_v<tms320c54x_state>);
 
+enum serial_kind : u8;
+
 class tms320c54x_device : public cpu_device, private tms320c54x_state
 {
 public:
@@ -281,6 +283,7 @@ public:
 		STATE_READPC,
 		STATE_TRACE,
 		STATE_REPLAY,
+		STATE_APPROXIMATE,
 		STATE_NATIVE_LOOPS,
 		STATE_EXECPC
 	};
@@ -596,6 +599,48 @@ private:
 	void replay_undo(u64 cycles);
 	void replay_verify();
 	static void clear_leftovers(tms320c54x_state &s); // also before a save
+	// Approximate timing (tms320c54x_serial.h). APPROXIMATE: 0 off, 1 on, 2
+	// check windows of instructions against the model.
+	struct serial_check;
+	std::shared_ptr<serial_check> m_serial_check;
+	u8 m_serial_mode = 0;
+	u8 m_serial_force = 0;      // words the model must still prefetch
+	bool m_serial_hold = false, m_serial_moved = false; // the model is coming to rest: no prefetch
+	u32 m_serial_prefetched = 0, m_serial_target = 0; // words, and those before the last redirection
+	struct serial_past { u64 a = 0, b = 0; u16 st0 = 0, st1 = 0; };
+	std::array<serial_past, 4> m_serial_past;
+	u32 m_serial_count = 0, m_serial_cost = 0;
+	u32 m_serial_move_count = ~0U; // instruction of the last MVDD, the word it wrote and what was there
+	u16 m_serial_move_address = 0, m_serial_move_old = 0;
+	bool m_serial_ldasm = false; // the last instruction was LD ASM, which has no latency
+	void serial_remember(serial_past const &before, unsigned cost);
+	u16 serial_read(u16 address);
+	void serial_move(u16 address, u16 value);
+	void serial_start();
+	bool serial_quiet() const;
+	bool serial_wanted();
+	u16 serial_address(u8 mode, u16 offset, bool pair = false);
+	void serial_dual(u16 word, u16 &x, u16 &y);
+	void serial_operate(u16 op, enum serial_kind kind, u32 pc, unsigned issue, unsigned left);
+	void serial_note(u32 pc, u16 word, bool loose);
+	unsigned serial_instruction(u16 op, u32 pc);
+	unsigned serial_covers(u32 pc);
+	bool serial_delay_covers(u32 pc);
+	void serial_delay(u32 pc);
+	void serial_interrupt(u32 &pc);
+	bool serial_run();
+	void serial_leave(u32 pc);
+	void serial_step();
+	void serial_check_step();
+	void serial_side();
+	template <typename Clock> bool serial_clock(Clock clock);
+	void serial_bad(u32 pc, std::string &&text);
+	std::string serial_trail(size_t end) const;
+	void serial_compare();
+	void serial_verify();
+	void serial_report() const;
+	bool serial_model() const;
+	bool serial_touch();
 	struct late_state { u8 entry_stage = 0; bool software_intr_prefetch = false; u32 software_intr_target = 0; bool defer_clock_read = false; };
 	bool pipeline_data_stages(u64 gates, late_state const &late);
 	bool acs_quiet(unsigned words, unsigned fetched) const;
@@ -613,7 +658,7 @@ private:
 		u16 *const base = page.generation == m_data_read_generation ? page.base : data_read_page(address);
 		if (base) return base[address & ((1 << DIRECT_SHIFT) - 1)];
 		if (m_replay_now) [[unlikely]] return replay_outside(address, false, 0);
-		if (m_replay_undo && address >= 0x20) [[unlikely]] return replay_touched();
+		if (m_replay_undo && address >= 0x20 && !serial_model()) [[unlikely]] return replay_touched();
 		return m_data.read_word(address);
 	}
 	void data_word_w(u16 address, u16 value)
@@ -624,14 +669,14 @@ private:
 		if (m_replay_undo && base) [[unlikely]] m_replay_undo->emplace_back(address, base[address & ((1 << DIRECT_SHIFT) - 1)]);
 		if (base) base[address & ((1 << DIRECT_SHIFT) - 1)] = value;
 		else if (m_replay_now) [[unlikely]] replay_outside(address, true, value);
-		else if (m_replay_undo && address >= 0x20) [[unlikely]] replay_touched();
+		else if (m_replay_undo && address >= 0x20 && !serial_model()) [[unlikely]] replay_touched();
 		else m_data.write_word(address, value);
 	}
-	void program_word_w(u32 address, u16 value) { ++m_effects; m_program.write_word(address, value); }
-	u16 io_word_r(u16 address) { ++m_effects; return m_io.read_word(address); }
-	void io_word_w(u16 address, u16 value) { ++m_effects; m_io.write_word(address, value); }
-	bool bio() { ++m_effects; return m_bio_in_cb(); }
-	bool ready() { ++m_effects; return m_ready_in_cb(); }
+	void program_word_w(u32 address, u16 value) { if (m_replay_undo && serial_touch()) return; ++m_effects; m_program.write_word(address, value); }
+	u16 io_word_r(u16 address) { if (m_replay_undo && serial_touch()) return 0; ++m_effects; return m_io.read_word(address); }
+	void io_word_w(u16 address, u16 value) { if (m_replay_undo && serial_touch()) return; ++m_effects; m_io.write_word(address, value); }
+	bool bio() { if (m_replay_undo && serial_touch()) return false; ++m_effects; return m_bio_in_cb(); }
+	bool ready() { if (m_replay_undo && serial_touch()) return true; ++m_effects; return m_ready_in_cb(); }
 	int m_icount = 0;
 };
 

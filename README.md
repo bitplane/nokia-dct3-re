@@ -59,7 +59,8 @@ register, receive and dial TCH/F calls with native GSM-FR speech both ways,
 including real SIP parties through a bridge, and send and receive SMS. These are research compositions:
 the cell, the RF sample path and the 6210-family identity records are
 laboratory inputs, and only the 5110 and 8210 run their own model's DSP ROM. A connected 6210
-call runs at about real time on a fast host, with no headroom
+call runs at about real time on a fast host, with no headroom, or about 2.5x
+with the DSP's optional approximate timing
 ([`docs/6210_sip_quickstart.md`](docs/6210_sip_quickstart.md)). The
 [coverage matrix](docs/model_coverage.md) holds the per-product gates.
 
