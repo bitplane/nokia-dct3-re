@@ -31,17 +31,20 @@ Install [MAME's build dependencies](https://docs.mamedev.org/initialsetup/compil
 then:
 
 ```sh
-make venv
-make build-6210 JOBS=8
-make bench-6210-call
+make try-6210 JOBS=8
 ```
+
+This checks the files above before the long build, builds, measures the call
+with both DSP timings and says whether this host can hold a live call. Please
+report the whole output. The steps can also be run separately, as
+`make venv`, `make build-6210 JOBS=8` and `make bench-6210-call`.
 
 `build-6210` runs the benchmark itself: the C54x core is compiled
 instrumented, trained on the call, then recompiled. `bench-6210-call`
 prints the host and the connected call's speed. At 1.0x or more the host can
-hold a live call; below that, audio will break up. Please report the whole
-output; [`c54x_pipeline_speed.md`](c54x_pipeline_speed.md) has known figures. No host has yet been
-measured above 1.0x: a Ryzen 9 9950X3D gives about 1.00x, with no headroom.
+hold a live call; below that, audio will break up.
+[`c54x_pipeline_speed.md`](c54x_pipeline_speed.md) has known figures. A
+Ryzen 9 9950X3D gives 1.0x to 1.2x, varying between runs: little headroom.
 
 If the host cannot keep up, add `APPROXIMATE=1` to `bench-6210-call` and to
 `run-6210-sip` below. The DSP then computes the same results but only

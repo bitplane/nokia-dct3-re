@@ -66,11 +66,28 @@ def host_summary():
     return f'host: {cpu}, {os.cpu_count()} threads, {platform.system()} {platform.machine()}; source {revision}'
 
 
-def prepare(base):
+def require_inputs():
     errors = input_errors(ROOT / 'roms')
     if errors:
         raise SystemExit('the 6210 call needs its own inputs (docs/6210_sip_quickstart.md):\n  ' +
                          '\n  '.join(errors))
+
+
+# A live call also runs the SIP side and shares the host, so ask for a margin.
+MARGIN = 1.1
+
+
+def verdict(exact, approximate):
+    """What to tell someone trying the call on their own host."""
+    if exact >= MARGIN:
+        return 'This host can hold a live call: make run-6210-sip'
+    if approximate >= MARGIN:
+        return 'This host can hold a live call with approximate timing: make run-6210-sip APPROXIMATE=1'
+    return f'This host is too slow for a live call (it needs {MARGIN}x); audio will break up.'
+
+
+def prepare(base):
+    require_inputs()
     flash = (ROOT / 'roms/noki6210/6210_556c.fls').read_bytes()
     pmm = (ROOT / 'roms/noki6210/6210 virgin eeprom 005fa000.fls').read_bytes()
     pmm = make_profile(flash, pmm, (ROOT / 'roms/nsm3r6/nsm3_rom6_data.be16').read_bytes())
@@ -104,32 +121,47 @@ def run(mame, base, seconds, debug_state='', approximate=False):
     return cpu, wall, (directory / 'error.log').read_text(errors='replace')
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mame', type=Path, default=ROOT / 'mame/mame')
-    parser.add_argument('--keep', action='store_true', help='keep the run directory')
-    parser.add_argument('--approximate', action='store_true', help='use the DSP\'s approximate timing')
-    args = parser.parse_args()
-    args.mame = args.mame.resolve()  # MAME runs from inside the run directory
+def bench(args, approximate):
+    """Measure and print one timing mode; returns the slower of CPU and wall speed."""
     (ROOT / 'tmp').mkdir(exist_ok=True)
     base = Path(tempfile.mkdtemp(prefix='bench6210-call.', dir=ROOT / 'tmp'))
     try:
         prepare(base)
-        cpu20, wall20, _ = run(args.mame, base, 20, approximate=args.approximate)
-        cpu30, wall30, log = run(args.mame, base, 30, approximate=args.approximate)
+        cpu20, wall20, _ = run(args.mame, base, 20, approximate=approximate)
+        cpu30, wall30, log = run(args.mame, base, 30, approximate=approximate)
         if CONNECTED not in log:
             raise SystemExit(f'the call did not connect; evidence in {base}')
         cpu, wall = cpu30 - cpu20, wall30 - wall20
-        print(host_summary())
-        print(f'DSP timing: {"approximate" if args.approximate else "exact"}')
+        print(f'DSP timing: {"approximate" if approximate else "exact"}')
         print(f'boot to answer (20 emulated s): {cpu20:.2f} CPU s')
         print(f'connected call (10 emulated s): {cpu:.2f} CPU s, {wall:.2f} wall s')
-        print(f'6210 call speed: {10 / cpu:.2f}x real time (CPU), {10 / wall:.2f}x (wall)')
+        print(f'6210 call speed: {10 / cpu:.2f}x real time (CPU), {10 / wall:.2f}x (wall)', flush=True)
+        return 10 / max(cpu, wall)
     finally:
         if args.keep:
             print(f'run directory: {base}')
         else:
             shutil.rmtree(base, ignore_errors=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--mame', type=Path, default=ROOT / 'mame/mame')
+    parser.add_argument('--keep', action='store_true', help='keep the run directory')
+    parser.add_argument('--approximate', action='store_true', help='use the DSP\'s approximate timing')
+    parser.add_argument('--both', action='store_true', help='measure both timings and say which can hold a call')
+    parser.add_argument('--check-inputs', action='store_true', help='only check the files the call needs')
+    args = parser.parse_args()
+    args.mame = args.mame.resolve()  # MAME runs from inside the run directory
+    if args.check_inputs:
+        require_inputs()
+        return
+    print(host_summary(), flush=True)
+    if args.both:
+        speeds = [bench(args, approximate) for approximate in (False, True)]
+        print(verdict(*speeds))
+    else:
+        bench(args, args.approximate)
 
 
 if __name__ == '__main__':

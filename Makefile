@@ -557,6 +557,7 @@ help:
 	@echo "make build-6210      build-mame plus the C54x core profiled on the 6210 call (needs only the 6210 inputs)"
 	@echo "make sip-build       build PJSIP and its Python binding under tmp/sip-build"
 	@echo "make build-pgo       build, then recompile the C54x core with profile-guided optimisation (real-time native calls)"
+	@echo "make try-6210        check the 6210 inputs, build, and report whether this host can hold a live call"
 	@echo "make bench-6210-call this host's speed for the native 6210 call, as a fraction of real time (1.0 keeps up; APPROXIMATE=1 for the DSP's faster timing)"
 	@echo "make run-6210-sip   the native 6210 as a live SIP phone in a MAME window (SIP_DESTINATION=uri for dialled calls)"
 	@echo "make check-c54x-approximate check the DSP's approximate timing against the pipeline model on two lab calls"
@@ -946,6 +947,14 @@ run-6210-sip:
 .PHONY: bench-6210-call
 bench-6210-call:
 	$(VENV)/bin/python tools/bench_6210_call.py --mame $(MAME_DIR)/mame $(if $(APPROXIMATE),--approximate)
+
+# From a fresh clone with the 6210 inputs in roms/: check them before the long
+# build, build, measure both timings and say whether this host can hold a call.
+.PHONY: try-6210
+try-6210: venv
+	$(VENV)/bin/python tools/bench_6210_call.py --check-inputs
+	$(MAKE) build-6210
+	$(VENV)/bin/python tools/bench_6210_call.py --mame $(MAME_DIR)/mame --both
 
 .PHONY: build-handsets build-conformance build-c54x-isa
 build-c54x-isa:
