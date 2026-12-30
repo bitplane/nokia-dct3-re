@@ -1224,8 +1224,8 @@ then 2.5 s) and `drop` (20 s, then a second call answered and cleared).
 `make verify-6250-lab-coverage-sip` loses a live SIP call: the remote party is
 hung up if the signal stays away, and stays connected if it returns.
 
-In `gap`, 17 phones re-establish after 2.5 s. The 5110, 5110i, 6210 and 8290
-give up instead. That passes too, as long as both sides release the call.
+In `gap`, 18 phones re-establish after 2.5 s. The 5110, 5110i and 8290 give up
+instead. That passes too, as long as both sides release the call.
 
 ### Tuned laboratory carrier
 

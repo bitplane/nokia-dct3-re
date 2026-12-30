@@ -229,10 +229,7 @@ void dct3_rf_adc_fixture_state::npe3ap5(machine_config &config)
 {
 	npe3tp5(config);
 	m_raw_agch=true;
-	// Passive comparison with the independently recovered NSM-3 word
-	// grammar. Do not use its candidate as RF readiness or sample gating.
-	auto &hagar=NOKIA_HAGAR(config,"hagar",0);
-	subdevice<nokia_dsp_c54x_device>("dsp_c54x")->transfer_compare_cb().set(hagar,FUNC(nokia_hagar_device::compare_output_w));
+	configure_rx_gain_model(config);
 }
 
 // The 6210's complete raw-AGCH laboratory chain on the native 8850, which
@@ -328,10 +325,15 @@ void dct3_rf_adc_fixture_state::configure_rom6_lab_bts(machine_config &config)
 	m_bcch = m_full_broadcast = true;
 	m_p05_transmit = m_raw_agch = true;
 	subdevice<nokia_mfi_rx_device>("mfi_rx")->set_latched_block_requests(true);
-	// The air follows the receive gain the DSP programs into HAGAR. Without
-	// it the phone's AGC loop is open: any gain step it takes reads as a
-	// level change and is never corrected (the 8290's idle level settled
-	// 10 or 20 dB low after calls).
+	configure_rx_gain_model(config);
+}
+
+// The air follows the receive gain the DSP programs into HAGAR. Without
+// it the phone's AGC loop is open: any gain step it takes reads as a
+// level change and is never corrected (the 8290's idle level settled
+// 10 or 20 dB low after calls).
+void dct3_rf_adc_fixture_state::configure_rx_gain_model(machine_config &config)
+{
 	if (!subdevice<nokia_hagar_device>("hagar"))
 	{
 		auto &hagar=NOKIA_HAGAR(config,"hagar",0);

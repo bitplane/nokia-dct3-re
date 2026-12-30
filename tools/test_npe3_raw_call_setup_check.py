@@ -26,6 +26,11 @@ class RawCallSetupTest(unittest.TestCase):
                     '\n'.join(rows[:-1]),text+'\nnative_dsp_reset_line: released=0',
                     text.replace('first_frame=6248','first_frame=6246')):
             with self.assertRaises(ValueError):check_traffic_channel(bad,6244)
+        # Only a SACCH block begun before the first FACCH block may be undecoded.
+        late=lambda kind,frame: text+'\n'+uplink(kind,frame,'00'*23,0)
+        self.assertTrue(check_traffic_channel(late('sacch',6261),6244)['traffic_channel_qualified'])
+        for kind,frame in (('sacch',6266),('sacch',6681),('facch',6300)):
+            with self.assertRaisesRegex(ValueError,'exact convolutional'):check_traffic_channel(late(kind,frame),6244)
 
     def test_incoming_setup_encodes_the_caller(self):
         self.assertEqual(incoming_setup('5551234').hex(),'030045030504046002008134015c0581551532f4'+'2b'*3)

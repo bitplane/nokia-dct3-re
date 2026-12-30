@@ -318,7 +318,12 @@ def check_traffic_channel(text,assignment_start):
     if 'native_dsp_reset_line:' in after or FAULT.search(after):
         raise ValueError('native DSP reset or faulted on the traffic channel')
     uplinks=[(kind,int(frame),bytes.fromhex(octets),code=='1') for kind,frame,octets,code in TCH_UPLINK.findall(text)]
-    if len(uplinks)!=text.count('npe3_tch_uplink:') or not all(exact for *_,exact in uplinks):
+    # A SACCH block that began before the handset's first FACCH block lacks its
+    # first burst: the handset was not on the channel yet, and its own first
+    # block is the next one. Every other block must decode.
+    arrival=min((frame for kind,frame,*_ in uplinks if kind=='facch'),default=0)
+    if len(uplinks)!=text.count('npe3_tch_uplink:') or not all(
+            exact or kind=='sacch' and frame<arrival for kind,frame,_,exact in uplinks):
         raise ValueError('traffic-channel uplink block without an exact convolutional decode')
     facch=[(frame,block) for kind,frame,block,_ in uplinks if kind=='facch']
     sabm=[frame for frame,block in facch if block[:3]==b'\x01\x3f\x01']

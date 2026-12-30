@@ -192,6 +192,15 @@ untuned). Its displayed level now moves by a dB with burst content (-64 or
 compares only its softkey row: the 8290's lab storage keeps the net monitor
 on.
 
+The 6210 was left out until 2026-12-30: its laboratory machine is configured
+apart from the others. Its reported level climbed from -88 to -9 dBm during a
+call. With the model it holds -58 dBm for the whole call, and its call speed
+is the same within the noise of three interleaved runs.
+It also registers about a second sooner, which can open its traffic channel
+just before a SACCH block starts. The phone is not on the channel yet (first
+burst 12 frames in), so that block has no first burst and cannot decode; the
+6210 check now allows that one block and no later one.
+
 Every ROM6 lab gate was rerun on all 13 products. The phones now see a
 level that follows their own gain, so reviewed frames changed in three
 expected ways, each checked by pixel diff against the old frame:
