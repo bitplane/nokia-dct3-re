@@ -794,7 +794,9 @@ TIMER_CALLBACK_MEMBER(dct3_rf_adc_fixture_state::candidate_transmit_start)
 			subdevice<nokia_dsp_c54x_device>("dsp_c54x")->lab_counter_value(),packed);
 		u64 const release_tick=machine().time().as_ticks(13'000'000);
 		// The uplink trails the downlink by three timeslots: TS1 releases in the fifth.
-		if (m_raw_agch && m_tch.active() && release_tick%60'000/7'500==4)
+		if (out_of_range())
+			machine().logerror("npe3_bts_uplink_lost: out_of_range=1\n");
+		else if (m_raw_agch && m_tch.active() && release_tick%60'000/7'500==4)
 			receive_traffic_uplink(words,release_tick/60'000);
 		else if (m_raw_agch)
 		{
@@ -1740,15 +1742,32 @@ float dct3_rf_adc_fixture_state::rx_gain_scale()
 	return m_rx_gain_scale;
 }
 
+// Out of range the cell keeps running, but neither side hears the other.
+bool dct3_rf_adc_fixture_state::out_of_range()
+{
+	return m_raw_agch && (ioport("LAB_BTS")->read()&0x8000);
+}
+
 u16 dct3_rf_adc_fixture_state::sample_r(offs_t component)
 {
-	if (!m_rx_gain_model) return air_sample_r(component);
+	if (!m_rx_gain_model)
+	{
+		u16 const air=air_sample_r(component);
+		if (component || !out_of_range()) return air;
+		m_q_latch=0;
+		return 0;
+	}
 	if (component) return u16(m_q_latch);
 	// The serial RF interface carries 12-bit receive samples (NHM-3 system
 	// manual, printed page 15); a gain step that overdrives them clips.
 	float const scale=rx_gain_scale();
 	auto const convert=[scale](s32 value) { return s16(std::clamp<s32>(std::lround(value*scale),-2048,2047)); };
 	s16 const i=convert(s16(air_sample_r(0)));
+	if (out_of_range())
+	{
+		m_q_latch=0;
+		return 0;
+	}
 	m_q_latch=convert(m_q_latch);
 	return u16(i);
 }
@@ -2797,6 +2816,9 @@ void nokia_dct3_state::nse2r4v(machine_config &config)
 	// NSE-1's 3.6 V pack / CCONT's typical 6.5 mV per bit = 554.
 	// This is an explicit cross-product battery hypothesis, not NSE-2 calibration.
 	nokia_product_config research = PRODUCT_5110I;
+	// Own sleep arm stops the clock with control 0a and never writes 05: with
+	// no signal it starved from about 20 s until the CCONT watchdog.
+	research.mad2_sleep_wake_enable = true;
 	research.ccont_board.channel_defaults[2] = 554;
 	research.synthetic_sim_card = true; // Physical removed input defaults high.
 	apply_product_config(research);
@@ -2817,6 +2839,9 @@ void nokia_dct3_state::nsb1r4t(machine_config &config)
 	// and CCONT's typical VBAT transfer is 6.5 mV/bit, hence raw 554.
 	// Keep the ordinary silent machine and all other channels unchanged.
 	nokia_product_config research = PRODUCT_5190;
+	// Own sleep arm stops the clock with control 0a and never writes 05: with
+	// no signal it starved from about 20 s until the CCONT watchdog.
+	research.mad2_sleep_wake_enable = true;
 	research.ccont_board.channel_defaults[2] = 554;
 	research.synthetic_sim_card = true;
 	apply_product_config(research);
@@ -2900,6 +2925,9 @@ void nokia_dct3_state::nsm1r4t(machine_config &config)
 	m_pup->eeprom_sda_write_cb().set(m_eeprom, FUNC(i2cmem_device::write_sda));
 	m_pup->eeprom_scl_write_cb().set(m_eeprom, FUNC(i2cmem_device::write_scl));
 	nokia_product_config research;
+	// Own sleep arm stops the clock with control 0a and never writes 05: with
+	// no signal it starved from about 22 s until the CCONT watchdog.
+	research.mad2_sleep_wake_enable = true;
 	// Own receiver 0x2bdece proves SCL bit 2. No HLE service/radio peer.
 	research.pup_eeprom_scl_bit = 2;
 	// Own 0x2bf082 read selects 0x28=0x22, writes command at 0x2a,

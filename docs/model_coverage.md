@@ -205,6 +205,8 @@ each one unblocks.
    captures. The receive path alone, with silent air and no cell, removes the
    reset on all six tested (5110i also needs MAD2 sleep-wake;
    [no-cell supervision](rom4_rf_control.md#no-cell-supervision-resets)).
+   The ordinary phones have none since their promotion; `make
+   verify-lab-coverage` checks all 21 without and with regained signal.
    Moving the `*r4t`/`*r6` machines onto it is part of item 1's decision.
 3. **Try the 8210 ROM6 on products that stop at a ROM6 address.** Done for
    the 8250 (2026-12-03: `nsm3dn6`/`nsm3dap5` boot and carry lab calls, SIP

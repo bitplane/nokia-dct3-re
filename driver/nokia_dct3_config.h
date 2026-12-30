@@ -801,9 +801,10 @@ inline constexpr nokia_product_config make_5110_config()
 	// NSE-1 bit-bangs its external 24C16 through PUP GenIO: signal
 	// bit 0 is SDA, signal bit 2 is SCL, and direction bit 0 releases SDA.
 	result.pup_eeprom_scl_bit = 2;
-	// Coherent ROM4 idle writes 0x2c/0x0c, not the bit-1 clock-stop request.
-	// The separate teardown setter has no validated wake contract yet.
-	result.mad2_clock_stop = false;
+	// With a cell the idle writes 0x2c/0x0c only. Without one, own sleep arm
+	// 28664e writes 0x0e through 292868 (first at 35.6 s) with control 0a,
+	// and like its ROM4 siblings never writes 05 itself after the wake.
+	result.mad2_sleep_wake_enable = true;
 	result.ccont_board = ADC_5110;
 	// Own accessory state machine 25ab2c..25ab72 (state byte 10b57b) reads
 	// CCONT selector 0 and CTSI+0e bit 1. A low sample selects 10/Headset,

@@ -111,6 +111,7 @@ private:
 	void tune(u32 word);
 	void transmit_word_w(u16 data);
 	void rf_reset_w(int released);
+	bool out_of_range();
 	u16 sample_r(offs_t component);
 	u16 air_sample_r(offs_t component);
 	float rx_gain_scale();

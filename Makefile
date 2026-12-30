@@ -546,6 +546,7 @@ help:
 	@echo "make verify-5110-out-of-box  the ordinary noki5110, with no provisioned NVRAM, registers and carries the lab call"
 	@echo "make verify-rom6-out-of-box the ordinary 8250, 3350 and 5510 register and carry the lab call, and the 8290 and 8855 register, with no provisioned NVRAM"
 	@echo "make verify-rom4-out-of-box the ordinary 6130, 6190, 5190, 5110i and 5130 register and carry the lab call, and the 6150 registers, with no provisioned NVRAM"
+	@echo "make verify-lab-coverage every ordinary lab phone survives no signal, and answers a page after losing and regaining it"
 	@echo "make verify-5110-lab-registration complete native ROM4 Location Updating on the nse1ap5 laboratory BTS and show the lab operator"
 	@echo "make verify-5110-lab-incoming-call page the registered nse1ap5, answer and end a call on SDCCH (no traffic channel)"
 	@echo "make verify-5110-lab-traffic-call the same call assigned to TCH/F timeslot 1, with FACCH/SACCH, speech both ways and clearing"
@@ -1971,6 +1972,13 @@ verify-rom4-out-of-box: build rom4-lab-defaults
 		$(PYTHON) tools/run_rom4_lab_registration.py $$machine; \
 		$(PYTHON) tools/run_rom4_lab_registration.py $$machine --traffic-channel; \
 	done
+
+# Every ordinary lab phone with no signal for 130 s, then with the signal lost
+# for 100 s, regained and paged: none may reset, and each must answer.
+.PHONY: verify-lab-coverage
+verify-lab-coverage: build rom4-lab-defaults rom6-lab-defaults
+	$(PYTHON) tools/run_lab_coverage.py none
+	$(PYTHON) tools/run_lab_coverage.py return
 
 # The ROM6 normals' default flash: each lab gate's provisioned image (own MCU
 # with the product journal and synthetic records), pinned, plus the 8210 ROM6.

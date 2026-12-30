@@ -238,8 +238,9 @@ delivery. Without it, a Timer 0 compare that arrives after the loop top's
 `0a` write is never serviced, so the deadline never passes and the loop
 spins awake with delivery disabled. Every other `0d` writer in NPE-3 updates
 its gate inside a critical section; that update completes before the
-restore, and the section's exit rewrites its saved control. Only the NSB-3
-(`nsb3r4t`), NSK-3 (`nsk3r4t`) and NSK-1 (`nsk1r4t`) research configurations,
+restore, and the section's exit rewrites its saved control. Only the NSE-1
+(all 5110 machines), NSE-2 (`nse2r4v`), NSB-1 (`nsb1r4t`), NSM-1
+(`nsm1r4t`), NSB-3 (`nsb3r4t`), NSK-3 (`nsk3r4t`) and NSK-1 (`nsk1r4t`) research configurations,
 their `*ap5` laboratory machines, the clock-enabled NPE-3 `npe3mbus` and
 the own-ROM NAM-2 `nam2c3` select it. Every other product, including the
 `noki2100` candidate composition, keeps wake without service.
@@ -276,6 +277,14 @@ run 120 s without a restart. The 6190 accepts its physical phone code and
 renders the Messages menu, matching a guest-write diagnostic that was used
 only to confirm the cause. The `*r4t` baselines never take the sleep arm and
 reproduce their reason-68 requests at 93.977/93.975/93.974 s.
+
+The other four (2026-12-30). NSE-1, NSE-2, NSB-1 and NSM-1 never took the
+sleep arm in runs with a cell, so they were left out. With no signal they do:
+the 5190 and 5110i by 20 s, the 6150 by 22 s and the 5110 by 36 s. From then
+every one of 300 samples per interval reads control `0a` with FIQ `13` pending
+under mask `02`, the NSK-1 signature above, and the watchdog resets the phone
+at 49 s (5110: 80 s) and every 49 s after. With the contract (and, for the
+5110, clock stop itself) all four pass `make verify-lab-coverage`.
 
 NAM-2 cross-check. Enabling the flag on `noki2100 -bios 521sharp` restores
 delivery at its 12.0 s and 12.2 s wakes. Its deep-sleep guard then declines,

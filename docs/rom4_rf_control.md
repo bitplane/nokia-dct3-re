@@ -1478,6 +1478,16 @@ the 6130, and so does the full laboratory cell. The packets come from the
 DSP completing its own measurement captures, not from a decoded signal. The
 6130's cold-control EEPROM never reaches this policy within 130 s.
 
+**On the ordinary phones (2026-12-30).** The promoted machines carry this
+receive path but always had a cell. `LAB_BTS` bit `0x8000` ("Laboratory BTS
+coverage") now silences the downlink and drops the uplink while the cell keeps
+running; it can be changed during a run. No reason-68 reset remains on any of
+the 21, but the 5110, 5190, 5110i and 6150 reset every 49 s from a different
+cause, the missing [sleep wake](mad2_fidelity.md#rom4-sibling-wake-delivery-opt-in),
+now fixed. `make verify-lab-coverage` runs every phone for 130 s with no
+signal, then registers it, removes the signal from 80 s to 180 s and pages it
+at 285 s: none resets and all 21 answer the page.
+
 The internal frame interrupt is therefore not a no-cell receiver: it is
 missing hardware. Moving the native machines to the receive path changes
 the DSP interrupt timing under every gate that pins them (17-42 tools each),

@@ -1977,6 +1977,9 @@ static INPUT_PORTS_START( dct3_lab_bts )
 	PORT_CONFNAME(0x4000, 0x00, "Laboratory BTS SMS (session-driven SDCCH; page delivers SMS)")
 	PORT_CONFSETTING(0x0000, DEF_STR( Off ))
 	PORT_CONFSETTING(0x4000, DEF_STR( On ))
+	PORT_CONFNAME(0x8000, 0x0000, "Laboratory BTS coverage")
+	PORT_CONFSETTING(0x0000, "In range")
+	PORT_CONFSETTING(0x8000, "No signal")
 INPUT_PORTS_END
 
 // The promoted machines start with the calls their lab gates configure:

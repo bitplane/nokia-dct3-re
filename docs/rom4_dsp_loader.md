@@ -512,12 +512,17 @@ both leave clock-stop bit 1 clear. The direct callsite scan for helper
 clearer at `0x28664e`, not an ordinary idle entry. This scan covers direct
 Thumb BL sites, not indirect dispatch.
 
+**Corrected (2026-12-30):** `0x28664e` is the sleep arm. That run was shorter
+than the first request: with no signal the 5110 writes `0x0e` at `0x292868`,
+return address `0x286653`, from 35.588 s, with control `0a`
+([no-cell supervision](rom4_rf_control.md#no-cell-supervision-resets)).
+
 `make verify-5110-late-input` presses physical Menu at 12 s and reproduces
 the Phone book frame while checking every traced MAD2 clock-control write
 before the press for a bit-1 request. This proves later idle responsiveness,
-not wake from suspended ARM execution. The NSE-1 profile still disables the
-ROM6-derived clock-stop action until a ROM4 path actually requesting it and
-its wake contract are characterized.
+not wake from suspended ARM execution. Since 2026-12-30 the NSE-1 profile
+enables clock stop with the ROM4 siblings' wake contract
+([MAD2 fidelity](mad2_fidelity.md#rom4-sibling-wake-delivery-opt-in)).
 
 Until 2026-11-12 the idle display read `Headset` under the operator name
 although nothing was attached. The v5.30 accessory state machine
