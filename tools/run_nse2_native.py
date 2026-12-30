@@ -11,7 +11,8 @@ from PIL import Image
 
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.make_5110_eeprom_profile import build_profile, provision_nse2_parameters, provision_nse2_records
+from tools.make_5110_eeprom_profile import (build_profile, clear_startup_notes, provision_nse2_parameters,
+                                            provision_nse2_records)
 from tools.nse2_boot_check import NV_BLOCKS
 from tools.run_nse2_boundary import prepare
 from tools.process_runner import run_emulator
@@ -85,6 +86,7 @@ def prepare_native(root, run, *, record_checksum=False, nominal_vbat=False, inse
         profile = build_profile((root / 'roms/noki5110/nse-1.bin').read_bytes(),
                                 (root / 'roms/noki5110/5110f530.fls').read_bytes())
         provision_nse2_parameters(image, profile)
+        clear_startup_notes(image, 'nse2')
         path.write_bytes(image)
         report.update(parameter_records='NSE-1 profile tuning and parameter records 0x200 higher, not NSE-2 calibration',
                       eeprom_sha256=hashlib.sha256(image).hexdigest())

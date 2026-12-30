@@ -388,7 +388,8 @@ An explicitly synthetic empty-startup-text fixture changes only `05ec` from
 `ff` to zero before boot, as selected by the own reader's branch. It retains
 the remaining30 bytes, own credential/calibration, diagnostic selector and
 complete original PIN-enabled card. This is an external content experiment,
-not a recovered factory default. The normal machine is not changed.
+not a recovered factory default. The normal machine's lab EEPROM now also clears
+the second text and the picture ([start-up notes](rom4_rf_control.md)).
 
 After physical PIN/phone authentication and Menu, Up selects Field test.
 Select opens the reviewed Test editor showing `01`. Physical `00`, OK and

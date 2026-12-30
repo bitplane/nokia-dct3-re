@@ -53,8 +53,6 @@ for machine in ROM4_OUT_OF_BOX:
     ROM4[machine]['security_code'] = True
 # The 6150 on its untuned cell completes Location Updating near 41 s.
 ROM4['noki6150']['sip_delay'] = 35
-# The 6190 holds its post-code start-up screen past the default 15 s idle.
-ROM4['noki6190']['sip_delay'] = 40
 MODELS = {**MODELS, **ROM4}
 # Arguments the single-run compositions add that a soak must not have.
 DROPPED = {'-nothrottle': 0, '-verbose': 0, '-seconds_to_run': 1, '-autoboot_script': 1}
@@ -108,6 +106,15 @@ def resident_kib(pid):
     except OSError:
         pass
     return None
+
+
+def settled_memory(samples, first_cleared):
+    """Resident sizes once boot and the first call have allocated what they keep.
+
+    The first call adds about 40 MiB once; later calls add almost nothing
+    (6190, eight calls: 226 MiB after the second and after the last)."""
+    start = max(samples[0]['wall'] + 60, first_cleared) if samples else 0
+    return [sample['rss_kib'] for sample in samples if sample['rss_kib'] and sample['wall'] >= start]
 
 
 def speed_windows(samples, span):
@@ -299,7 +306,8 @@ class Soak:
                         raise
                     counts = json.loads(re.findall(r'SIP bridge ended (\{[^\n]+\})',
                                                    self.bridge_log.read_text(errors='replace'))[-1])
-                    self.calls.append(dict(call=call, direction=direction, **counts))
+                    self.calls.append(dict(call=call, direction=direction,
+                                           cleared_wall=round(time.monotonic() - self.started, 1), **counts))
                     sample = self.samples[-1] if self.samples else {}
                     self.log(f'call {call} {direction}: cleared {json.dumps(counts)} '
                              f'rss={sample.get("rss_kib")}KiB emulated={sample.get("emulated")}')
@@ -341,9 +349,7 @@ class Soak:
         if len(set(digests)) > 1:
             failures.append(f'the idle screen differs between calls: {digests}')
         speeds = speed_windows(self.samples, 60)
-        # Growth from the first idle after registration, so boot allocation does not count.
-        settled = [sample['rss_kib'] for sample in self.samples
-                   if sample['rss_kib'] and sample['wall'] >= self.samples[0]['wall'] + 60]
+        settled = settled_memory(self.samples, self.calls[0]['cleared_wall'] if self.calls else 0)
         growth = (settled[-1] - settled[0]) // 1024 if settled else None
         if speeds and min(speeds) < self.args.min_speed:
             failures.append(f'emulation fell to {min(speeds):.3f}x real time (minimum {self.args.min_speed})')

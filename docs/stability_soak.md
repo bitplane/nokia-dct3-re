@@ -31,7 +31,7 @@ The soak fails if:
 - emulation runs slower than `--min-speed` (0.9) times real time over any
   minute;
 - MAME's resident memory grows by more than `--max-growth` (64 MiB) after
-  the first minute;
+  the first minute and the first call;
 - MAME or the bridge exits.
 
 `summary.json` in the evidence directory holds per-call media counts and the
@@ -321,9 +321,10 @@ word at 0x2da (its template had `0x0dca`, written to 0x0bc in place of
 0x2dc. With the word alone the remote microphone recovers (0.92) and the
 earpiece stays at about 35; with both, earpiece 1 856 and remote 0.905.
 
-The 6190 also holds its post-code start-up screen past the soak's default
-15-second idle, so its soak waits 40 s before the first idle snapshot. One
-5190 run missed an outgoing call (no channel request after the dialled
+The 6190 used to hold start-up screens past the soak's default 15-second idle
+and its soak waited for them; its lab EEPROM no longer has any
+([start-up notes](rom4_rf_control.md)). One 5190 run missed an outgoing
+call (no channel request after the dialled
 number; three earlier calls fine); a six-call rerun passed. The cause was the
 lab battery voltage: see the 2026-12-18 findings.
 

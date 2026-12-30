@@ -12,8 +12,8 @@ import tempfile
 
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.make_5110_eeprom_profile import (NSB1_FLASH_CRC, NSK1_FLASH_CRC, NSM1_FLASH_CRC, build_profile, provision_nsb3_records,
-                                            provision_nsk3_records, provision_sibling_records)
+from tools.make_5110_eeprom_profile import (NSB1_FLASH_CRC, NSK1_FLASH_CRC, NSM1_FLASH_CRC, build_profile, clear_startup_notes,
+                                            provision_nsb3_records, provision_nsk3_records, provision_sibling_records)
 from tools.make_nsk3_record_profile import build as build_nsk3_records
 from tools.nsk3_nominal_input import config as nsk3_config
 from tools.process_runner import run_emulator
@@ -200,6 +200,7 @@ def prepare_nsk3ap5(root, run, mame):
     eeprom[NSK3_RETRY] = 0
     provision_nsk3_records(eeprom)
     provision_sibling_records(eeprom, donor_profile(root), 'nsk3')
+    clear_startup_notes(eeprom, 'nsk3')
     (run / 'nvram/nsk3ap5').mkdir(parents=True)
     shutil.copyfile(run / 'cold/nvram/nsk3r4t/flash', run / 'nvram/nsk3ap5/flash')
     (run / 'nvram/nsk3ap5/eeprom').write_bytes(eeprom)
@@ -228,6 +229,7 @@ def prepare_nsb3ap5(root, run, mame):
     eeprom = bytearray((fixture / 'nvram/nsb3r4t/eeprom').read_bytes())
     provision_nsb3_records(eeprom)
     provision_sibling_records(eeprom, donor_profile(root), 'nsb3')
+    clear_startup_notes(eeprom, 'nsb3')
     (run / 'nvram/nsb3ap5').mkdir(parents=True)
     for name in (fixture / 'nvram/nsb3r4t').iterdir():
         shutil.copyfile(name, run / 'nvram/nsb3ap5' / name.name)
@@ -256,6 +258,7 @@ def prepare_nsk1ap5(root, run, mame):
     eeprom = bytearray(prepare_nsk1(root / 'roms', fixture, capture, False, True, True, True, True))
     provision_nsk3_records(eeprom, NSK1_FLASH_CRC)
     provision_sibling_records(eeprom, donor_profile(root), 'nsk1')
+    clear_startup_notes(eeprom, 'nsk1')
     roms = run / 'roms/nsk1ap5'
     roms.mkdir(parents=True)
     for name in (fixture / 'inputs/nsk1r4t').iterdir():
@@ -288,6 +291,7 @@ def prepare_nsb1ap5(root, run, mame):
     eeprom = bytearray((fixture / 'nvram/nsb1r4t/eeprom').read_bytes())
     provision_nsb3_records(eeprom, NSB1_FLASH_CRC)
     provision_sibling_records(eeprom, donor_profile(root), 'nsb3')
+    clear_startup_notes(eeprom, 'nsb1')
     roms = run / 'roms/nsb1ap5'
     roms.mkdir(parents=True)
     for name in (inputs / 'nsb1r4t').iterdir():
@@ -324,6 +328,7 @@ def prepare_nsm1ap5(root, run, mame):
     retry = inspect_security((root / 'roms/nsm1r4t/6150-v523-ppm-c.fls').read_bytes())
     eeprom[retry['eeprom_offset']] = retry['initial_value']
     provision_sibling_records(eeprom, donor_profile(root), 'nsm1')
+    clear_startup_notes(eeprom, 'nsm1')
     rompath = stage_dsp(root, run, ('nsm1r4t', 'nsm1ap5'))
     for name in ('6150-v523-ppm-c.fls', 'nsm1-security-checksum-valid.bin'):
         shutil.copyfile(root / 'roms/nsm1r4t' / name, run / 'roms/nsm1ap5' / name)

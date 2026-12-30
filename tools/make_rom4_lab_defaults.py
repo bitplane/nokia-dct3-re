@@ -21,12 +21,12 @@ if __package__ in (None, ''):
 
 # normal machine: (lab machine, default EEPROM file, its SHA-1)
 DEFAULTS = {
-    'noki6130': ('nsk3ap5', 'nsk3_lab_eeprom.bin', 'e170317997d4290886ce872a2bcf4ac48095917b'),
-    'noki6190': ('nsb3ap5', 'nsb3_lab_eeprom.bin', 'bb0840a37fc0d8e3ae50740bc60eca03984a2309'),
-    'noki5190': ('nsb1ap5', 'nsb1_lab_eeprom.bin', 'eeeb649a5744507a79960102039aa95641927e6f'),
-    'noki5110i': ('nse2ap5', 'nse2_lab_eeprom.bin', 'f23c1349c6b8aabd4d018ca631249539f5f0393d'),
-    'noki5130': ('nsk1ap5', 'nsk1_lab_eeprom.bin', 'befdc7e24bf6c164ec00bc13e0c0620f55f73e09'),
-    'noki6150': ('nsm1ap5', 'nsm1_lab_eeprom.bin', 'bf68d2a03b24ec91cdce09fd81b7f61267089579'),
+    'noki6130': ('nsk3ap5', 'nsk3_lab_eeprom.bin', 'd30d522a4a6d013a68362071d2eb8cb0608e0fce'),
+    'noki6190': ('nsb3ap5', 'nsb3_lab_eeprom.bin', '6e822fbbb95e7731dc395427fbfc1e074b3de351'),
+    'noki5190': ('nsb1ap5', 'nsb1_lab_eeprom.bin', 'c16deb9704cab68f49f8c3da0b84a9438e65c822'),
+    'noki5110i': ('nse2ap5', 'nse2_lab_eeprom.bin', '7a05cbf221cd4dfb618501cb8798b46af98491ae'),
+    'noki5130': ('nsk1ap5', 'nsk1_lab_eeprom.bin', 'd48b9a2bdc8e2f70fa6b0884a85d175d064bf7f0'),
+    'noki6150': ('nsm1ap5', 'nsm1_lab_eeprom.bin', '0e1e556e426762974361aab27b9c3ddae264e3f9'),
 }
 # A new normal machine whose own flash lives with its research machine.
 FLASH = {

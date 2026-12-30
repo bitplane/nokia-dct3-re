@@ -1208,10 +1208,27 @@ about 9 dB above it, so the lab now gives -111 dBm: 47 dB below its cell. The
 the ROM6 receive gain model ([stability soak](stability_soak.md)), so phones
 without it still get zeros.
 
-*Open: start-up notes on the 6130 and 6190.* After the code is accepted both show
-a page of one repeated character (the 6190 a black screen first), with or without
-a call. It goes by itself on the 6190 at about 32 s. It is probably text the lab
-EEPROM leaves unset; the cause is not traced.
+**Start-up notes.** After the phone code, six ROM4 lab phones used to show pages
+of one repeated character, and the 6190 a black screen, for up to 14 s. A call
+lost over them brought the 6190's code prompt back. These are the phone's
+start-up text, start-up picture and welcome note, which the lab EEPROM had never
+written. The firmware skips a text that starts with a zero character and a
+picture whose 504 bytes are all zero (6190 `2aaf4c`, `2aaf9a`, `2ab03c`), so
+erased bytes are a full page and a black picture. `clear_startup_notes` in
+`tools/make_5110_eeprom_profile.py` now empties each phone's own records:
+
+| Phone | Texts | Picture |
+| --- | --- | --- |
+| 6130 | `0744` at `04e8`, `0745` at `050d` | `0746` at `0532` |
+| 6190 | `0745` at `05ec`, `0746` at `060b` | `0747` at `0630` |
+| 5190 | `0745` at `05ec`, `0746` at `060b` | none |
+| 5130 | `073b` at `03d0` | none |
+| 5110i | `0739` at `055c` (16-bit characters), `073a` at `0569` | none |
+| 6150 | `0750` at `0550` | `0752` at `059a`, kept |
+
+The 6150's template holds a real Nokia picture that its unreadable note had
+hidden; it now shows. Empty records are a lab choice, not recovered factory
+content.
 
 *Open: the ROM4 receive gain.* The ROM4 air does not follow the gain the phone
 sets, so its levels are only relative: the 5110 reports +15 dBm in a call.

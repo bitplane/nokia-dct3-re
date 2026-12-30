@@ -12,8 +12,10 @@ from make_5110_eeprom_profile import (
     FAID_RECORD_707,
     RECORD_CHECKSUM_OFFSET,
     SECURITY_LEVEL,
+    STARTUP_NOTES,
     TUNE_CHECKSUM_OFFSET,
     build_profile,
+    clear_startup_notes,
     decode_msid,
     provision_nse2_parameters,
     provision_nse2_records,
@@ -47,6 +49,32 @@ class Make5110EepromProfileTest(unittest.TestCase):
                          int.from_bytes(image[RECORD_CHECKSUM_OFFSET:RECORD_CHECKSUM_OFFSET + 2], "big"))
         tune = (sum(image[0x040:0x11E]) - image[0x074] - image[0x075]) & 0xFFFF
         self.assertEqual(tune, int.from_bytes(image[TUNE_CHECKSUM_OFFSET:TUNE_CHECKSUM_OFFSET + 2], "big"))
+
+    def test_startup_notes_are_the_phones_own_records(self):
+        """Every cleared range is exactly records its own firmware describes."""
+        root = Path(__file__).resolve().parents[1] / "roms"
+        phones = {"nsk3": ("noki6130/6130-v561-boot4-a.fls", ["0744 04e8 0025", "0745 050d 0025", "0746 0532 0054"]),
+                  "nsb3": ("noki6190/6190f613a.fls", ["0745 05ec 001f", "0746 060b 0025", "0747 0630 0054"]),
+                  "nsb1": ("noki5190/5190f671a.fls", ["0745 05ec 001f", "0746 060b 0025"]),
+                  "nsk1": ("noki5130/5130f561a.fls", ["073b 03d0 0025"]),
+                  "nse2": ("noki5110i/5110i_5.53a.fls", ["0739 055c 001a", "073a 0569 0025"]),
+                  "nsm1": ("noki6150/6150-v523-ppm-c.fls", ["0750 0550 0025"])}
+        self.assertEqual(set(phones), set(STARTUP_NOTES))
+        for product, (name, records) in phones.items():
+            if not (root / name).exists():
+                continue
+            flash = (root / name).read_bytes()
+            for record in records:
+                self.assertIn(bytes.fromhex("0000" + record), flash, product)
+            starts = [int(record.split()[1], 16) for record in records]
+            self.assertEqual(min(starts), STARTUP_NOTES[product][0][0])
+
+    def test_startup_notes_are_cleared_and_nothing_else(self):
+        for product, ranges in STARTUP_NOTES.items():
+            image = bytearray(b"\xff" * 0x2000)
+            clear_startup_notes(image, product)
+            cleared = {n for offset, length in ranges for n in range(offset, offset + length)}
+            self.assertEqual({n for n, value in enumerate(image) if value == 0}, cleared, product)
 
     def test_nse2_layout_carries_own_flash_checksum_and_unpadded_locks(self):
         image = bytearray([0xFF]) * 0x2000

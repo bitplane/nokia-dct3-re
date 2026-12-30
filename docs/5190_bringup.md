@@ -126,6 +126,8 @@ NSB-3 explanation for these marks: own record`0745` maps to`05ec`, length31,
 but changing only its first byte to zero leaves the same25s pixels. The
 final physical/cold gate retains all31 originalff bytes; the unnecessary
 text fixture and exploratory implementation are removed.
+The 25 s page was the second text, record `0746` at `060b`: the lab EEPROM now
+clears both ([start-up notes](rom4_rf_control.md)).
 
 ```sh
 .venv/bin/python tools/nsb1_diagnostic_display_check.py \

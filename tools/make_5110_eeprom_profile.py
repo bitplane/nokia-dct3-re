@@ -224,6 +224,30 @@ def provision_sibling_records(image: bytearray, profile: bytes, layout: str) -> 
     image[audio:audio + 8] = profile[0x214:0x21C]
 
 
+# Start-up notes: up to two texts and a full-screen picture, shown after the phone
+# code. The firmware skips a text that starts with a zero character and a
+# picture whose bytes are all zero (6190 0x2aaf4c, 0x2aaf9a and 0x2ab03c; 6130
+# 0x2a3374, 0x2a33c2 and 0x2a3464; 5110i 0x294300), so erased records show pages
+# of one repeated character and a black screen. (offset, length) from each
+# phone's own record descriptors; 504 bytes is an 84 x 48 picture.
+STARTUP_NOTES = {
+    "nsk3": ((0x4E8, 37), (0x50D, 37), (0x532, 504)),  # 6130 records 0744..0746
+    "nsb3": ((0x5EC, 31), (0x60B, 37), (0x630, 504)),  # 6190 records 0745..0747
+    "nsb1": ((0x5EC, 31), (0x60B, 37)),  # 5190 records 0745, 0746
+    "nsk1": ((0x3D0, 37),),  # 5130 record 073b
+    "nse2": ((0x55C, 50),),  # 5110i records 0739 (16-bit characters), 073a
+    # 6150 record 0750 is not text in its template; 0751 is already empty, and
+    # 0752 holds a Nokia start-up picture, which is kept.
+    "nsm1": ((0x550, 37),),
+}
+
+
+def clear_startup_notes(image: bytearray, product: str) -> None:
+    """Leave the phone with no start-up text or picture that was never written."""
+    for offset, length in STARTUP_NOTES[product]:
+        image[offset:offset + length] = bytes(length)
+
+
 # Flash checksum the 6190 (NSB-3) MCU sends as DSP security message 13.
 NSB3_FLASH_CRC = bytes.fromhex("62b7899b")
 NSB3_LOCK_SLOTS = 9

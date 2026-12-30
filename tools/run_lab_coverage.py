@@ -46,10 +46,7 @@ def call_keys(machine):
     ok = {'nsb3ap5': 'Left Softkey / Menu', 'nsk3ap5': 'Left Softkey', 'nsm1ap5': 'Left Softkey'}.get(lab, 'Menu')
     code = [(14 + 0.5 * n, name) for n, name in enumerate([f'Keypad {d}' for d in '12345'] + [ok])]
     fields = {'menu': 'Menu', 'send': 'Send', 'end': 'End / Mode' if lab == 'nsm1ap5' else 'End'}
-    # The 6130 and 6190 show start-up notes, the 6190 until about 32 s. A call lost
-    # over them, with no key pressed, uncovers them again: the 6190 then asks
-    # for its code once more and refuses the next call. Call from idle instead.
-    page = 36 if lab in ('nsb3ap5', 'nsk3ap5') else PAGE_AT.get(lab, 20)
+    page = PAGE_AT.get(lab, 20)
     return page, code, *(fields[name] for name in PHONE_CODE_ANSWER_END[lab])
 
 

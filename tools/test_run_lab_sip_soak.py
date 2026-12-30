@@ -69,6 +69,17 @@ class SoakHelperTest(unittest.TestCase):
             self.assertIn('send', model, key)
             self.assertIn('name', model, key)
 
+    def test_memory_growth_starts_after_the_first_call_but_sees_a_leak(self):
+        def sizes(cleared, leak):
+            return [dict(wall=wall, rss_kib=150_000 + (70_000 if wall >= cleared else 0) + leak * wall)
+                    for wall in range(0, 600, 10)]
+        for cleared in (40, 90):  # before and after the first minute
+            settled = soak.settled_memory(sizes(cleared, 0), cleared)
+            self.assertEqual(settled[-1] - settled[0], 0)
+            settled = soak.settled_memory(sizes(cleared, 150), cleared)
+            self.assertGreater(settled[-1] - settled[0], 64 * 1024)
+        self.assertEqual(soak.settled_memory([], 0), [])
+
     def test_speed_windows_skip_samples_before_the_first_tick(self):
         samples = [dict(wall=0, emulated=None), dict(wall=10, emulated=5.0), dict(wall=40, emulated=35.0),
                    dict(wall=70, emulated=50.0), dict(wall=130, emulated=110.0)]

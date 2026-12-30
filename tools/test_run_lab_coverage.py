@@ -23,7 +23,7 @@ class LabCoverageTest(unittest.TestCase):
         self.assertEqual(coverage.call_keys('noki5110'), (20, [], 'Menu', 'Menu'))
         page, ready, answer, end = coverage.call_keys('noki6150')
         self.assertEqual((page, ready[-1], answer, end), (48, (16.5, 'Left Softkey'), 'Send', 'End / Mode'))
-        self.assertEqual(coverage.call_keys('noki6190')[0], 36)
+        self.assertEqual(coverage.call_keys('noki6190')[0], 20)
         page, ready, answer, end = coverage.call_keys('noki3330')
         self.assertEqual((page, ready[-1], answer, end), (48, (39, 'Menu'), 'Menu', 'Menu'))
         for machine in coverage.PHONES:
