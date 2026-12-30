@@ -80,6 +80,7 @@ void nokia_dsp_c54x_device::device_start()
 	address_space &program = m_cpu->space(AS_PROGRAM);
 	program.install_rom(0x0000, 0xffff, m_program.data());
 	program.nop_write(0x0000, 0xffff);
+	m_cpu->set_constant_program(m_program.data(), m_program.size());
 	program.install_view(0x0080, m_overlay_end - 1, m_overlay);
 	m_overlay[0].install_readwrite_handler(0x0080, m_overlay_end - 1,
 			read16sm_delegate(*this, FUNC(nokia_dsp_c54x_device::overlay_r)),
@@ -102,6 +103,7 @@ void nokia_dsp_c54x_device::device_start()
 		std::copy_n(&m_program_rom[0x10000], m_program_page1->size(), m_program_page1->begin());
 		program.install_rom(0x10000, 0x1ffff, m_program_page1->data());
 		program.nop_write(0x10000, 0x1ffff);
+		m_cpu->set_constant_program(m_program_page1->data(), m_program_page1->size());
 		program.install_view(0x10080, 0x10000 + m_overlay_end - 1, m_overlay_page1);
 		m_overlay_page1[0].install_readwrite_handler(0x10080, 0x10000 + m_overlay_end - 1,
 				read16sm_delegate(*this, FUNC(nokia_dsp_c54x_device::overlay_r)),

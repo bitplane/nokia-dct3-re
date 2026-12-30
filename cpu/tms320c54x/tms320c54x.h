@@ -222,6 +222,11 @@ public:
 	// program reads, have no side effects and change only between timeslices.
 	// Lets execute_run skip the identical iterations of a polling loop.
 	void set_pure_reads(u16 data_start) { m_pure_data_start = data_start; }
+	// The board's promise that program words read directly from here never
+	// change. Program space alone cannot show it: RAM may be written through
+	// a handler, from data space or by the host. Replay compares all others
+	// with its recordings every time.
+	void set_constant_program(u16 const *base, size_t words) { m_constant_program.emplace_back(base, words); }
 	auto bio_in_cb() { return m_bio_in_cb.bind(); }
 	auto xf_out_cb() { return m_xf_out_cb.bind(); }
 	// PMST.OVLY level, driven on every change (and at reset and state load)
@@ -539,6 +544,7 @@ private:
 		bool armed = false;
 	};
 	u32 m_pure_data_start = 0x10000;
+	std::vector<std::pair<u16 const *, size_t>> m_constant_program;
 	u64 m_effects = 0;
 	u32 m_run_serial = 0;
 	spin_watch m_spin;

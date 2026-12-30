@@ -283,8 +283,8 @@ u16 tms320c54x_device::replay_touched()
 	return 0;
 }
 
-// Program words that are consecutive plain memory; those nothing can write
-// are compared once per change of the program map.
+// Program words that are consecutive plain memory; those the board
+// calls constant are compared once per change of the program map.
 template <typename Run> void tms320c54x_device::replay_map(Run &run)
 {
 	run.generation = m_fetch_generation;
@@ -301,7 +301,9 @@ template <typename Run> void tms320c54x_device::replay_map(Run &run)
 		if (!found) return;
 		u16 *const word = found + (at & ((1 << DIRECT_SHIFT) - 1));
 		if (!base) base = word; else if (word != base + (at - run.first)) return;
-		if (space(AS_PROGRAM).get_write_ptr(at)) rom = false;
+		size_t const words = std::min<size_t>(last + 1 - at, (1 << DIRECT_SHIFT) - (at & ((1 << DIRECT_SHIFT) - 1)));
+		rom &= std::any_of(m_constant_program.begin(), m_constant_program.end(), [&] (auto const &range) {
+			return std::greater_equal<>()(word, range.first) && std::less_equal<>()(word + words, range.first + range.second); });
 	}
 	run.base = base;
 	run.rom = rom && !std::memcmp(base, run.words.data(), run.words.size() * 2);

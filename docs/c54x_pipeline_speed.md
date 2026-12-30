@@ -416,8 +416,9 @@ that has not been recorded or that a recording cannot decide.
 - **What is recorded.** A place is recorded after 2,000 passes. A recording
   is up to 120 clocks, and follows branches, calls, repeats and loops. It is
   used again only from the same pipeline state, the same words in flight, the
-  same mode bits in ST1 and PMST, and an unchanged program (compared before each use, or
-  once per map change if nothing can write it).
+  same mode bits in ST1 and PMST, and an unchanged program. The words are
+  compared before each use, or once per map change where the board has called
+  them constant (`set_constant_program`: the mask ROM).
 - **How a clock is replayed.** Most clocks run one small handler per stage
   that has work. A clock the handlers do not cover runs the model's own Access, Read
   and Execute code (`pipeline_data_stages`, shared with `pipeline_step`)
@@ -446,7 +447,15 @@ also requires the 6210 call's log to be the same with replay checked, on and
 off. A fault planted in one handler (an address post-increment of two) is
 caught. It checks the 5110's laboratory call too: that
 found replay losing the count of copies left when it handed a repeat over to
-the model part way, which the 6210 call never does.
+the model part way, which the 6210 call never does. Last, it changes a word
+of a recorded loop in program RAM.
+
+Until 2026-12-30 replay took memory for constant if program space had no
+direct write pointer to it. The on-chip RAM has none, because program space
+writes it through a handler, so code loaded over recorded code could run as
+the old code. On the 6130 an interrupt returned to such a place about 60 s
+after power-on, the DSP met an instruction it could not run, and the phone's
+watchdog restarted it. Check mode did not meet that place.
 `-verbose` reports how much of a run was replayed.
 
 PGO builds, five interleaved runs of the 30 s lean 6210 call, host under

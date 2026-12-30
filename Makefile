@@ -1533,7 +1533,8 @@ check-c54x-state-trace: build
 check-c54x-acs: build
 	$(VENV)/bin/python tools/check_c54x_acs.py --mame $(MAME_DIR)/mame
 
-# Recorded-span replay against the model: every chain of the 6210 and 5110 calls.
+# Recorded-span replay against the model: every chain of the 6210 and 5110
+# calls, and a loop whose program words change after it was recorded.
 .PHONY: check-c54x-replay
 check-c54x-replay: build
 	$(VENV)/bin/python tools/check_c54x_replay.py --mame $(MAME_DIR)/mame
