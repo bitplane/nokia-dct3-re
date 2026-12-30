@@ -92,6 +92,18 @@ int main()
 	// Skipped bursts corrupt some speech blocks; most still decode exactly.
 	assert(good_speech>=50);
 	std::cout<<"tch_lab facch="<<facch<<" sacch="<<sacch<<" speech="<<good_speech<<'\n';
+	// After a radio link failure the SACCH stops; the traffic bursts go on.
+	traffic_channel silent,plain;
+	silent.start(4718,1,2,{si5,si6});plain.start(4718,1,2,{si5,si6});
+	silent.stop_sacch();
+	for (std::uint64_t frame=4719;frame<4719+104;++frame)
+	{
+		auto const bits=silent.downlink(frame),expected=plain.downlink(frame);
+		assert(frame%26==25 ? expected && !bits : bits==expected);
+	}
+	// The next call's channel starts with its SACCH.
+	silent.start(4718,1,2,{si5,si6});
+	assert(silent.downlink(4719+(25-4719%26)));
 	// A restored channel continues exactly, with a FACCH block in flight.
 	traffic_channel original,copy;
 	original.start(4718,1,2,{si5,si6});original.set_speech_source([&] { return speech; });

@@ -1984,11 +1984,21 @@ verify-rom4-out-of-box: build rom4-lab-defaults
 	done
 
 # Every ordinary lab phone with no signal for 130 s, then with the signal lost
-# for 100 s, regained and paged: none may reset, and each must answer.
+# for 100 s, regained and paged: none may reset, and each must answer. Then with
+# the signal lost during a call, for a moment and for good.
 .PHONY: verify-lab-coverage
 verify-lab-coverage: build rom4-lab-defaults rom6-lab-defaults
 	$(PYTHON) tools/run_lab_coverage.py none
 	$(PYTHON) tools/run_lab_coverage.py return
+	$(PYTHON) tools/run_lab_coverage.py gap
+	$(PYTHON) tools/run_lab_coverage.py drop
+
+# The 6250's live SIP call with the signal lost for good, then regained in time
+# for call re-establishment.
+.PHONY: verify-6250-lab-coverage-sip
+verify-6250-lab-coverage-sip: build
+	$(VENV)/bin/python tools/run_lab_coverage_sip.py lost --mame $(MAME_DIR)/mame --pjsua "$(SIP_PJSUA_BIN)" --pjsua2 "$(SIP_PYTHON_PATH)"
+	$(VENV)/bin/python tools/run_lab_coverage_sip.py back --mame $(MAME_DIR)/mame --pjsua "$(SIP_PJSUA_BIN)" --pjsua2 "$(SIP_PYTHON_PATH)"
 
 # The ROM6 normals' default flash: each lab gate's provisioned image (own MCU
 # with the product journal and synthetic records), pinned, plus the 8210 ROM6.

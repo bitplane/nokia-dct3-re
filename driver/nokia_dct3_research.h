@@ -113,6 +113,7 @@ private:
 	void rf_reset_w(int released);
 	bool out_of_range();
 	u16 sample_r(offs_t component);
+	u16 noise_sample(float scale);
 	u16 air_sample_r(offs_t component);
 	float rx_gain_scale();
 	void fault_observe_w(int state);
@@ -126,6 +127,22 @@ private:
 	void stop_traffic_channel();
 	void end_call_dialogue();
 	bool page_subscriber();
+	// Radio link supervision of the assigned channel, one SACCH period at a
+	// time, and the release or re-establishment of a call that loses it.
+	enum : u8 { CHANNEL_NONE, CHANNEL_SDCCH, CHANNEL_TCH };
+	enum : u8 { REESTABLISH_NONE, REESTABLISH_ACCEPTED, REESTABLISH_REJECTED };
+	static constexpr int radio_link_timeout=4,t3109_periods=20;
+	void supervise_channel(u8 channel);
+	void release_lost_channel(u64 frame);
+	void drop_held_call();
+	void answer_reestablishment(u64 frame);
+	bool advance_reestablishment(gsm::tch_f::packed_control_block const &block,u64 frame);
+	TIMER_CALLBACK_MEMBER(radio_link_period);
+	TIMER_CALLBACK_MEMBER(page_expired);
+	emu_timer *m_radio_link_timer=nullptr,*m_page_timer=nullptr;
+	u8 m_radio_channel=CHANNEL_NONE,m_radio_link_counter=0,m_radio_link_release=0;
+	bool m_radio_link_heard=false;
+	u8 m_reestablish=REESTABLISH_NONE;
 	// Session-driven SDCCH (LAB_BTS 0x4000): the GSM session and LAPDm link
 	// own the dialogue, one downlink block per 51-multiframe, in order.
 	bool session_mode();
@@ -231,6 +248,8 @@ private:
 	// The phone's CC transaction byte, for network-initiated clearing.
 	u8 m_tch_cc_ti=0;
 	bool m_tch_cc_ti_valid=false,m_facch_channel_release_after_ack=false;
+	// The channel's SAPI0 link is up; the call has been answered.
+	bool m_facch_established=false,m_call_connected=false;
 	nokia_lab_call_host m_call_host;
 	emu_timer *m_call_host_timer=nullptr;
 	// Host state is outside the machine image: a load ends host ownership.
@@ -242,6 +261,7 @@ private:
 	// decides it, and the lab alerts after assignment and connects on demand.
 	bool m_host_outgoing=false,m_host_alerted=false,m_host_connect_pending=false;
 	int m_host_terminate_cause=-1;
+	bool m_host_clearing=false;
 	u32 m_host_uplink_sequence=0,m_host_downlink_sequence=0;
 	std::deque<nokia_lab_call_host::speech_frame> m_host_downlink;
 	u64 m_release_start_frame=~u64(0);

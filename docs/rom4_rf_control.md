@@ -1167,6 +1167,66 @@ optimisation, trained on the traffic call. The connected call then costs
 7.2 host seconds per 4 emulated seconds, about 56 % of real time, and a
 whole host-call run 31.2 s of CPU instead of 38.7 s.
 
+### Lost signal during a call
+
+The cell's coverage option (`LAB_BTS` `0x8000`) can take the signal away in
+the middle of a call. Before 2026-12-30 the handsets coped and the cell did
+not: it held the dead call for ever and ignored every later page
+(`npe3_bts_page_ignored`).
+
+**What the handsets do.** The cell broadcasts RADIO-LINK-TIMEOUT 0, four
+SACCH blocks. All 21 phones carry on through a 1.2 s gap, and the 5110 and
+6210 stop transmitting 2.2 s into a longer one. The cell also allows call
+re-establishment (RACH control RE = 0), so a phone that finds the cell again
+quickly enough sends CM RE-ESTABLISHMENT REQUEST (`05 28`) instead of
+clearing. The old cell never answered it, which left the 5110 showing "Call 1"
+on an SDCCH with nothing to say.
+
+**What the cell does now** (GSM 04.08 3.4.13.2.2 and 4.5.1.6, GSM 05.08 5.3):
+
+- It counts missed uplink SACCH blocks as the handset counts downlink ones
+  (four, two back for each one heard). On SDCCH/4 any block on the channel
+  counts. `npe3_radio_link_failure` marks the failure.
+- It then stops its own SACCH, so a handset that still hears it fails too, and
+  holds the channel for T3109 (20 periods, 9.6 s; the value is the network's).
+- A re-establishment request for a held, answered call gets CM SERVICE ACCEPT
+  and a new Assignment Command. Speech, the call's CC transaction and a host's
+  call carry over. Any other request, or an unanswered call, gets CM SERVICE
+  REJECT cause 38 and Channel Release.
+- When T3109 expires (`npe3_radio_link_release`) a host call ends, and the
+  subscriber can be paged again.
+- An unanswered page stops after 10 s (T3113), and the host's call with it.
+
+**The receiver's own noise.** "No signal" used to feed the ADC exact zeros,
+which the DSP reported (message `83`) as -128 dBm. A phone averages its recent
+levels before it judges a cell usable, so those readings outweighed the
+returning cell: the 6250 found it and read all its System Information, but
+re-established in only one of two runs that differed in nothing but an earlier
+gap. A receiver always has noise. GSM 05.05 6.2 requires decoding at -102 dBm,
+about 9 dB above it, so the lab now gives -111 dBm: 47 dB below its cell. The
+6250 reports -110 dBm for it and re-establishes in both runs. The noise needs
+the ROM6 receive gain model ([stability soak](stability_soak.md)), so phones
+without it still get zeros.
+
+*Open: start-up notes on the 6130 and 6190.* After the code is accepted both show
+a page of one repeated character (the 6190 a black screen first), with or without
+a call. It goes by itself on the 6190 at about 32 s. It is probably text the lab
+EEPROM leaves unset; the cause is not traced.
+
+*Open: the ROM4 receive gain.* The ROM4 air does not follow the gain the phone
+sets, so its levels are only relative: the 5110 reports +15 dBm in a call.
+Given the same noise, the 5190 raised its gain while out of range, then read
+the returning cell as +2 dBm in its scan (-28 dBm at power-up) and never camped
+on it. Noise on ROM4 has to wait for a gain model from its own firmware.
+
+`make verify-lab-coverage` runs both cases on all 21 phones: `gap` (1.2 s,
+then 2.5 s) and `drop` (20 s, then a second call answered and cleared).
+`make verify-6250-lab-coverage-sip` loses a live SIP call: the remote party is
+hung up if the signal stays away, and stays connected if it returns.
+
+In `gap`, 17 phones re-establish after 2.5 s. The 5110, 5110i, 6210 and 8290
+give up instead. That passes too, as long as both sides release the call.
+
 ### Tuned laboratory carrier
 
 The untuned source put the cell on every channel. The 5110 happened to try

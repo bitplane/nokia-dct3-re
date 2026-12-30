@@ -266,7 +266,7 @@ public:
 	gsm::a3a8::result authentication_result() const;
 	std::array<u8, 3> cipher_mode_command() const;
 	std::array<u8, 2> cm_service_accept() const;
-	std::array<u8, 3> cm_service_reject() const;
+	std::array<u8, 3> cm_service_reject(u8 cause = 0x20) const;
 	std::array<u8, 10> mm_information() const;
 	layer3_message incoming_call_setup(
 			const u8 *digits, unsigned digit_count, u8 transaction = 0,

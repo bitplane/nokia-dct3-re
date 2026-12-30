@@ -920,11 +920,11 @@ std::array<u8, 2> nokia_gsm_network_device::cm_service_accept() const
 	return { 0x05, 0x21 };
 }
 
-std::array<u8, 3> nokia_gsm_network_device::cm_service_reject() const
+std::array<u8, 3> nokia_gsm_network_device::cm_service_reject(u8 cause) const
 {
 	// GSM 04.08 9.2.6. Cause 0x20 is "service option not supported"; it
 	// rejects this MM connection without fabricating a call-control result.
-	return { 0x05, 0x22, 0x20 };
+	return { 0x05, 0x22, cause };
 }
 
 std::array<u8, 10> nokia_gsm_network_device::mm_information() const

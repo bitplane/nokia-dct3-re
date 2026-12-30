@@ -348,6 +348,8 @@ void dct3_rf_adc_fixture_state::machine_start()
 	if (m_rx_gain_model) m_dsp_data=&subdevice<cpu_device>("dsp_c54x:cpu")->space(AS_DATA);
 	m_transmit_timer=timer_alloc(FUNC(dct3_rf_adc_fixture_state::candidate_transmit_start),this);
 	m_codec_timer=timer_alloc(FUNC(dct3_rf_adc_fixture_state::codec_frame),this);
+	m_radio_link_timer=timer_alloc(FUNC(dct3_rf_adc_fixture_state::radio_link_period),this);
+	m_page_timer=timer_alloc(FUNC(dct3_rf_adc_fixture_state::page_expired),this);
 	m_call_host_timer=timer_alloc(FUNC(dct3_rf_adc_fixture_state::poll_call_host),this);
 	if (m_raw_agch && m_call_host.start(machine()))
 	{
@@ -384,6 +386,8 @@ void dct3_rf_adc_fixture_state::machine_start()
 	save_item(NAME(m_sacch_samples));
 	save_item(NAME(m_lu_acknowledged));save_item(NAME(m_lu_completed));save_item(NAME(m_release_start_frame));
 	save_item(NAME(m_release_samples));
+	save_item(NAME(m_radio_channel));save_item(NAME(m_radio_link_counter));
+	save_item(NAME(m_radio_link_release));save_item(NAME(m_radio_link_heard));save_item(NAME(m_reestablish));
 	save_item(NAME(m_lab_tx_compares));
 	save_item(NAME(m_lab_tx.words)); save_item(NAME(m_lab_tx.count));
 	save_item(NAME(m_lab_tx.loading)); save_item(NAME(m_lab_tx.ready)); save_item(NAME(m_lab_tx.overflow));
@@ -430,6 +434,7 @@ void dct3_rf_adc_fixture_state::machine_reset()
 	m_call_rr_sequence=0xff;
 	m_call_release_start_frame=~u64(0);m_call_channel_release_sent=false;
 	m_lu_acknowledged=m_lu_completed=false;m_release_start_frame=~u64(0);
+	supervise_channel(CHANNEL_NONE);m_reestablish=REESTABLISH_NONE;m_page_timer->adjust(attotime::never);
 	m_tch.stop();m_codec_timer->adjust(attotime::never);m_tch_stop_frame=m_tch_samples_frame=~u64(0);
 	m_host_request=0;m_host_connected=m_host_outgoing=m_host_alerted=m_host_connect_pending=false;m_host_downlink.clear();m_host_published_registered=false;
 	m_call_host.new_epoch();
@@ -554,12 +559,154 @@ bool dct3_rf_adc_fixture_state::page_subscriber()
 	std::copy_n(page.begin(),octets.size(),octets.begin());
 	auto const bursts=nokia_rf_lab::bcch_bits(octets,2);
 	for (unsigned at=0;at<4;++at) m_addressed_page_samples[at]=nokia_rf_lab::gmsk_samples(bursts[at]);
+	m_page_timer->adjust(attotime::from_seconds(10));
 	m_page_pending=true;m_page_not_before=frame+1;m_page_last_block=~u64(0);
 	std::string identity,packed;
 	for (auto byte:m_page_identity) identity+=util::string_format("%02x",byte);
 	for (auto byte:octets) packed+=util::string_format("%02x",byte);
 	machine().logerror("npe3_bts_page_request: t=%.9f identity=%s phase=%u offset=%u multiframes=2 after_frame=%u octets=%s raw_adc_only=1 port_bits_identity=1 physical_claim=0\n",
 		machine().time().as_double(),identity,m_page_phase,m_page_offset,unsigned(m_page_not_before),packed);
+	return true;
+}
+
+void dct3_rf_adc_fixture_state::supervise_channel(u8 channel)
+{
+	// GSM 05.08 5.3: the network's criterion for radio link failure is its
+	// own. This one counts as the handset's does (5.2), from the cell's
+	// RADIO-LINK-TIMEOUT of four SACCH blocks: 480 ms on TCH/F, 471 ms on
+	// SDCCH/4, where any block on the channel counts as heard.
+	m_radio_channel=channel;
+	m_radio_link_counter=radio_link_timeout;m_radio_link_release=0;m_radio_link_heard=false;
+	attotime const period=attotime::from_ticks((channel==CHANNEL_TCH ? 104 : 102)*60'000,13'000'000);
+	if (channel==CHANNEL_NONE) m_radio_link_timer->adjust(attotime::never);
+	else m_radio_link_timer->adjust(period,0,period);
+}
+
+TIMER_CALLBACK_MEMBER(dct3_rf_adc_fixture_state::radio_link_period)
+{
+	u64 const frame=machine().time().as_ticks(13'000'000)/60'000;
+	if (m_radio_link_release)
+	{
+		if (!--m_radio_link_release) release_lost_channel(frame);
+		return;
+	}
+	if (m_radio_link_heard) m_radio_link_counter=std::min(m_radio_link_counter+2,radio_link_timeout);
+	else --m_radio_link_counter;
+	m_radio_link_heard=false;
+	if (m_radio_link_counter) return;
+	// GSM 04.08 3.4.13.2.2: stop the SACCH and release the channel when T3109
+	// expires, by when the handset has declared the failure as well. Until
+	// then the call is held for a re-establishment request.
+	m_tch.stop_sacch();
+	m_radio_link_release=t3109_periods;
+	machine().logerror("npe3_radio_link_failure: channel=%s frame=%u physical_claim=0\n",
+		m_radio_channel==CHANNEL_TCH ? "tch" : "sdcch",unsigned(frame));
+}
+
+void dct3_rf_adc_fixture_state::drop_held_call()
+{
+	// The network's side of a call ends without the handset.
+	if (m_tch.active()) stop_traffic_channel();
+	else if (!m_host_page_pending) host_call_phase("ended");
+	m_reestablish=REESTABLISH_NONE;
+}
+
+void dct3_rf_adc_fixture_state::release_lost_channel(u64 frame)
+{
+	machine().logerror("npe3_radio_link_release: channel=%s frame=%u cause=t3109 physical_claim=0\n",
+		m_radio_channel==CHANNEL_TCH ? "tch" : "sdcch",unsigned(frame));
+	drop_held_call();
+	supervise_channel(CHANNEL_NONE);
+	m_contention_active=false;
+	end_call_dialogue();
+	if (session_mode())
+	{
+		subdevice<nokia_gsm_session_device>("gsm_session")->radio_link_failed();
+		subdevice<nokia_lapdm_link_device>("lapdm_link")->reset();
+		m_session_blocks.clear();m_session_offset=0;
+	}
+	// The registration outlives the channel; its subscriber may be paged.
+	if (m_lu_completed) m_page_not_before=frame+1;
+}
+
+TIMER_CALLBACK_MEMBER(dct3_rf_adc_fixture_state::page_expired)
+{
+	// T3113 (GSM 04.08 3.3.2.1.3; the network chooses its value): the
+	// subscriber did not answer, so the call it was paged for ends.
+	if (!m_page_pending) return;
+	m_page_pending=false;
+	machine().logerror("npe3_bts_page_expired: t=%.9f last_page_frame=%u physical_claim=0\n",
+		machine().time().as_double(),unsigned(m_page_last_block));
+	if (session_mode())
+	{
+		// The message waits for the subscriber's next contact.
+		subdevice<nokia_gsm_session_device>("gsm_session")->radio_link_failed();
+		m_session_sms_page=true;
+	}
+	else if (!m_host_page_pending)
+		host_call_phase("ended");
+}
+
+void dct3_rf_adc_fixture_state::answer_reestablishment(u64 frame)
+{
+	// GSM 04.08 4.5.1.6: the handset lost its channel in a call and asks for
+	// the call back. Accept while an answered call is held; otherwise "call
+	// cannot be identified" (cause 38), after which it clears the call.
+	bool const held=(m_tch.active() && m_call_connected) || m_reestablish==REESTABLISH_ACCEPTED;
+	gsm::tch_f::packed_control_block lapdm{};
+	lapdm.fill(0x2b);lapdm[0]=3;lapdm[1]=0;
+	if (held)
+	{
+		auto const accept=subdevice<nokia_gsm_network_device>("gsm_network")->cm_service_accept();
+		lapdm[2]=(accept.size()<<2)|1;
+		std::copy(accept.begin(),accept.end(),lapdm.begin()+3);
+		// The new channel takes over from the lost one; the call goes on.
+		m_tch.stop();
+		m_codec_timer->adjust(attotime::never);
+		m_reestablish=REESTABLISH_ACCEPTED;
+	}
+	else
+	{
+		auto const reject=subdevice<nokia_gsm_network_device>("gsm_network")->cm_service_reject(38);
+		lapdm[2]=(reject.size()<<2)|1;
+		std::copy(reject.begin(),reject.end(),lapdm.begin()+3);
+		drop_held_call();
+		m_reestablish=REESTABLISH_REJECTED;
+	}
+	m_service_accept_start_frame=m_ua_start_frame+51;
+	auto const encoded=nokia_rf_lab::bcch_bits(lapdm,0);
+	for (unsigned at=0;at<4;++at) m_service_accept_samples[at]=nokia_rf_lab::gmsk_samples(encoded[at]);
+	std::string packed;for (auto byte:lapdm) packed+=util::string_format("%02x",byte);
+	machine().logerror("npe3_raw_reestablishment: held=%u uplink_start_frame=%u start_frame=%u octets=%s raw_adc_only=1 physical_claim=0\n",
+		held,unsigned(m_normal_start_frame),unsigned(m_service_accept_start_frame),packed);
+}
+
+bool dct3_rf_adc_fixture_state::advance_reestablishment(gsm::tch_f::packed_control_block const &block,u64 frame)
+{
+	// The answer's acknowledgement (RR, N(R)=1) brings the next I-frame,
+	// N(S)=1: a traffic channel for the held call, or the channel's release.
+	if (m_reestablish==REESTABLISH_NONE || m_service_accept_start_frame==~u64(0) ||
+			m_assignment_start_frame!=~u64(0) || m_normal_start_frame<=m_service_accept_start_frame+3 ||
+			block[0]!=3 || block[1]!=0x21 || block[2]!=1) return false;
+	auto &network=*subdevice<nokia_gsm_network_device>("gsm_network");
+	bool const accepted=m_reestablish==REESTABLISH_ACCEPTED;
+	gsm::tch_f::packed_control_block lapdm{};
+	lapdm.fill(0x2b);lapdm[0]=3;lapdm[1]=2;
+	auto const send=[&](auto const &message,u64 &start,auto &samples) {
+		lapdm[2]=(message.size()<<2)|1;
+		std::copy(message.begin(),message.end(),lapdm.begin()+3);
+		start=(frame/51+1)*51+22;
+		auto const encoded=nokia_rf_lab::bcch_bits(lapdm,0);
+		for (unsigned at=0;at<4;++at) samples[at]=nokia_rf_lab::gmsk_samples(encoded[at]);
+	};
+	if (accepted) send(network.traffic_assignment(m_lab_arfcn),m_assignment_start_frame,m_assignment_samples);
+	else send(network.channel_release(),m_release_start_frame,m_release_samples);
+	std::string packed;for (auto byte:lapdm) packed+=util::string_format("%02x",byte);
+	machine().logerror("npe3_raw_reestablishment_%s: ack_start_frame=%u start_frame=%u octets=%s raw_adc_only=1 physical_claim=0\n",
+		accepted ? "assignment" : "release",unsigned(m_normal_start_frame),
+		unsigned(accepted ? m_assignment_start_frame : m_release_start_frame),packed);
+	if (accepted) start_traffic_channel(m_assignment_start_frame+4);
+	m_reestablish=REESTABLISH_NONE;
 	return true;
 }
 
@@ -607,7 +754,7 @@ TIMER_CALLBACK_MEMBER(dct3_rf_adc_fixture_state::poll_call_host)
 		m_host_request=call.request_id;m_host_outgoing=false;
 		std::copy(call.digits.begin(),call.digits.end(),m_host_digits.begin());
 		m_host_digit_count=call.length;
-		m_host_connected=false;m_host_terminate_cause=-1;m_host_page_pending=true;
+		m_host_connected=false;m_host_terminate_cause=-1;m_host_clearing=false;m_host_page_pending=true;
 		m_host_uplink_sequence=m_host_downlink_sequence=0;m_host_downlink.clear();
 	}
 	// Like a real MSC, hold the call until the cell may page again after the
@@ -641,13 +788,13 @@ TIMER_CALLBACK_MEMBER(dct3_rf_adc_fixture_state::poll_call_host)
 		m_host_downlink.push_back(media.frame);
 		m_host_downlink_sequence=media.sequence+1;
 	}
-	if (m_host_terminate_cause>=0 && m_tch.active() && m_tch_cc_ti_valid)
+	if (m_host_terminate_cause>=0 && !m_host_clearing && m_tch.active() && m_facch_established && m_tch_cc_ti_valid)
 	{
 		// Network-initiated clearing on FACCH: DISCONNECT (GSM 04.08 5.4.4).
 		u64 const frame=machine().time().as_ticks(13'000'000)/60'000;
 		auto const disconnect=subdevice<nokia_gsm_network_device>("gsm_network")->call_disconnect(m_tch_cc_ti,u8(m_host_terminate_cause));
 		machine().logerror("npe3_host_call: request=%u epoch=%u phase=network_clearing cause=%u t=%.9f\n",m_host_request,epoch,m_host_terminate_cause,machine().time().as_double());
-		m_host_terminate_cause=-2;
+		m_host_clearing=true;
 		queue_facch_information(3,disconnect.data(),disconnect.size(),frame);
 	}
 	if (events.dropped) machine().logerror("npe3_host_call: dropped=%u t=%.9f\n",events.dropped,machine().time().as_double());
@@ -809,6 +956,7 @@ TIMER_CALLBACK_MEMBER(dct3_rf_adc_fixture_state::candidate_transmit_start)
 					machine().logerror("npe3_bts_page_access: t=%.9f ra=%02x last_page_frame=%u port_bits_only=1 physical_claim=0\n",
 						machine().time().as_double(),*access,unsigned(m_page_last_block));
 				m_page_pending=false;m_page_not_before=~u64(0);
+				supervise_channel(CHANNEL_SDCCH);
 				// A new externally observed access starts a new single-MS lab
 				// connection. No handset registration state is changed here.
 				m_contention_active=m_lu_acknowledged=false;
@@ -869,6 +1017,7 @@ void dct3_rf_adc_fixture_state::receive_normal_uplink(std::array<u16,15> const &
 	}
 	auto const block=gsm::normal::decode_control(bursts);
 	if (!block) return;
+	if (m_radio_channel==CHANNEL_SDCCH) m_radio_link_heard=true;
 	std::string packed;
 	for (auto byte:*block) packed+=util::string_format("%02x",byte);
 	machine().logerror("npe3_bts_uplink: start_frame=%u octets=%s exact_code=1 port_bits_only=1 physical_claim=0\n",
@@ -878,6 +1027,7 @@ void dct3_rf_adc_fixture_state::receive_normal_uplink(std::array<u16,15> const &
 		receive_session_uplink(*block,frame);
 		return;
 	}
+	if (advance_reestablishment(*block,frame)) return;
 	bool const late_assignment=bool(ioport("LAB_BTS")->read()&128);
 	if ((ioport("LAB_BTS")->read()&0x200) && m_service_accept_start_frame!=~u64(0) &&
 			m_call_proceeding_start_frame==~u64(0) && m_normal_start_frame>m_service_accept_start_frame+3 &&
@@ -1015,6 +1165,7 @@ void dct3_rf_adc_fixture_state::receive_normal_uplink(std::array<u16,15> const &
 			m_contention_active=false;
 			m_ua_start_frame=(frame/51+1)*51+22;
 			m_page_not_before=m_ua_start_frame+4;
+			supervise_channel(CHANNEL_NONE);
 			end_call_dialogue();
 			auto const bursts=nokia_rf_lab::bcch_bits(*ua,0);
 			for (unsigned at=0;at<4;++at) m_ua_samples[at]=nokia_rf_lab::gmsk_samples(bursts[at]);
@@ -1041,6 +1192,15 @@ void dct3_rf_adc_fixture_state::receive_normal_uplink(std::array<u16,15> const &
 	// verdict supplied to the handset. Derive identity only from air L3.
 	unsigned const length=(*block)[2]>>2;
 	auto const *request=block->data()+3;
+	if (m_page_identity_valid && length==16 && request[0]==5 && (request[1]&0x3f)==0x28 &&
+			request[3]==3 && request[7]==8 &&
+			std::equal(m_page_identity.begin(),m_page_identity.end(),request+8))
+	{
+		answer_reestablishment(frame);
+		return;
+	}
+	// Any other request: the handset has given up a call it had.
+	if (m_tch.active() || m_reestablish==REESTABLISH_ACCEPTED) drop_held_call();
 	if ((ioport("LAB_BTS")->read()&0x100) && m_page_identity_valid &&
 			m_service_accept_start_frame==~u64(0) && length==16 &&
 			request[0]==5 && request[1]==0x24 && (request[2]&15)==1 &&
@@ -1122,6 +1282,7 @@ template <typename F> void dct3_rf_adc_fixture_state::visit_tch_state(F &&field)
 	field(m_tch_speech);field(m_tch_bad_speech);field(m_tch_unreadable);
 	field(m_earpiece);field(m_earpiece_at);field(m_microphone_phase);
 	field(m_microphone);field(m_host_microphone);
+	field(m_facch_established);field(m_call_connected);
 	field(m_earpiece_meter);field(m_uplink_meter);
 }
 
@@ -1209,8 +1370,16 @@ void dct3_rf_adc_fixture_state::start_traffic_channel(u64 frame)
 	m_earpiece_meter=m_uplink_meter=tone_meter{};
 	m_codec_timer->adjust(attotime::from_hz(8'000),0,attotime::from_hz(8'000));
 	m_facch_channel_release_after_ack=false;
-	// A dialled call's CC transaction began with its SETUP on SDCCH.
-	m_tch_cc_ti_valid=m_host_outgoing;
+	m_facch_established=false;
+	supervise_channel(CHANNEL_TCH);
+	if (m_reestablish!=REESTABLISH_ACCEPTED)
+	{
+		m_call_connected=false;
+		// A dialled call's CC transaction began with its SETUP on SDCCH.
+		m_tch_cc_ti_valid=m_host_outgoing;
+	}
+	else
+		m_host_clearing=false; // a DISCONNECT lost with the old channel is sent again
 	machine().logerror("npe3_tch_start: first_frame=%u timeslot=1 tsc=2 sacch=si5,si6 speech=%s codec=%s raw_adc_only=1 physical_claim=0\n",
 		unsigned(m_tch.first_frame()),m_host_request ? "host" : m_tch_speech_enabled ? "tone_1000hz" : "empty",m_tch_codec.available() ? "gsm_06_10" : "unavailable");
 	if (m_host_microphone)
@@ -1286,6 +1455,7 @@ void dct3_rf_adc_fixture_state::queue_session_downlink(u64 frame)
 void dct3_rf_adc_fixture_state::end_session_dialogue(u64 frame)
 {
 	m_contention_active=false;
+	supervise_channel(CHANNEL_NONE);
 	m_session_offset=0;
 	m_page_not_before=0;
 	bool const registered=subdevice<nokia_gsm_session_device>("gsm_session")->registered_mobile_identity_length()==8;
@@ -1408,6 +1578,7 @@ void dct3_rf_adc_fixture_state::receive_session_uplink(gsm::tch_f::packed_contro
 void dct3_rf_adc_fixture_state::stop_traffic_channel()
 {
 	m_tch.stop();
+	if (m_radio_channel==CHANNEL_TCH) supervise_channel(CHANNEL_NONE);
 	m_codec_timer->adjust(attotime::never);
 	if (m_host_request) host_call_phase("ended");
 	machine().logerror("npe3_tch_audio: earpiece_hz=1000 earpiece_blocks=%u earpiece_tone_blocks=%u earpiece_tone_amplitude=%d microphone_hz=%u uplink_blocks=%u uplink_tone_blocks=%u uplink_tone_amplitude=%d physical_claim=0\n",
@@ -1492,6 +1663,7 @@ void dct3_rf_adc_fixture_state::receive_traffic_uplink(std::array<u16,15> const 
 		machine().logerror("npe3_tch_uplink: channel=%s start_frame=%u octets=%s exact_code=%u speech_blocks=%u bad_speech_blocks=%u unreadable_bursts=%u downlink_speech_blocks=%u port_bits_only=1 physical_claim=0\n",
 			sacch ? "sacch" : "facch",unsigned(event.frame),packed,event.kind!=kind::bad_control,
 			m_tch_speech,m_tch_bad_speech,m_tch_unreadable,m_tch_speech_frames);
+		if (event.kind==kind::sacch) m_radio_link_heard=true;
 		if (event.kind==kind::facch) receive_facch(event.octets,event.frame);
 	}
 }
@@ -1507,6 +1679,7 @@ void dct3_rf_adc_fixture_state::receive_facch(gsm::tch_f::packed_control_block c
 		// SABM resets both sequence variables; DISC ends the link.
 		bool const disc=block[1]==0x53;
 		if (!disc) m_facch_send=m_facch_receive=0;
+		m_facch_established=!disc;
 		m_facch_outstanding.clear();m_facch_t200=~u64(0);
 		reply[0]=1;reply[1]=0x73;reply[2]=1;
 		send_facch(disc ? "disc_ua" : "ua",reply,frame);
@@ -1550,6 +1723,7 @@ void dct3_rf_adc_fixture_state::receive_facch(gsm::tch_f::packed_control_block c
 	u8 const *const l3=block.data()+3;
 	auto &network=*subdevice<nokia_gsm_network_device>("gsm_network");
 	if ((l3[0]&15)==3) { m_tch_cc_ti=l3[0];m_tch_cc_ti_valid=true; }
+	if ((l3[0]&15)==3 && ((l3[1]&0x3f)==0x07 || (l3[1]&0x3f)==0x0f)) m_call_connected=true;
 	if ((l3[0]&15)==3 && (l3[1]&0x3f)==0x01) host_call_phase("alerting");
 	if ((l3[0]&15)==3 && (l3[1]&0x3f)==0x0f && m_host_outgoing) host_call_phase("connected");
 	if (l3[0]==6 && l3[1]==0x29 && m_host_outgoing && !m_host_alerted)
@@ -1629,7 +1803,7 @@ void dct3_rf_adc_fixture_state::offer_host_outgoing(u8 const *setup,unsigned len
 	}
 	if (!count) return;
 	m_host_request=1;m_host_outgoing=true;m_host_alerted=m_host_connect_pending=m_host_connected=false;
-	m_host_terminate_cause=-1;m_host_uplink_sequence=m_host_downlink_sequence=0;m_host_downlink.clear();
+	m_host_terminate_cause=-1;m_host_clearing=false;m_host_uplink_sequence=m_host_downlink_sequence=0;m_host_downlink.clear();
 	m_tch_cc_ti=setup[0];m_tch_cc_ti_valid=true;
 	m_call_host.publish_outgoing_call(m_host_request,digits.data(),count);
 	machine().logerror("npe3_host_call: request=%u epoch=%u phase=dialled direction=outgoing digits=%u t=%.9f\n",
@@ -1748,12 +1922,37 @@ bool dct3_rf_adc_fixture_state::out_of_range()
 	return m_raw_agch && (ioport("LAB_BTS")->read()&0x8000);
 }
 
+// A receiver with no signal still hears its own noise. A handset must decode
+// at -102 dBm (GSM 05.05 6.2), about 9 dB above that noise, so the noise is
+// near -111 dBm: 47 dB below the lab cell's -64 dBm, or 4.6 beside its
+// amplitude of 1024. Exact zeros would instead read as -128 dBm, and pull down
+// the level averages by which a phone judges a cell that has just returned.
+// Drawn from the sample's time alone, so it needs no saved state.
+u16 dct3_rf_adc_fixture_state::noise_sample(float scale)
+{
+	u64 mix=machine().time().as_ticks(13'000'000)/12*0x9e3779b97f4a7c15ULL;
+	mix=(mix^(mix>>30))*0xbf58476d1ce4e5b9ULL;
+	mix=(mix^(mix>>27))*0x94d049bb133111ebULL;
+	mix^=mix>>31;
+	// Four uniform bytes are close to Gaussian, with deviation 147.8.
+	auto const draw=[&mix,scale] {
+		int sum=-510;
+		for (unsigned at=0;at<4;++at) { sum+=int(mix&0xff);mix>>=8; }
+		return s16(std::clamp<long>(std::lround(sum*scale*(4.6F/std::sqrt(2.0F)/147.8F)),-2048,2047));
+	};
+	s16 const i=draw();
+	m_q_latch=draw();
+	return u16(i);
+}
+
 u16 dct3_rf_adc_fixture_state::sample_r(offs_t component)
 {
 	if (!m_rx_gain_model)
 	{
 		u16 const air=air_sample_r(component);
 		if (component || !out_of_range()) return air;
+		// Without a gain model a noise level has no meaning: the phone would
+		// answer it with gain that the returning cell then does not follow.
 		m_q_latch=0;
 		return 0;
 	}
@@ -1763,11 +1962,7 @@ u16 dct3_rf_adc_fixture_state::sample_r(offs_t component)
 	float const scale=rx_gain_scale();
 	auto const convert=[scale](s32 value) { return s16(std::clamp<s32>(std::lround(value*scale),-2048,2047)); };
 	s16 const i=convert(s16(air_sample_r(0)));
-	if (out_of_range())
-	{
-		m_q_latch=0;
-		return 0;
-	}
+	if (out_of_range()) return noise_sample(scale);
 	m_q_latch=convert(m_q_latch);
 	return u16(i);
 }
@@ -1802,7 +1997,7 @@ u16 dct3_rf_adc_fixture_state::air_sample_r(offs_t component)
 		return u16(sample[0]);
 	}
 	if (m_raw_agch && (ioport("LAB_BTS")->read()&64) && m_contention_active &&
-			frame%102>=42 && frame%102<46 && tick%60'000<148*48)
+			!m_radio_link_release && frame%102>=42 && frame%102<46 && tick%60'000<148*48)
 	{
 		auto const &sample=m_sacch_samples[(frame/102)&1][frame%102-42][(tick%60'000)/12];
 		m_q_latch=sample[1];

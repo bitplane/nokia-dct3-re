@@ -38,6 +38,9 @@ public:
 		m_first=m_downlink_next=m_uplink_next=frame;
 	}
 	void stop() { m_active=false; }
+	// GSM 04.08 3.4.13.2.2: after a radio link failure the network stops its
+	// SACCH, so that a handset still receiving declares the failure too.
+	void stop_sacch() { m_sacch_stopped=true; }
 	bool active() const { return m_active; }
 	std::uint64_t first_frame() const { return m_first; }
 	void set_speech_source(std::function<gsm::tch_f::packed_speech_frame()> source) { m_speech_source=std::move(source); }
@@ -50,7 +53,7 @@ public:
 		field(m_first);field(m_downlink_next);field(m_uplink_next);
 		field(m_sacch);field(m_transmitter.live_state());field(m_receiver.live_state());
 		field(m_downlink_last);field(m_traffic_frames);field(m_traffic_count);
-		field(m_sacch_bursts);field(m_sacch_mask);field(m_sacch_start);
+		field(m_sacch_bursts);field(m_sacch_mask);field(m_sacch_start);field(m_sacch_stopped);
 	}
 
 	// FACCH/F steals the next speech block that has not started transmission.
@@ -77,7 +80,7 @@ public:
 				payload=m_transmitter.next_burst();
 				break;
 			case gsm::tch_f::tdma_slot_kind::sacch:
-				payload=m_sacch[sacch_block(at)&1][gsm::tch_f::sacch_burst_index(at,m_timeslot)];
+				if (!m_sacch_stopped) payload=m_sacch[sacch_block(at)&1][gsm::tch_f::sacch_burst_index(at,m_timeslot)];
 				break;
 			case gsm::tch_f::tdma_slot_kind::idle:
 				break;
@@ -157,7 +160,7 @@ private:
 		return (frame/26-gsm::tch_f::sacch_burst_index(frame,m_timeslot))/4;
 	}
 
-	bool m_active=false;
+	bool m_active=false,m_sacch_stopped=false;
 	unsigned m_timeslot=1,m_tsc=0;
 	std::uint64_t m_first=0,m_downlink_next=0,m_uplink_next=0;
 	std::array<std::array<gsm::tch_f::burst_payload,4>,2> m_sacch{};
