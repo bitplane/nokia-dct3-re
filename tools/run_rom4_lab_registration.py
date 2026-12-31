@@ -55,7 +55,7 @@ PHONE_CODE_ANSWER_END = {**SIBLING_ANSWER_END, 'nse2ap5': ('menu', 'menu'), 'nsm
 PAGE_AT = {'nsm1ap5': 48}
 # What their LCD shows: the shared Code accepted frame, then each phone's own
 # '5551234 calling', 'Call 1' and final idle: the network name and Headset (the
-# 6190 and 5190 show 001 01).
+# 6190 and 5190 show 001 01: their firmware never uses the card's SPN).
 CODE_ACCEPTED_LCD_SHA256 = '1a3706318d65988764d0ffe84f613b0b815b218209dcf3916e9e8396f6009146'
 SIBLING_CALL_LCD_SHA256 = {
     'nsk1ap5': ('2423bbc19275c071e5e1c7dfd4ed01d196babdf3822304df7fbe8d9abc7ec56f',

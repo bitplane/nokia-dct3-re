@@ -1235,8 +1235,20 @@ Field test page (test 01), because record `0604` was erased. Their lab EEPROMs
 now hold what each phone's own firmware stores when test 00 is chosen in its
 menu: `3f` at `03a9`, `41` at `04a1` (6190 and 5190) and `3d` at `0299`. The
 6130 and 5130 idle on `DCT3 LAB`; the 6190 and 5190 show `001 01`, the network's
-code, and why they do not take the name is not traced. The page can still be
-turned on in the Field test menu.
+code. The page can still be turned on in the Field test menu.
+
+**Why the 6190 and 5190 show the code.** `DCT3 LAB` is the card's service
+provider name (EF `6f46`). The 6190 reads and stores it exactly as the 6130
+does, but its firmware never asks for it again: the routine that returns the
+stored name has one caller in the 6130 (`27278c`, from `27ee5e`) and 5130, and
+no branch or pointer to it in the 6190 (`27590c`) or either 5190 build
+(`26d484`). The 6190's own order, at `2852a2`, is a second name string from the
+card (only on the home network, up to 24 characters), then a built-in table
+that includes the US carriers, then the code. The lab card has no second
+string and 001-01 is not in the table, so the code is correct. That string is
+probably EF `6f14`, which the 6190 asks for and the card does not have; this
+was not tested. Its home network check is not the cause: it keeps a third
+network digit only for country codes 310-316 and 302.
 
 *Open: the ROM4 receive gain.* The ROM4 air does not follow the gain the phone
 sets, so its levels are only relative: the 5110 reports +15 dBm in a call.
