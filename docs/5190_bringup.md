@@ -1770,8 +1770,8 @@ exerciser drives it with the 5110 Navi matrix and early serial LCD, as for
 the 5130. `make verify-5190-lab-registration` completes Location Updating
 and runs 70 s without a restart. `make verify-5190-lab-call` enters
 `12345`, answers the page with Navi, carries both tones on TCH/F timeslot 1
-and ends with Navi: `Code accepted`, the `TFR`/End frame, then camped `CCCH`
-idle. The boot screen briefly reads `Headset`, as on the 5110i.
+and ends with Navi: `Code accepted`, `5551234 calling`, `Call 1`, then idle on
+`001 01`. The boot screen briefly reads `Headset`, as on the 5110i.
 
 ### LCD transport and pixel self-test
 

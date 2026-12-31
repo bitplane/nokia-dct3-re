@@ -13,7 +13,8 @@ import tempfile
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.make_5110_eeprom_profile import (NSB1_FLASH_CRC, NSK1_FLASH_CRC, NSM1_FLASH_CRC, build_profile, clear_startup_notes,
-                                            provision_nsb3_records, provision_nsk3_records, provision_sibling_records)
+                                            provision_nsb3_records, provision_nsk3_records, provision_sibling_records,
+                                            turn_off_field_test)
 from tools.make_nsk3_record_profile import build as build_nsk3_records
 from tools.nsk3_nominal_input import config as nsk3_config
 from tools.process_runner import run_emulator
@@ -52,27 +53,30 @@ PHONE_CODE_ANSWER_END = {**SIBLING_ANSWER_END, 'nse2ap5': ('menu', 'menu'), 'nsm
 # The 6150 on its untuned GSM900 cell completes Location Updating near 41 s,
 # so the lab pages it later; Answer still falls 3 s after the page.
 PAGE_AT = {'nsm1ap5': 48}
-# Their net-monitor idle shows the traffic channel (TFR): the shared Code
-# accepted frame, then that in-call frame, then the final camped idle.
+# What their LCD shows: the shared Code accepted frame, then each phone's own
+# '5551234 calling', 'Call 1' and final idle: the network name and Headset (the
+# 6190 and 5190 show 001 01).
 CODE_ACCEPTED_LCD_SHA256 = '1a3706318d65988764d0ffe84f613b0b815b218209dcf3916e9e8396f6009146'
 SIBLING_CALL_LCD_SHA256 = {
-    'nsk1ap5': ('1dbc9df3ffe55d082df6a23554657407fb7052c74a4fb89d6bc62277fd4c711e',
-                '159a58a7989c644ee7950e2d0e835d21b5d92092d485f4890302f36f3444e67d'),
-    'nsk3ap5': ('f2b504e6d75a1b78fc3ce54358d43cbacb354fed123abda4e680974cfc422f84',
-                '3fca54dca0c86ce88a130665ae4f372d77f3755af7f0a8c21cdde8429a955930'),
-    'nsb3ap5': ('9e5c078e2425b16f313c55801b7cdeebfd6642fb1da30235ec6d6da7e4ed2910',
-                '2d49a6bc35ab5eb9d097620efa1c5e73f123dfd02fe484852fbe91e5889335ac'),
-    'nsb1ap5': ('5f0e677f109eac9b2fb06bc7f614bb0f9bce1721ded50bed6fccb7f7d8a86712',
-                '58dcb2281438f039ca5d54546dcc63e7fa8f3c59de7818a5bcc9e16d783e8452')}
-# The 5110i: Code accepted, '5551234 calling', 'Call 1', then its camped idle.
-NSE2_CALL_LCD_SHA256 = ('12fbdc9400c3ca1fc46e4769c9eac25eb40f97ec79f766bc3c2383515a00952c',
-                        'd74c752eb952af734ca6ab0243080daf1bc1a86b370d852da7205e3c611313ff',
-                        '377631960815d6cffd94ca5a2991ababca1d763050a1766d1579450e808599af')
-# The 6150: Code accepted, '5551234 calling', 'Call 1' (Options/Hold), then
-# its 'DCT3 LAB' idle.
-NSM1_CALL_LCD_SHA256 = ('f318c0e307de1a28dfe95ba625835a91d8fedb748d512119afdc0329078f3f11',
-                        'a2a91d42d356b303cd917d0c5f5c8c4704f6a1ff2f3d2c8a349fa4f44060c981',
-                        'bb3c08d352cb97bdd40c8be2c370723035e0c285f0f6a3df5e7b9ce573e1f117')
+    'nsk1ap5': ('2423bbc19275c071e5e1c7dfd4ed01d196babdf3822304df7fbe8d9abc7ec56f',
+                'f6cce5520246ca3336572e7c83b7e67f317455c617d0ab88cdb51111ce3998f2',
+                'c575ed116cfde80f4dbdc3ed5ee4fc584ad3f56e2cf99adb862e865ecef02bda'),
+    'nsk3ap5': ('97fdfcb353c3c3724aba633463b08c6829445a25928e28f294a2469923d41e72',
+                '42ef28c7b08c7ac7ef5dc08a29dad719ce922bfbf1995877bcd06bcb5e586f26',
+                '76ec2215b904d494305202237380c841f025bc8f2c95bdaafec47fb382baca26'),
+    'nsb3ap5': ('97fdfcb353c3c3724aba633463b08c6829445a25928e28f294a2469923d41e72',
+                '42ef28c7b08c7ac7ef5dc08a29dad719ce922bfbf1995877bcd06bcb5e586f26',
+                '9c9a56cf2d74bf323a6e14d5bcb3c0500e175f3ed4d3f0fddcdd47a1f61d32ea'),
+    'nsb1ap5': ('b31c34a80bcfc70baea9063cf5dc92ae55e6f97ebd969c694899d24d7881a8a6',
+                '8447f347902f4dbf6670006190e774057152c6ef4f009065da84fc4ff29ddbd7',
+                '435ddc485db9b63e68f6098be3eedcc585cdd90b6a8aa39d79d3ca0d2f0eeb5f'),
+    'nse2ap5': ('12fbdc9400c3ca1fc46e4769c9eac25eb40f97ec79f766bc3c2383515a00952c',
+                'd74c752eb952af734ca6ab0243080daf1bc1a86b370d852da7205e3c611313ff',
+                '377631960815d6cffd94ca5a2991ababca1d763050a1766d1579450e808599af'),
+    'nsm1ap5': ('f318c0e307de1a28dfe95ba625835a91d8fedb748d512119afdc0329078f3f11',
+                'a2a91d42d356b303cd917d0c5f5c8c4704f6a1ff2f3d2c8a349fa4f44060c981',
+                'bb3c08d352cb97bdd40c8be2c370723035e0c285f0f6a3df5e7b9ce573e1f117'),
+}
 
 
 def sibling_call_inputs(machine):
@@ -201,6 +205,7 @@ def prepare_nsk3ap5(root, run, mame):
     provision_nsk3_records(eeprom)
     provision_sibling_records(eeprom, donor_profile(root), 'nsk3')
     clear_startup_notes(eeprom, 'nsk3')
+    turn_off_field_test(eeprom, 'nsk3')
     (run / 'nvram/nsk3ap5').mkdir(parents=True)
     shutil.copyfile(run / 'cold/nvram/nsk3r4t/flash', run / 'nvram/nsk3ap5/flash')
     (run / 'nvram/nsk3ap5/eeprom').write_bytes(eeprom)
@@ -230,6 +235,7 @@ def prepare_nsb3ap5(root, run, mame):
     provision_nsb3_records(eeprom)
     provision_sibling_records(eeprom, donor_profile(root), 'nsb3')
     clear_startup_notes(eeprom, 'nsb3')
+    turn_off_field_test(eeprom, 'nsb3')
     (run / 'nvram/nsb3ap5').mkdir(parents=True)
     for name in (fixture / 'nvram/nsb3r4t').iterdir():
         shutil.copyfile(name, run / 'nvram/nsb3ap5' / name.name)
@@ -259,6 +265,7 @@ def prepare_nsk1ap5(root, run, mame):
     provision_nsk3_records(eeprom, NSK1_FLASH_CRC)
     provision_sibling_records(eeprom, donor_profile(root), 'nsk1')
     clear_startup_notes(eeprom, 'nsk1')
+    turn_off_field_test(eeprom, 'nsk1')
     roms = run / 'roms/nsk1ap5'
     roms.mkdir(parents=True)
     for name in (fixture / 'inputs/nsk1r4t').iterdir():
@@ -292,6 +299,7 @@ def prepare_nsb1ap5(root, run, mame):
     provision_nsb3_records(eeprom, NSB1_FLASH_CRC)
     provision_sibling_records(eeprom, donor_profile(root), 'nsb3')
     clear_startup_notes(eeprom, 'nsb1')
+    turn_off_field_test(eeprom, 'nsb1')
     roms = run / 'roms/nsb1ap5'
     roms.mkdir(parents=True)
     for name in (inputs / 'nsb1r4t').iterdir():
@@ -538,10 +546,7 @@ def main():
             result = check(text[:page] if page >= 0 else text, reset_lines)
             result.update(check_traffic_call(text) if args.traffic_channel else check_incoming_call(text))
             if lab in SIBLING_CALL_LCD_SHA256:
-                in_call, idle = SIBLING_CALL_LCD_SHA256[lab]
-                check_lcd_sequence(run / 'snap', (CODE_ACCEPTED_LCD_SHA256, in_call), idle)
-            elif lab in ('nse2ap5', 'nsm1ap5'):
-                ringing, in_call, idle = NSE2_CALL_LCD_SHA256 if lab == 'nse2ap5' else NSM1_CALL_LCD_SHA256
+                ringing, in_call, idle = SIBLING_CALL_LCD_SHA256[lab]
                 check_lcd_sequence(run / 'snap', (CODE_ACCEPTED_LCD_SHA256, ringing, in_call), idle)
             else:
                 check_lcd_sequence(run / 'snap', (RINGING_LCD_SHA256, CALL_LCD_SHA256), NSE1_LCD_SHA256)

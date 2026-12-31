@@ -248,6 +248,25 @@ def clear_startup_notes(image: bytearray, product: str) -> None:
         image[offset:offset + length] = bytes(length)
 
 
+# Record 0604, the Field test display: erased, the phone idles on test 01 (the
+# engineering page). These are the values each phone's own firmware stores when
+# test 00 is chosen in its menu (the diagnostic-display checks); the 5110 and 5110i
+# already hold theirs.
+FIELD_TEST_OFF = {
+    # product: (offset, value)
+    "nsk3": (0x3A9, 0x3F),  # 6130
+    "nsb3": (0x4A1, 0x41),  # 6190
+    "nsb1": (0x4A1, 0x41),  # 5190
+    "nsk1": (0x299, 0x3D),  # 5130
+}
+
+
+def turn_off_field_test(image: bytearray, product: str) -> None:
+    """Idle on the network name, as after choosing Field test 00."""
+    offset, value = FIELD_TEST_OFF[product]
+    image[offset] = value
+
+
 # Flash checksum the 6190 (NSB-3) MCU sends as DSP security message 13.
 NSB3_FLASH_CRC = bytes.fromhex("62b7899b")
 NSB3_LOCK_SLOTS = 9

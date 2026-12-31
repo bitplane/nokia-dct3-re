@@ -3158,7 +3158,7 @@ ROM_START( noki6190 )
 	// Laboratory default: the nsb3ap5 gate's provisioned EEPROM, built
 	// by tools/make_rom4_lab_defaults.py.
 	ROM_LOAD("nsb3_lab_eeprom.bin", 0, 0x2000,
-			CRC(7d551a03) SHA1(6e822fbbb95e7731dc395427fbfc1e074b3de351))
+			CRC(a84258bc) SHA1(c4b74e90c73142965efd9306e4669e3ac859d9e0))
 	ROM_REGION16_BE(0x20000, "dsp_program", ROMREGION_ERASE00)
 	ROM_LOAD("nse1_rom4_dsp_program.bin", 0, 0x1fffe,
 			CRC(886f35e4) SHA1(a05a1e96a8c36ec5a47e1ea059d15afa54ca5739))
@@ -3204,7 +3204,7 @@ ROM_START( noki5190 )
 	// Laboratory default: the nsb1ap5 gate's provisioned EEPROM, built
 	// by tools/make_rom4_lab_defaults.py.
 	ROM_LOAD("nsb1_lab_eeprom.bin", 0, 0x2000,
-			CRC(c0d512dd) SHA1(c16deb9704cab68f49f8c3da0b84a9438e65c822))
+			CRC(15c25062) SHA1(a639f359d94040d01b57c80bcbdf5db308c569ea))
 	// Explicit NSE-1 compatibility inputs, not relabeled NSB-1 dumps.
 	ROM_REGION16_BE(0x20000, "dsp_program", ROMREGION_ERASE00)
 	ROM_LOAD("nse1_rom4_dsp_program.bin", 0, 0x1fffe,
@@ -3228,7 +3228,7 @@ ROM_START( noki5130 )
 	// Laboratory default: the nsk1ap5 gate's provisioned EEPROM, built
 	// by tools/make_rom4_lab_defaults.py.
 	ROM_LOAD("nsk1_lab_eeprom.bin", 0, 0x800,
-			CRC(2422368b) SHA1(d48b9a2bdc8e2f70fa6b0884a85d175d064bf7f0))
+			CRC(de74a9a5) SHA1(f9c6e8c710fc5f1498fd73a632826d3aecafc602))
 	ROM_REGION16_BE(0x20000, "dsp_program", ROMREGION_ERASE00)
 	ROM_LOAD("nse1_rom4_dsp_program.bin", 0, 0x1fffe,
 			CRC(886f35e4) SHA1(a05a1e96a8c36ec5a47e1ea059d15afa54ca5739))
@@ -3297,7 +3297,7 @@ ROM_START( noki6130 )
 	// Laboratory default: the nsk3ap5 gate's provisioned EEPROM, built
 	// by tools/make_rom4_lab_defaults.py.
 	ROM_LOAD("nsk3_lab_eeprom.bin", 0, 0x2000,
-			CRC(af43e64c) SHA1(d30d522a4a6d013a68362071d2eb8cb0608e0fce))
+			CRC(c7d73599) SHA1(5791ebadc8c6a0fd980094e56fb59c81422ef006))
 	ROM_REGION16_BE(0x20000, "dsp_program", ROMREGION_ERASE00)
 	ROM_LOAD("nse1_rom4_dsp_program.bin", 0, 0x1fffe,
 			CRC(886f35e4) SHA1(a05a1e96a8c36ec5a47e1ea059d15afa54ca5739))

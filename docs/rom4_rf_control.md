@@ -1230,6 +1230,14 @@ The 6150's template holds a real Nokia picture that its unreadable note had
 hidden; it now shows. Empty records are a lab choice, not recovered factory
 content.
 
+**Engineering page at idle.** The 6130, 6190, 5190 and 5130 also idled on the
+Field test page (test 01), because record `0604` was erased. Their lab EEPROMs
+now hold what each phone's own firmware stores when test 00 is chosen in its
+menu: `3f` at `03a9`, `41` at `04a1` (6190 and 5190) and `3d` at `0299`. The
+6130 and 5130 idle on `DCT3 LAB`; the 6190 and 5190 show `001 01`, the network's
+code, and why they do not take the name is not traced. The page can still be
+turned on in the Field test menu.
+
 *Open: the ROM4 receive gain.* The ROM4 air does not follow the gain the phone
 sets, so its levels are only relative: the 5110 reports +15 dBm in a call.
 Given the same noise, the 5190 raised its gain while out of range, then read
@@ -1495,8 +1503,7 @@ code `12345` and OK from 14 s, then runs the 5110's call: page at 20 s, Answer
 at 23 s, End at 27.22 s. The 6130 and 6190 answer and end with Send/End
 (5210 key matrix); the 5130 uses Navi (5110 matrix). The input exerciser
 previously gave these machines its generic key table and LCD ports; it now
-maps their matrices and early serial LCD, so the mirror shows their
-net-monitor idle, `TFR` in the call, and the return to `CCCH`.
+maps their matrices and early serial LCD, so the mirror shows their screens.
 
 On TCH/F (timeslot 1, ARFCN 600) the uploads run the RPTBD block above with
 `DELAY *AR4` and `DELAY *AR5` in its body; with the admission, all three
@@ -1505,7 +1512,8 @@ measurement reports, no FACCH retransmissions, 283-284 downlink 1 kHz blocks
 at the earpiece and 208 uplink 500 Hz blocks, then DISCONNECT, RELEASE
 COMPLETE and DISC on FACCH (`make verify-6130-lab-call`,
 `verify-5130-lab-call`, `verify-6190-lab-call`). The checks also pin each
-phone's `Code accepted`, in-call `TFR` and final idle LCD frames. On the
+phone's `Code accepted`, `5551234 calling`, `Call 1` and final idle LCD frames
+(until 2026-12-31 the engineering page, `TFR` and `CCCH`). On the
 SDCCH-only call (no assignment) the 6130 and 6190 also clear, but the 5130's
 first Navi press during that call only turns its End softkey to Menu, and a
 second press clears; on TCH/F one press clears. The siblings therefore define

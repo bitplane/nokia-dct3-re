@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from make_5110_eeprom_profile import (
     DSP_FAULT_LATCH,
     FACTORY_KEY_FLASH_OFFSET,
+    FIELD_TEST_OFF,
     FAID_RECORD_704,
     FAID_RECORD_705,
     FAID_RECORD_706,
@@ -19,6 +20,7 @@ from make_5110_eeprom_profile import (
     decode_msid,
     provision_nse2_parameters,
     provision_nse2_records,
+    turn_off_field_test,
 )
 
 
@@ -75,6 +77,19 @@ class Make5110EepromProfileTest(unittest.TestCase):
             clear_startup_notes(image, product)
             cleared = {n for offset, length in ranges for n in range(offset, offset + length)}
             self.assertEqual({n for n, value in enumerate(image) if value == 0}, cleared, product)
+
+    def test_field_test_is_turned_off_in_the_phones_own_record(self):
+        root = Path(__file__).resolve().parents[1] / "roms"
+        flashes = {"nsk3": "noki6130/6130-v561-boot4-a.fls", "nsb3": "noki6190/6190f613a.fls",
+                   "nsb1": "noki5190/5190f671a.fls", "nsk1": "noki5130/5130f561a.fls"}
+        self.assertEqual(set(flashes), set(FIELD_TEST_OFF))
+        for product, (offset, value) in FIELD_TEST_OFF.items():
+            image = bytearray(b"\xff" * 0x2000)
+            turn_off_field_test(image, product)
+            self.assertEqual([(n, v) for n, v in enumerate(image) if v != 0xFF], [(offset, value)])
+            if (root / flashes[product]).exists():
+                descriptor = bytes.fromhex("00000604") + offset.to_bytes(2, "big") + b"\x00\x01"
+                self.assertIn(descriptor, (root / flashes[product]).read_bytes(), product)
 
     def test_nse2_layout_carries_own_flash_checksum_and_unpadded_locks(self):
         image = bytearray([0xFF]) * 0x2000

@@ -1,6 +1,6 @@
 import unittest
 
-from tools.run_rom4_lab_registration import (CALL_INPUTS, NSE2_CALL_LCD_SHA256, PAGE_AT, PHONE_CODE_ANSWER_END, SIBLING_ANSWER_END,
+from tools.run_rom4_lab_registration import (CALL_INPUTS, PAGE_AT, PHONE_CODE_ANSWER_END, SIBLING_ANSWER_END,
                                              SIBLING_CALL_LCD_SHA256, sibling_call_inputs)
 
 
@@ -53,14 +53,12 @@ class SiblingCallInputTest(unittest.TestCase):
     def test_5110i_enters_the_code_and_answers_with_navi(self):
         self.assertEqual(PHONE_CODE_ANSWER_END['nse2ap5'], ('menu', 'menu'))
         self.assertNotIn('nse2ap5', SIBLING_ANSWER_END)  # it keeps the SDCCH call too
-        self.assertEqual(len(set(NSE2_CALL_LCD_SHA256)), 3)
 
-    def test_every_sibling_pins_distinct_call_and_idle_frames(self):
-        self.assertEqual(set(SIBLING_CALL_LCD_SHA256), set(SIBLING_ANSWER_END))
-        for in_call, idle in SIBLING_CALL_LCD_SHA256.values():
-            self.assertNotEqual(in_call, idle)
-            self.assertEqual(len(bytes.fromhex(in_call)), 32)
-            self.assertEqual(len(bytes.fromhex(idle)), 32)
+    def test_every_sibling_pins_its_ringing_call_and_idle_frames(self):
+        self.assertEqual(set(SIBLING_CALL_LCD_SHA256), set(PHONE_CODE_ANSWER_END))
+        for frames in SIBLING_CALL_LCD_SHA256.values():
+            self.assertEqual(len(set(frames)), 3)
+            self.assertEqual({len(bytes.fromhex(frame)) for frame in frames}, {32})
 
 
 if __name__ == '__main__':
