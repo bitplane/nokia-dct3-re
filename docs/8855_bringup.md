@@ -193,8 +193,14 @@ erased retry byte `0684` is cleared, as the 8290's `09d8`. Of four
 candidates (`0498`, `0584`, `0586`, `0684`) only `0684` changes the result:
 the code is accepted, the phone reaches idle, and Menu opens Messages.
 
+The erased record `0604` at `0585` also leaves Net monitor test `01` showing at
+idle. Since 2027-01-01 the build writes `41` there: this firmware stores that
+byte when test `00` is chosen in its menu, and the 5210's acquired PMM holds
+the same. The 8855 now idles on `DCT3 LAB`, pixel for pixel the 8210's screen.
+The Net monitor readings below were taken with the page on.
+
 `tools/nsm4_rom6_storage.py` reproduces this from one cold boot. It checks
-the shadow against the replay, appends exactly these three records and
+the shadow against the replay, appends exactly these four records and
 nothing else, and pins the result (SHA-1 `c7ef3e27` then, identical
 across builds; the donor tuning below now precedes the sums). No identity, calibration, code or donor bytes are written.
 

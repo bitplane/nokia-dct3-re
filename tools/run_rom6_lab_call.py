@@ -160,8 +160,8 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         write=['Left Softkey / Menu'] * 2 + ['Scroll Down'] * 2 + ['Left Softkey / Menu', 'Keypad 2'] +
               ['Left Softkey / Menu'] * 2,
         frames={
-        'idle.png': 'f8a88849bea23d39f80331c1b2e4547e0c537cd49fd2cb6c555daf08a93dae79',
-        'ringing.png': '5d312354873ecefef9eb22301721bd29a6256f5ba670f597e156f952a9346326'}),
+        'idle.png': '08737c08772c99df2b41fc8560587820c2c209f5f74c12893a657bd6f623e555',
+        'ringing.png': '85f17a93d3bec49ca9e392f8a64837012020918983361f1956499b2278b4e5d7'}),
     # The storage is built by nsm4_rom6_storage with the 5210's band tables
     # and audio items (rom6_donor_calibration).
     # It registers before its security code is entered, and the phone declines
@@ -175,8 +175,8 @@ MODELS = {  # page time, security code, Send field and reviewed LCD pixels (call
         # first. Options 1 is Send.
         write=['Menu', 'Menu', 'Menu', 'Keypad #', 'Keypad 2', 'Menu', 'Menu'],
         frames={
-        'idle.png': '63649dfec35c7fa1afa7cd2fab2f1bd2f06660b542f3536ee869450591202e61',
-        'ringing.png': '0e9a60d818461c986219b4fb1513315c199906036eb36349286ecfe43f436d2b'}),
+        'idle.png': '08737c08772c99df2b41fc8560587820c2c209f5f74c12893a657bd6f623e555',
+        'ringing.png': '1617c0312a2bc1ed203df4e42874561ecbf1eca2c3e141b8faf6db2de8eee716'}),
     # The 6210's early incoming call (its own runners page at 18 s).
     'npe3': dict(name='6210', page=18, code=False, send='Send', frames={
         'idle.png': '9b3fe27be727ece0d99040211b125ac319ee93f6c7ce6a0599b9ebe27ab84d37',
@@ -364,6 +364,7 @@ def main():
     parser.add_argument('--out-of-box', action='store_true',
                         help="run the promoted normal machine with no provisioned NVRAM or configuration "
                              "(its default flash and lab cell; SMS still selects the SMS cell)")
+    parser.add_argument('--approximate', action='store_true', help="use the DSP core's approximate timing")
     parser.add_argument('--http-port', type=int, default=18112)
     parser.add_argument('--sip-port', type=int, default=25190)
     parser.add_argument('--pjsua', default=os.environ.get('SIP_PJSUA_BIN', ''))
@@ -374,6 +375,8 @@ def main():
     sms = args.scenario.startswith('sms-')
     if sip and (args.roundtrip_at or not args.pjsua or not args.pjsua2):
         parser.error('SIP scenarios need --pjsua and --pjsua2, without --roundtrip-at')
+    if args.out_of_box and args.approximate:
+        parser.error('--out-of-box runs the phone without a configuration, so always with exact timing')
     if args.out_of_box and (args.model not in OUT_OF_BOX or args.acquired_records):
         parser.error(f'--out-of-box takes one of {", ".join(OUT_OF_BOX)}, without --acquired-records')
     model = MODELS[args.model]
@@ -393,13 +396,14 @@ def main():
         run.mkdir()
         outgoing = args.scenario == 'sip-outgoing'
         if sms:
-            configure_cell_power(run, machine, 'handset33', sacch=True, sms=True)
+            configure_cell_power(run, machine, 'handset33', sacch=True, sms=True, approximate_dsp=args.approximate)
         elif args.out_of_box:  # the normal machine's own defaults: no configuration file
             (run / 'cfg').mkdir()
         else:
             configure_cell_power(run, machine, 'handset33', incoming_call=not outgoing, traffic_assignment=True,
                                  call_ack=not outgoing, clear_call=True, sacch=True, speech=True,
-                                 accept_outgoing_service=outgoing, proceed_outgoing_call=outgoing)
+                                 accept_outgoing_service=outgoing, proceed_outgoing_call=outgoing,
+                                 approximate_dsp=args.approximate)
         events, seconds = schedule(model, args.scenario)
         command = [str(args.mame), machine, '-rompath', rompath,
                    '-nvram_directory', str(base / 'nvram'), '-cfg_directory', 'cfg',

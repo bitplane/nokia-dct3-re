@@ -95,16 +95,16 @@ PRODUCTS = {
                     0x3f0000, 0, 0x10000, 301, 0x8000, '49015420625255', skip_uncommitted=True),
     # The 8290 (NSB-7) has no acquired PMM: nsb7_rom6_storage builds its own
     # journal (version c8, base 8000) from three cold nsb7n6 boots and the
-    # checksum/retry fixtures. The code at 0110 stays erased (12345).
+    # checksum, retry and Net monitor fixtures. The code at 0110 stays erased (12345).
     'nsb7': Product('noki8290/8290f522a.fls', '4dacc50f57fe295168a53d3e5855a81acf35ab96',
-                    'generated:nsb7_rom6_storage', 'a7f6679df94863a088f4dc686272674ea9eebfd7',
+                    'generated:nsb7_rom6_storage', '28d1f3c33b9bec7640b55dce8effe64fa6ee27b3',
                     0x1d0000, 0, 0x10000, 0xc8, 0x8000, size=0x200000),
     # The 8855 (NSM-4) has no acquired PMM: nsm4_rom6_storage takes the PMM
     # area its own cold boot formats (390000; EEPROM journal at 3e0000,
-    # version c9, base 8000) and adds the prefix, calibration and retry
-    # fixtures. The code at 0110 stays erased (12345).
+    # version c9, base 8000) and adds the prefix, calibration, retry and
+    # Net monitor fixtures. The code at 0110 stays erased (12345).
     'nsm4': Product('noki8855/8855f518p.fls', '8f740f901f51ea60dcca560de011891eb8026f8a',
-                    'generated:nsm4_rom6_storage', '8e22229e73cfda33162b37e4adf085b7640d103c',
+                    'generated:nsm4_rom6_storage', 'c6ef1d74360949f90869b4e88b0fbc04b165f3e5',
                     0x390000, 0x50000, 0x10000, 0xc9, 0x8000, size=0x400000),
     'nsb6': Product('noki8890/8890_12.20_ppmc.fls', 'a214a0d69760ecd8eeca0b9d82f95c94bdfe70ed',
                     'noki8890/8890 virgin eeprom 003d0000.fls', 'cc0924cfd4c0ce796fca157c640fc3183c2b5f2c',

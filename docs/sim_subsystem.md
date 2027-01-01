@@ -257,6 +257,9 @@ and 5510 share this code. The other 26 images searched wake the clock from a
 single place instead. In the 8210, where both sides were read, the stop and the
 wake test the same failed flag, so a working card's clock is not stopped there.
 
+The open firmware MADos is no help: its `hw/sim.c` sets the bit once, before
+its first SIM access, and never clears it.
+
 Four possible behaviours of the closed gate were tried on the two failing 3330
 runs (faster SIM, and approximate DSP timing):
 

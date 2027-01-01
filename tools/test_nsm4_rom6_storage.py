@@ -1,6 +1,6 @@
 import unittest
 
-from tools.nsm4_rom6_storage import BASE, CALIBRATION, PREFIX, RETRY, append, calibration_sum, fixtures, journal, prefix_sum
+from tools.nsm4_rom6_storage import BASE, CALIBRATION, PREFIX, NET_MONITOR, RETRY, append, calibration_sum, fixtures, journal, prefix_sum
 
 
 def cold_flash(payload=None):
@@ -28,8 +28,9 @@ class Nsm4Rom6StorageTest(unittest.TestCase):
                          (sum(before[0x120:0x274]) - 0x12 - 0x34) & 0xffff)
         self.assertEqual(calibration_sum(after), calibration_sum(before))
         self.assertEqual(after[RETRY], 0)
+        self.assertEqual(after[NET_MONITOR], 0x41)  # test 00: idle on the network name
         changed = [i for i in range(0x8000) if after[i] != before[i]]
-        self.assertEqual(changed, [0x11c, 0x11d, 0x11e, 0x11f, 0x274, 0x275, RETRY])
+        self.assertEqual(changed, [0x11c, 0x11d, 0x11e, 0x11f, 0x274, 0x275, NET_MONITOR, RETRY])
 
     def test_refuses_provisioned_fields(self):
         flash = append(cold_flash(), RETRY, b'\x00')

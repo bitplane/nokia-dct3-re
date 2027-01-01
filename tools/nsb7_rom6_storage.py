@@ -23,8 +23,12 @@ except ModuleNotFoundError:
 
 ROOT = Path(__file__).resolve().parent.parent
 MACHINE = 'nsb7n6'
+# Record 0604, the Net monitor test shown at idle. Erased, the phone idles on
+# the engineering page (test 01); 3d is the byte this firmware stores when test
+# 00 is chosen in its own menu (nsb7_netmonitor_check).
+NET_MONITOR, NET_MONITOR_OFF = 0x4f1, b'\x3d'
 # The fixtured flash is deterministic; pin it so a drift fails loudly.
-STORAGE_SHA1 = '29e10f50cd1a34b767dab083724a519846fe2080'
+STORAGE_SHA1 = '8cf863342e952db50240f70637b10cade5373d7f'
 
 
 def boot(mame, work, flash=None):
@@ -74,6 +78,7 @@ def build(mame, work):
     flash, _ = checksum_fixture(flash, shadow, prefix=True)
     flash, shadow = boot(mame, work / 'prefix', flash)
     flash, _ = security_retry_fixture(flash, shadow)
+    flash = append(flash, NET_MONITOR, NET_MONITOR_OFF)
     digest = hashlib.sha1(flash).hexdigest()
     if STORAGE_SHA1 is not None and digest != STORAGE_SHA1:
         raise ValueError(f'8290 storage differs from the pinned build: {digest}')

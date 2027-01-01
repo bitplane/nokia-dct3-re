@@ -187,8 +187,14 @@ machine: three cold `nsb7n6` boots each copy the logical shadow
 `nsb7_storage_check` fixtures append the calibration checksum (`bd42`, as
 on `nsb7hle`), the prefix checksum (`1ae4`) and the retry clear. The result
 is deterministic and pinned. With it and `12345`, `nsb7n6` shows `Code
-accepted` and holds idle (`Menu`/`Names`, Net monitor `01` searching) with
-the DSP released throughout.
+accepted` and holds idle with the DSP released throughout.
+
+Since 2027-01-01 the build also turns off Net monitor test `01`, which the
+erased record `0604` at `04f1` shows at idle. It writes `3d`, the byte this
+firmware stores when test `00` is chosen in its menu, on native ROM6 as on
+[`nsb7hle`](#physical-net-monitor-disable-and-ordinary-idle). The phone now
+idles on `DCT3 LAB`, pixel for pixel the 8210's screen. The Net monitor
+readings below were taken with the page on.
 
 `nsb7ap5` adds the ROM6 laboratory cell on PCS1900 carrier 600. Product
 `nsb7` of `make_rom6_record_profile` writes the synthetic DSP records over

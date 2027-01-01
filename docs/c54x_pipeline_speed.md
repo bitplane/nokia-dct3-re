@@ -512,17 +512,22 @@ calls ran that way with no difference, about 4.9 billion instructions. Running
 only the 6210 was not enough: the ROM4 phones and one ROM6 phone found three
 faults that it did not.
 
-With approximate timing on, 18 of the 21 laboratory call gates pass. The other
-three depend on where the timing falls, not on the DSP's results:
+With approximate timing on, 20 of the 21 laboratory call gates pass (`--approximate`
+on `run_rom6_lab_call.py` and `run_rom4_lab_registration.py`). The 3330 does not:
+it can lose its SIM during start-up, which the exact model does as well with a
+slightly faster SIM
+([SIM subsystem](sim_subsystem.md#open-a-sim-clock-stopped-during-start-up-3330-2026-12-28)).
+The gates themselves stay on exact timing.
 
-- The 6210 and 8855 pin an idle screen that shows a changing signal level or
-  number. Starting the exact DSP a few milliseconds later changes it too, for
-  the 6210 to the same frame.
-- The 3330 can lose its SIM during start-up, which the exact model does as
-  well with a slightly faster SIM
-  ([SIM subsystem](sim_subsystem.md#open-a-sim-clock-stopped-during-start-up-3330-2026-12-28)).
+Two more failed until 2027-01-01, and neither was the DSP's fault:
 
-Gates therefore stay on exact timing.
+- The 8855 idled on the Net monitor page, which prints the channel it camped
+  on. The lab air is the same on every channel, so the phone may pick any: 124
+  with exact timing, 979 with approximate. The page was on only because its
+  record was erased ([8855](8855_bringup.md)).
+- The 6210's signal level changed at idle. Since the cell follows the phone's
+  receive gain (3a072abf), its idle screen is the same in both timings and did
+  not change in 45 s sampled every 0.5 s.
 
 ### Why the per-clock cost is hard to cut
 

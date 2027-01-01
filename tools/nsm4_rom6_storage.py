@@ -2,7 +2,7 @@
 
 One cold nsm4n6 boot creates the firmware's own journal (3e0000, version
 c9, base record 8000) and the logical shadow at 1115f4, which must equal an
-independent replay. Three research fixtures then append one record each:
+independent replay. Four research fixtures then append one record each:
 
 - prefix: own 2b4790 compares the 16-bit byte sum of 0000..011b with the
   u32 at 011c;
@@ -10,7 +10,10 @@ independent replay. Three research fixtures then append one record each:
   the word at 0174 (35bb10) with the u16 at 0274, and requires the sum OR
   the u16 at 0190 to be nonzero;
 - retry: the erased phone-code retry byte 0684 is cleared, as the 8290's
-  09d8. Erased, the physical 12345 gives Code error; cleared, it is accepted.
+  09d8. Erased, the physical 12345 gives Code error; cleared, it is accepted;
+- Net monitor: record 0604 at 0585 becomes 41, the byte this firmware stores
+  when test 00 is chosen in its own menu (the 5210's acquired PMM holds the
+  same). Erased, the phone idles on the engineering page (test 01).
 
 Before them, rom6_donor_calibration writes the 5210's RF band tables and
 audio items: without them the phone answers pages late and the call fails on
@@ -38,8 +41,9 @@ ROOT = Path(__file__).resolve().parent.parent
 MACHINE = 'nsm4n6'
 BASE, SECTOR, CACHE, VERSION = 0x3e0000, 0x10000, 0x8000, 0xc9
 PREFIX, CALIBRATION, EXCLUDED, GUARD, RETRY = 0x11c, 0x274, 0x174, 0x190, 0x684
+NET_MONITOR, NET_MONITOR_OFF = 0x585, b'\x41'
 # The fixtured flash is deterministic; pin it so a drift fails loudly.
-STORAGE_SHA1 = '7dc885fa8b298f9e21435e9938f4f3dfcdf8e5a5'
+STORAGE_SHA1 = '042a8c49e77be855ec2ff917d134d71ba7429d4a'
 
 
 def journal(flash):
@@ -84,6 +88,7 @@ def fixtures(flash):
         raise ValueError('calibration guard would still fail')
     flash = append(flash, CALIBRATION, calibration_sum(cache).to_bytes(2, 'big'))
     flash = append(flash, RETRY, b'\x00')
+    flash = append(flash, NET_MONITOR, NET_MONITOR_OFF)
     cache, _ = journal(flash)
     if int.from_bytes(cache[PREFIX:PREFIX+4], 'big') != prefix_sum(cache) or \
             int.from_bytes(cache[CALIBRATION:CALIBRATION+2], 'big') != calibration_sum(cache):
